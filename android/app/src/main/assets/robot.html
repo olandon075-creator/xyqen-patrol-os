@@ -1,0 +1,49 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{background:#000;color:#f5f5f5;font-family:system-ui;margin:0}video{width:100%;background:#0a0a0a;aspect-ratio:16/9;object-fit:contain}
+#s{padding:10px;font-size:13px;color:#7dd3fc;white-space:pre-wrap}</style></head><body>
+<video id="v" autoplay playsinline muted></video><div id="s">WebRTC idle. Connect from Home tab.</div>
+<script>
+let pc,dc,hb,validated=false,lidarN=0,lidarBytes=0,lidarT=0,lastTopic={};
+const S=m=>{document.getElementById('s').textContent=m;try{Android.onEvent(JSON.stringify({k:'status',m}))}catch(e){}};
+const ev=o=>{try{Android.onEvent(JSON.stringify(o))}catch(e){}};
+function send(o){if(dc&&dc.readyState==='open')dc.send(JSON.stringify(o));}
+function req(topic,api,param){send({type:'req',topic,data:{header:{identity:{id:Date.now(),api_id:api}},parameter:JSON.stringify(param||{})}});}
+window.sport=(api,param)=>req('rt/api/sport/request',api,param);
+window.move=(x,y,z)=>req('rt/api/sport/request',1008,{x,y,z});
+window.stopMove=()=>{req('rt/api/sport/request',1008,{x:0,y:0,z:0});req('rt/api/sport/request',1003,{});};
+window.disconnectRobot=()=>{clearInterval(hb);try{dc&&dc.close()}catch(e){}try{pc&&pc.close()}catch(e){}validated=false;S('Disconnected.');};
+window.startConnect=async()=>{
+ try{
+  pc=new RTCPeerConnection({iceServers:[]});
+  dc=pc.createDataChannel('data');dc.binaryType='arraybuffer';
+  pc.addTransceiver('video',{direction:'recvonly'});
+  try{pc.addTransceiver('audio',{direction:'sendrecv'});}catch(e){}
+  pc.ontrack=e=>{document.getElementById('v').srcObject=e.streams[0];S('Video track live.');ev({k:'video'});};
+  pc.oniceconnectionstatechange=()=>S('ICE '+pc.iceConnectionState);
+  dc.onopen=()=>S('Data channel open, awaiting validation…');
+  dc.onmessage=e=>{
+   if(typeof e.data!=='string'){ // binary: lidar / framed
+     const b=new Uint8Array(e.data);lidarN++;lidarBytes+=b.length;
+     const now=Date.now();if(now-lidarT>1000){ev({k:'lidar',frames:lidarN,bytes:lidarBytes});lidarN=0;lidarBytes=0;lidarT=now;}
+     return;}
+   let m;try{m=JSON.parse(e.data)}catch(x){return}
+   if(m.type==='validation'||(m.type==='err'&&String(m.data).includes('Validation'))){
+     const key=(m.data&&m.data.key)||m.data;
+     send({type:'validation',data:Android.md5('UnitreeGo2_'+key)});return;}
+   if(String(m.data).includes('Validation Ok')&&!validated){
+     validated=true;S('VALIDATED — subscribing telemetry/LiDAR (read-only).');ev({k:'validated'});
+     ['rt/lf/lowstate','rt/lf/sportmodestate','rt/utlidar/voxel_map_compressed','rt/utlidar/lidar_state'].forEach(t=>send({type:'subscribe',topic:t}));
+     send({type:'msg',topic:'rt/utlidar/switch',data:'on'});
+     hb=setInterval(()=>send({type:'heartbeat',data:{time:Math.floor(Date.now()/1000)}}),2000);
+     return;}
+   if(m.topic){const now=Date.now();if(now-(lastTopic[m.topic]||0)>500){lastTopic[m.topic]=now;
+     ev({k:'topic',topic:m.topic,data:JSON.stringify(m.data).slice(0,900)});}}
+  };
+  const offer=await pc.createOffer();await pc.setLocalDescription(offer);
+  await new Promise(r=>{if(pc.iceGatheringState==='complete')r();else pc.onicegatheringstatechange=()=>pc.iceGatheringState==='complete'&&r();setTimeout(r,2500);});
+  S('Signaling to robot LAN…');
+  Android.signal(JSON.stringify({id:'STA_localNetwork',sdp:pc.localDescription.sdp,type:pc.localDescription.type,token:''}));
+ }catch(e){S('Connect error: '+e.message);ev({k:'error',m:String(e)});}
+};
+window.setAnswer=async(sdp)=>{try{await pc.setRemoteDescription({type:'answer',sdp});S('Answer set, ICE/DTLS…');}catch(e){S('Answer error: '+e.message);}};
+</script></body></html>

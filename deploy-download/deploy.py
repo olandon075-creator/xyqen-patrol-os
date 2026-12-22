@@ -15,19 +15,19 @@ def prepare():
     shutil.copy(APK,os.path.join(DIST,"xyqen-go.apk"))
     page=f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>XYQEN Go v1.1.2 - Android download</title>
+<title>XYQEN Go v1.2 - Android download</title>
 <style>body{{background:#000;color:#f5f5f5;font-family:system-ui,sans-serif;margin:0;padding:32px 20px}}
 main{{max-width:520px;margin:auto}}h1{{font-size:32px;margin:0 0 8px}}p{{color:#b5b5b5;line-height:1.5}}
 a.btn{{display:block;text-align:center;background:#ffb300;color:#000;font-weight:700;font-size:18px;
 padding:18px;border-radius:14px;text-decoration:none;margin:24px 0}}
 code{{word-break:break-all;color:#7dd3fc;font-size:12px}}.warn{{color:#ffb300}}</style></head>
-<body><main><h1>XYQEN Go</h1><p>Patrol OS companion for Go2 Air - v1.1.2 - {len(data)} bytes</p>
+<body><main><h1>XYQEN Go</h1><p>Patrol OS companion for Go2 Air - v1.2 - {len(data)} bytes</p>
 <a class="btn" href="/xyqen-go.apk">Download APK</a>
 <p>Tap download, then open the file. Allow "install unknown apps" for your browser
 if asked. Play Protect: More details -&gt; Install anyway. If it says conflict,
 uninstall the old XYQEN Go first.</p>
 <p class="warn">Pairing/drive/LiDAR unproven until T0-T5 on the real Air, owner present.
-LiDAR tab is mock. LAN only, no cloud/OTA.</p>
+Real WebRTC gated motion. LAN only, same Wi-Fi as dog, close official app., no cloud/OTA.</p>
 <p>SHA-256<br><code>{sha}</code></p></main></body></html>"""
     open(os.path.join(DIST,"index.html"),"w").write(page)
     open(os.path.join(DIST,"_headers"),"w").write(

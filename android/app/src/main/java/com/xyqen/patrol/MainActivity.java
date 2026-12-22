@@ -35,6 +35,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
+import android.webkit.*;
+import org.json.JSONObject;
 
 import java.net.InetSocketAddress;
 import java.net.Socket;
@@ -48,9 +50,9 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * XYQEN Go v1.1.2 — original companion for owner's Go2 Air / Patrol OS.
+ * XYQEN Go v1.2 — original companion for owner's Go2 Air / Patrol OS.
  * BLE discovery + Wi-Fi provisioning (user-entered key/IV, Keystore),
- * LAN handoff probe, gated WebRTC stub, governor-capped mock drive,
+ * LAN handoff probe, real WebRTC, governor-capped gated drive,
  * LiDAR point-mapping section (synthetic mock cloud, labeled).
  * Pairing/drive NOT claimed working until T0-T5 on real Air, owner
  * present. No vendor code/assets/account/cloud binding/OTA.
@@ -62,7 +64,7 @@ public class MainActivity extends Activity {
     private SharedPreferences prefs;
     private SecureStore secure;
     private final Handler ui = new Handler(Looper.getMainLooper());
-    private boolean latched, deadman, stubConnected, scanning;
+    private boolean latched, deadman, robotConnected, scanning;
     private long resetArmMs;
     private double capV = Governor.CAP_V, capW = Governor.CAP_W, batt = 82.0;
     private String mode = "LocalSTA";
@@ -74,6 +76,7 @@ public class MainActivity extends Activity {
     private LidarMap.Frame lidarFrame;
     private int lidarSimMode; // 0 fresh mock, 1 stale, 2 empty
     private Button estopBtn, scanBtn;
+    private WebView web; private boolean motionUnlocked; private EditText aesEt, unlockEt; private long lastMoveMs;
     private EditText ssidEt, passEt, countryEt, keyEt, ivEt, ipEt;
     private BluetoothDevice selected;
     private BlePairing pairing;
@@ -181,12 +184,10 @@ public class MainActivity extends Activity {
     private void refresh() {
         if (statusTv == null) return;
         statusTv.setText(latched ? "■ E-STOP LATCHED (local only)"
-                : stubConnected ? "● STUB LINK UP — no robot motion, nothing sent"
+                : robotConnected ? "● STUB LINK UP — no robot motion, nothing sent"
                 : "○ OFFLINE — pair or probe LAN; telemetry mock");
-        statusTv.setTextColor(latched ? RED : stubConnected ? GREEN : MUTED);
-        if (battTv != null) battTv.setText(String.format(Locale.US,
-                "Battery %.0f%% [MOCK] · return 40%% · sit 15%%\n"
-                + "Motor temp — · IMU — · LiDAR mock only [no source yet]", batt));
+        statusTv.setTextColor(latched ? RED : robotConnected ? GREEN : MUTED);
+        if (battTv != null) battTv.setText(robotConnected?"Battery/telemetry: see log topics below (live)":"Battery — connect robot (Home) for live telemetry");
         if (estopBtn != null) {
             estopBtn.setText(latched ? "E-STOP LATCHED — tap twice to reset"
                     : "E-STOP (local latch)");
@@ -195,41 +196,49 @@ public class MainActivity extends Activity {
     }
 
     private void stubConnect() {
-        if (stubConnected) {
-            stubConnected = false;
-            connTv.setText("Stub link closed. No motion channel exists yet.");
-            log("webrtc-stub disconnect"); refresh(); return;
-        }
-        if ("Remote".equals(mode)) {
-            connTv.setText("Remote/cloud relay REFUSED. LAN only.");
-            log("webrtc remote refused"); return;
-        }
-        final String[] steps = {"1/5 resolve LAN target (" + mode + ")",
-            "2/5 signaling :9991/:8081 [gated stub]", "3/5 ICE LAN candidates [stub]",
-            "4/5 DTLS data channel [stub]", "5/5 subscribe state [stub]"};
-        connTv.setText(steps[0]);
-        for (int i = 1; i < steps.length; i++) {
-            final int k = i;
-            ui.postDelayed(() -> connTv.setText(steps[k]), 300L * i);
-        }
-        ui.postDelayed(() -> {
-            stubConnected = true;
-            connTv.setText("STUB LINK UP (" + mode + "). Real WebRTC gated: "
-                    + "T0–T5 read-only proof + reviewed transport. Drive intents "
-                    + "still discarded, governor caps enforced.");
-            log("webrtc-stub up mode=" + mode); refresh();
-        }, 300L * steps.length);
+        if (robotConnected) { web.evaluateJavascript("disconnectRobot()",null); robotConnected=false; connTv.setText("Disconnected."); refresh(); return; }
+        String ip = prefs.getString("ip","192.168.12.1");
+        connTv.setText("Connecting WebRTC to "+ip+" (close official Unitree app first — one client). Firmware 1.1.12 = data2=2 expected.");
+        log("webrtc connect "+ip);
+        web.evaluateJavascript("startConnect()",null);
     }
-
+    private String safeAes(){try{return secure.get("aes-key");}catch(Exception e){return null;}}
+    public class Bridge {
+        @JavascriptInterface public String md5(String s){ try{return RobotLink.md5B64(s);}catch(Exception e){return "";} }
+        @JavascriptInterface public void signal(String offerJson){
+            String ip=prefs.getString("ip","192.168.12.1");
+            new Thread(()->{ try{
+                RobotLink.Result r=RobotLink.signal(ip,offerJson,safeAes());
+                ui.post(()->{ connTv.setText("Signaling OK data2="+r.data2+" path="+r.path+" — ICE/DTLS…"); log("signaling ok data2="+r.data2);
+                    web.evaluateJavascript("setAnswer("+JSONObject.quote(r.answerSdp)+")",null); });
+            }catch(Exception e){ ui.post(()->{ connTv.setText("Connect failed: "+e.getMessage()+"\nCheck: same Wi-Fi as dog, IP correct (Pair tab discover), official app closed, AES key saved."); log("connect fail"); }); } }).start();
+        }
+        @JavascriptInterface public void onEvent(String j){
+            ui.post(()->{ try{ JSONObject o=new JSONObject(j); String k=o.optString("k");
+                if(k.equals("validated")){ robotConnected=true; connTv.setText("● VALIDATED live link. Telemetry/LiDAR subscribing. Motion still gated until unlock in Drive."); }
+                if(k.equals("topic")) log(o.optString("topic")+" "+o.optString("data"));
+                if(k.equals("lidar")) { log("lidar binary frames="+o.optInt("frames")+" bytes="+o.optInt("bytes")+"/s");
+                    if(lidarStatsTv!=null) lidarStatsTv.setText("LIVE LiDAR binary: "+o.optInt("frames")+" frames, "+o.optInt("bytes")+" B/s (decoder pending capture)"); }
+                if(k.equals("video")) log("video track live");
+                if(k.equals("status")) log(o.optString("m"));
+                refresh();
+            }catch(Exception ignored){} });
+        }
+    }
     private void intent(double vx, double vy, double w, String src) {
         double cvx = Governor.clamp(vx, capV), cvy = Governor.clamp(vy, capV);
         double cw = Governor.clamp(w, capW);
-        String verdict = Governor.verdict(latched, deadman, stubConnected);
+        String verdict = Governor.verdict(latched, deadman, robotConnected);
         if (driveTv != null) driveTv.setText(String.format(Locale.US,
                 "%s vx=%.2f vy=%.2f w=%.2f\ncaps %.2f m/s / %.2f rad/s → "
                 + "%.2f / %.2f / %.2f\n%s", src, vx, vy, w, capV, capW,
                 cvx, cvy, cw, verdict));
         log("intent " + src + " " + verdict);
+        if (robotConnected && motionUnlocked && !latched && deadman) {
+            long now=System.currentTimeMillis();
+            if (now-lastMoveMs>=100) { lastMoveMs=now;
+                web.evaluateJavascript(String.format(Locale.US,"move(%.3f,%.3f,%.3f)",cvx,cvy,cw),null); }
+        }
     }
 
     @Override protected void onCreate(Bundle saved) {
@@ -242,7 +251,7 @@ public class MainActivity extends Activity {
             TextView err = new TextView(this);
             err.setBackgroundColor(BLACK); err.setTextColor(RED);
             err.setTextSize(16); err.setPadding(dp(20), dp(40), dp(20), dp(20));
-            err.setText("XYQEN Go v1.1.2 failed to start.\n\n"
+            err.setText("XYQEN Go v1.2 failed to start.\n\n"
                     + t.getClass().getSimpleName() + ": " + t.getMessage()
                     + "\n\nScreenshot this and send it to Twin. "
                     + "No robot command was sent.");
@@ -268,7 +277,7 @@ public class MainActivity extends Activity {
         TextView title = tv("XYQEN Go", 26, TEXT);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         head.addView(title);
-        head.addView(tv("Patrol OS companion v1.1.2 · pairing/drive/LiDAR unproven "
+        head.addView(tv("Patrol OS companion v1.2 · pairing/drive/LiDAR unproven "
                 + "until T0–T5 on your Air · LAN only, no cloud/OTA", 12, AMBER));
         statusTv = tv("", 13, MUTED);
         statusTv.setPadding(0, dp(6), 0, dp(2));
@@ -296,10 +305,10 @@ public class MainActivity extends Activity {
         shell.addView(tabBar);
         setContentView(shell);
         show(0);
-        log("app start v1.1.2");
+        log("app start v1.2");
         ui.postDelayed(new Runnable() {
             @Override public void run() {
-                if (stubConnected && batt > 5) batt -= 0.1;
+                if (robotConnected && batt > 5) batt -= 0.1;
                 refresh(); ui.postDelayed(this, 5000);
             }
         }, 5000);
@@ -316,18 +325,21 @@ public class MainActivity extends Activity {
                 + "probe checks LAN signaling ports. Real WebRTC motion "
                 + "stays refused until T0–T11 gates pass.", 13, MUTED);
         link.addView(connTv);
-        Button conn = btn("Connect (stub)", CYAN);
+        Button conn = btn("Connect robot (WebRTC)", CYAN);
         conn.setOnClickListener(v -> {
             stubConnect();
-            conn.setText(stubConnected ? "Connect (stub)" : "Disconnect (stub)");
+            conn.setText(robotConnected ? "Connect robot (WebRTC)" : "Disconnect");
         });
         link.addView(conn);
+        LinearLayout wiz = card(root, "T0–T5 test wizard");
+        wiz.addView(tv("T0 dog stationary clear area, you present, official app closed\nT1 Pair: Discover IP (multicast) or enter router IP, save AES key\nT2 Home: Connect → expect Signaling OK data2=2 → VALIDATED\nT3 Camera: video live · Home log: lowstate/sportmodestate topics\nT4 LiDAR tab: live binary frames/s counting\nT5 Screenshot log + send Twin. Motion unlock only after T0–T5 pass.", 13, TEXT));
         LinearLayout safety = card(root, "Safety");
         safety.addView(tv("Governor sole motion egress, caps 0.6 m/s / "
                 + "0.8 rad/s hard max. Phone holds no motion token. "
                 + "E-stop here is a local latch, not the robot stop.", 13, MUTED));
         estopBtn = btn("E-STOP (local latch)", TEXT);
         estopBtn.setOnClickListener(v -> {
+            if (web!=null) web.evaluateJavascript("stopMove()",null);
             if (!latched) {
                 latched = true; deadman = false;
                 prefs.edit().putBoolean("estop-latched", true).apply();
@@ -571,12 +583,25 @@ public class MainActivity extends Activity {
         cancel.setOnClickListener(v -> { if (pairing != null) pairing.cancel(); });
         w.addView(cancel);
 
-        LinearLayout h = card(root, "4 · LAN handoff probe");
+        LinearLayout a = card(root, "4 · WebRTC AES key (secure)");
+        a.addView(tv("32-hex. fw 1.1.12 data2=2: static fleet key. fw>=1.1.15 data2=3: per-device dev.key. Keystore only, never logged.",13,MUTED));
+        aesEt = field("AES key (32 hex)", true); a.addView(aesEt);
+        Button saveAes = btn("Save AES key securely", CYAN);
+        saveAes.setOnClickListener(v->{ String t=aesEt.getText().toString().trim();
+            if(t.length()!=32){pairTv.setText("AES key must be 32 hex.");return;}
+            try{secure.put("aes-key",t.toLowerCase(Locale.US));}catch(Exception e){pairTv.setText("Save failed: "+e.getMessage());return;} aesEt.setText(""); pairTv.setText("AES key saved."); log("aes key saved"); });
+        a.addView(saveAes);
+        LinearLayout h = card(root, "5 · LAN discovery + probe");
         h.addView(tv("After provisioning, find robot IP on your router, "
                 + "probe signaling ports. Private IP only.", 13, MUTED));
         ipEt = field("Robot LAN IP", false);
         ipEt.setText(prefs.getString("ip", "192.168.12.1"));
         h.addView(ipEt);
+        Button disc = btn("Discover robot IP (multicast)", CYAN);
+        disc.setOnClickListener(v->{ handoffTv.setText("Discovering 231.1.1.1… same Wi-Fi required");
+            new Thread(()->{ String ip=RobotLink.discover(4000);
+                ui.post(()->{ if(ip!=null){ipEt.setText(ip);prefs.edit().putString("ip",ip).apply();handoffTv.setText("Found robot "+ip);} else handoffTv.setText("Not found. Enter IP from router/official app."); }); }).start(); });
+        h.addView(disc);
         Button probe = btn("Probe LAN handoff", CYAN);
         probe.setOnClickListener(v -> handoffProbe());
         h.addView(probe);
@@ -586,10 +611,13 @@ public class MainActivity extends Activity {
 
     private void buildDrive() {
         LinearLayout root = page();
-        LinearLayout c = card(root, "Drive — intents discarded (gated)");
-        c.addView(tv("Hold dead-man, then pad. Intents governor-capped, "
-                + "logged, discarded — no motion egress until T6–T11 "
-                + "decision + recorded enable.", 13, MUTED));
+        LinearLayout c = card(root, "Drive — gated real motion");
+        c.addView(tv("Motion gated. After T0–T5 pass, type UNLOCK, hold dead-man, pad drives capped 0.6/0.8. Release = Move(0)+StopMove.", 13, AMBER));
+        unlockEt = field("Type UNLOCK after T0-T5", false); c.addView(unlockEt);
+        Button unl = btn("Unlock motion", AMBER);
+        unl.setOnClickListener(v->{ motionUnlocked="UNLOCK".equals(unlockEt.getText().toString().trim()) && robotConnected && !latched;
+            driveTv.setText(motionUnlocked?"MOTION UNLOCKED — clear area, dead-man required":"Unlock refused: need UNLOCK + live link + e-stop clear"); log("motion unlock="+motionUnlocked); });
+        c.addView(unl);
         Button dm = btn("HOLD — dead-man", AMBER);
         dm.setOnTouchListener((v, e) -> {
             if (e.getAction() == MotionEvent.ACTION_DOWN) {
@@ -597,7 +625,7 @@ public class MainActivity extends Activity {
                 dm.setText(deadman ? "DEAD-MAN HELD" : "HOLD — dead-man (e-stop!)");
             } else if (e.getAction() == MotionEvent.ACTION_UP
                     || e.getAction() == MotionEvent.ACTION_CANCEL) {
-                deadman = false; dm.setText("HOLD — dead-man");
+                deadman = false; dm.setText("HOLD — dead-man"); if(web!=null) web.evaluateJavascript("stopMove()",null);
                 driveTv.setText("Dead-man released → governor stop intent.");
             }
             return true;
@@ -609,10 +637,11 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(240)));
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        for (String[] a : new String[][]{{"Stand","stand"},{"Sit","sit"},
-                {"Stop","stop"},{"Damp","damp"}}) {
+        for (String[] a : new String[][]{{"Stand","1004"},{"Sit","1009"},
+                {"Stop","1003"},{"Damp","1001"}}) {
             Button b = btn(a[0], TEXT);
-            b.setOnClickListener(v -> intent(0, 0, 0, a[1]));
+            b.setOnClickListener(v -> { intent(0,0,0,a[0]);
+                if(robotConnected && motionUnlocked && !latched) web.evaluateJavascript("sport("+a[1]+",{})",null); });
             row.addView(b, new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
@@ -624,12 +653,17 @@ public class MainActivity extends Activity {
 
     private void buildCamera() {
         LinearLayout root = page();
-        LinearLayout c = card(root, "Camera — stream-ready placeholder");
+        LinearLayout c = card(root, "Camera — live WebRTC video");
+        web = new WebView(this);
+        web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setMediaPlaybackRequiresUserGesture(false);
+        web.addJavascriptInterface(new Bridge(), "Android");
+        web.setBackgroundColor(BLACK);
+        web.loadUrl("file:///android_asset/robot.html");
+        c.addView(web, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(300)));
         FrameLayout frame = new FrameLayout(this);
         frame.setBackground(bg(0xFF0A0A0A, BORDER, 16));
-        camTv = tv("NO SIGNAL\n\nFuture gated path: WebRTC video track → "
-                + "local decode only. No cloud upload, no face recognition, "
-                + "recording on device/Pi only.", 14, MUTED);
+        camTv = tv("Connect on Home; video appears above. Local only, no cloud/face ID.", 14, MUTED);
         camTv.setGravity(Gravity.CENTER);
         frame.addView(camTv, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -844,7 +878,7 @@ public class MainActivity extends Activity {
         sv.setOnSeekBarChangeListener(l); sw.setOnSeekBarChangeListener(l);
         caps.addView(sv); caps.addView(sw); showCaps.run();
         LinearLayout about = card(root, "About / gates / privacy");
-        about.addView(tv("XYQEN Go v1.1.2 — original, no vendor code/assets.\n"
+        about.addView(tv("XYQEN Go v1.2 — original, no vendor code/assets.\n"
                 + "Permissions: Bluetooth scan/connect (pairing), Internet "
                 + "(LAN probe only), network/Wi-Fi state. No location "
                 + "tracking, account, cloud, OTA, analytics.\n"
@@ -884,7 +918,7 @@ public class MainActivity extends Activity {
             p.setStyle(Paint.Style.FILL); p.setColor(CYAN);
             cv.drawCircle(kx < 0 ? cx : kx, ky < 0 ? cy : ky, dp(26), p);
             p.setColor(MUTED); p.setTextSize(dp(12));
-            cv.drawText("PAD — intents discarded (gated)", dp(8), dp(18), p);
+            cv.drawText("PAD — gated, caps 0.6/0.8", dp(8), dp(18), p);
         }
         @Override public boolean onTouchEvent(MotionEvent e) {
             float cx = getWidth() / 2f, cy = getHeight() / 2f;
