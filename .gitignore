@@ -35,4 +35,10 @@ first-boot-*.jsonl
 android/*.keystore
 android/keystore-password.txt
 android/build/
-android/tools/
+android/tools/android-sdk/
+android/tools/jdk/
+android/tools/__pycache__/
+
+# Built binaries (APK served from go.xyqen.com, not in repo)
+*.apk
+*.apk.idsig

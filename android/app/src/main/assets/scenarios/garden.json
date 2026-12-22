@@ -1,0 +1,19 @@
+{
+ "id": "garden",
+ "label": "Garden curiosity",
+ "geofence_r": 5,
+ "obstacles": [
+  {
+   "x": 1,
+   "y": 2,
+   "r": 0.4
+  },
+  {
+   "x": -1,
+   "y": -2,
+   "r": 0.4
+  }
+ ],
+ "nonviolence": true,
+ "supervised": true
+}

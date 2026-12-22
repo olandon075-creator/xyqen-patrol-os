@@ -1,0 +1,150 @@
+{"t": 0.0, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 0.0, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.0, 0.0, 0.0]}
+{"t": 0.101983329, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 0.199488917, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 0.201983329, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.001, 0.0005, 0.00034906585039886593]}
+{"t": 0.29814837, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 0.399488917, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.002, 0.001, 0.0006981317007977319]}
+{"t": 0.400988226, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 0.501596974, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 0.59814837, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.003, 0.0015, 0.0010471975511965976]}
+{"t": 0.59860025, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 0.698763725, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 0.800988226, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.004, 0.002, 0.0013962634015954637]}
+{"t": 0.801718323, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 0.900793481, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 0.998077205, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 1.001596974, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.005, 0.0025, 0.0017453292519943296]}
+{"t": 1.099702001, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 1.19860025, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.006, 0.003, 0.0020943951023931952]}
+{"t": 1.201999585, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 1.299782726, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 1.398056403, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 1.398763725, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.007, 0.0035, 0.0024434609527920616]}
+{"t": 1.500718116, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 1.601718323, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.008, 0.004, 0.0027925268031909274]}
+{"t": 1.601758546, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 1.698828725, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 1.798543278, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 1.800793481, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.009000000000000001, 0.0045000000000000005, 0.003141592653589793]}
+{"t": 1.901546655, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 1.998077205, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.01, 0.005, 0.003490658503988659]}
+{"t": 2.001058165, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 2.098180666, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 2.199410656, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 2.199702001, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.011, 0.0055, 0.003839724354387525]}
+{"t": 2.3019712, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 2.400081386, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 2.401999585, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.012, 0.006, 0.0041887902047863905]}
+{"t": 2.498007826, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 2.599782726, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.013000000000000001, 0.006500000000000001, 0.004537856055185257]}
+{"t": 2.600431974, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 2.701880857, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 2.798056403, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.014, 0.007, 0.004886921905584123]}
+{"t": 2.799083349, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 2.898355352, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 3.000718116, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.015, 0.0075, 0.005235987755982988]}
+{"t": 3.001340458, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 3.101299225, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 3.198324745, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 3.201758546, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.016, 0.008, 0.005585053606381855]}
+{"t": 3.299132468, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 3.398828725, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.017, 0.0085, 0.005934119456780721]}
+{"t": 3.401898807, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 3.500378229, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 3.598003726, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 3.598543278, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.018000000000000002, 0.009000000000000001, 0.006283185307179586]}
+{"t": 3.700136188, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 3.801546655, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.019, 0.0095, 0.0066322511575784525]}
+{"t": 3.801961178, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 3.899358437, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 3.998204144, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 4.001058165, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.02, 0.01, 0.006981317007977318]}
+{"t": 4.101104334, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 4.198180666, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.021, 0.0105, 0.007330382858376184]}
+{"t": 4.20151128, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 4.298506224, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 4.398873648, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 4.399410656, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.022, 0.011, 0.00767944870877505]}
+{"t": 4.501784023, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 4.600666627, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 4.6019712, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.023, 0.0115, 0.008028514559173916]}
+{"t": 4.698044193, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 4.799837361, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 4.800081386, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.024, 0.012, 0.008377580409572781]}
+{"t": 4.901997716, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 4.998007826, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.025, 0.0125, 0.008726646259971648]}
+{"t": 4.999647848, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 5.098093029, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 5.200431974, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.026000000000000002, 0.013000000000000001, 0.009075712110370514]}
+{"t": 5.200843556, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 5.301689595, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 5.398721053, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 5.401880857, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.027, 0.0135, 0.00942477796076938]}
+{"t": 5.498639975, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 5.599083349, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.028, 0.014, 0.009773843811168246]}
+{"t": 5.60162941, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 5.700940143, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 5.798128325, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 5.798355352, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.029, 0.0145, 0.010122909661567111]}
+{"t": 5.899542166, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 6.001340458, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.03, 0.015, 0.010471975511965976]}
+{"t": 6.001989653, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 6.099945122, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 6.198024487, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 6.201299225, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.031, 0.0155, 0.010821041362364843]}
+{"t": 6.300563945, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 6.398324745, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.032, 0.016, 0.01117010721276371]}
+{"t": 6.401830189, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 6.498964434, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 6.598436664, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 6.599132468, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.033, 0.0165, 0.011519173063162575]}
+{"t": 6.701438419, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 6.80119267, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 6.801898807, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.034, 0.017, 0.011868238913561441]}
+{"t": 6.898254242, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 6.999257191, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 7.000378229, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.035, 0.0175, 0.012217304763960308]}
+{"t": 7.101937171, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 7.198003726, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.036000000000000004, 0.018000000000000002, 0.012566370614359171]}
+{"t": 7.20024362, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 7.29800005, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 7.400136188, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.037, 0.0185, 0.012915436464758038]}
+{"t": 7.400271744, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 7.501929924, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 7.599230935, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 7.601961178, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.038, 0.019, 0.013264502315156905]}
+{"t": 7.698268255, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 7.799358437, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.039, 0.0195, 0.013613568165555772]}
+{"t": 7.801215316, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 7.901418571, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 7.998204144, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.04, 0.02, 0.013962634015954637]}
+{"t": 7.998419133, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 8.0989888, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 8.201104334, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.041, 0.0205, 0.014311699866353503]}
+{"t": 8.201841441, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 8.300536679, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 8.398020262, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 8.40151128, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.042, 0.021, 0.014660765716752368]}
+{"t": 8.499973476, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 8.598506224, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.043000000000000003, 0.021500000000000002, 0.015009831567151233]}
+{"t": 8.601986572, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 8.699514605, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 8.798138508, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 8.798873648, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.044, 0.022, 0.0153588974175501]}
+{"t": 8.90096508, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 9.001612801, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 9.001784023, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.045, 0.0225, 0.015707963267948967]}
+{"t": 9.098619318, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 9.198742985, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 9.200666627, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.046, 0.023, 0.016057029118347832]}
+{"t": 9.3017046, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 9.398044193, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.047, 0.0235, 0.0164060949687467]}
+{"t": 9.400817757, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 9.498084672, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 9.5996758, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 9.599837361, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.048, 0.024, 0.016755160819145562]}
+{"t": 9.70199887, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 9.799809112, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}
+{"t": 9.8, "_synthetic": true, "_topic": "rt/utlidar/robot_pose", "pose": [0.049, 0.0245, 0.01710422666954443]}
+{"t": 9.9, "_synthetic": true, "_topic": "rt/sportmodestate", "battery": 87}

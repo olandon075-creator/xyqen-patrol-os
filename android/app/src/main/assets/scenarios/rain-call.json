@@ -1,0 +1,8 @@
+{
+ "id": "rain-call",
+ "label": "Rain gate return",
+ "geofence_r": 5,
+ "obstacles": [],
+ "nonviolence": true,
+ "supervised": true
+}

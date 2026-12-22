@@ -1,0 +1,19 @@
+{
+ "id": "warehouse-aisle",
+ "label": "Warehouse aisle",
+ "geofence_r": 5,
+ "obstacles": [
+  {
+   "x": 2,
+   "y": 2,
+   "r": 0.4
+  },
+  {
+   "x": -2,
+   "y": 2,
+   "r": 0.4
+  }
+ ],
+ "nonviolence": true,
+ "supervised": true
+}

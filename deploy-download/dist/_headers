@@ -5,3 +5,5 @@
   X-Content-Type-Options: nosniff
 /
   Cache-Control: no-store
+/web/*
+  Cache-Control: no-store

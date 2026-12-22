@@ -380,3 +380,15 @@ companion whose robot-facing features are claims awaiting
 supervised T0–T5 proof on the real Air — not as a working remote
 control. Pairing and drive are not claimed to work until that
 proof exists.
+
+## v1.3 Twin embodied mode (2026-12-22)
+APK v1.3 (versionCode 15, 133518 B, sha256 4f376426…) + web deployed
+go.xyqen.com / go.xyqen.com/web/ verified live (APK hash match).
+Twin tab/card: chat/voice, senses line, gated proposals (posture confirm,
+drive UNLOCK+dead-man+confirm caps 0.6/0.8, patrol/explore proposal-only,
+stop immediate), exploration journal export/share, Mock Explore offline.
+Brain: web/twin.js + android TwinAgent.java mirror, on-device deterministic
+tool router, no cloud LLM, no consciousness claim, no unattended motion.
+Tests: twin.js 38, governor 14, crypto 20, TwinAgentTest 24. Screenshots:
+web/twin-web-desktop.png, web/twin-web-mobile.png. Real-dog Twin tools
+unproven until T0-T5 + phone test.

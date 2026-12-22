@@ -1,0 +1,18 @@
+const G=require('./governor.js');let n=0;const ok=(c,m)=>{n++;if(!c)throw new Error(m);};
+let g=G.create();
+ok(g.move(1,0,0)===null,'locked no move');
+ok(g.unlock('UNLOCK')===false,'unlock before validated refused');
+g.setValidated(true);ok(g.move(1,0,0)===null,'validated but locked');
+ok(g.unlock('unlock')===false,'case sensitive');
+ok(g.unlock('UNLOCK')===true,'unlock');
+ok(g.move(1,0,0)===null,'no deadman no move');
+g.setDeadman(true);let m=g.move(5,-5,5);
+ok(m.x===0.6&&m.y===-0.6&&m.z===0.8,'caps 0.6/0.8');
+m=g.move(0.35,0,-0.5);ok(m.x===0.35&&m.z===-0.5,'under cap passthrough');
+g.setDeadman(false);ok(g.move(1,0,0)===null,'deadman release blocks');
+g.setDeadman(true);g.estop();ok(g.move(1,0,0)===null&&g.state.estopped,'estop blocks');
+ok(g.unlock('UNLOCK')===false,'estop blocks unlock');
+g.resetEstop();ok(g.move(1,0,0)===null,'reset alone no drive');
+g.unlock('UNLOCK');g.setDeadman(true);ok(g.move(0.1,0,0)!==null,'re-unlock drives');
+g.setValidated(false);ok(g.move(0.1,0,0)===null&&!g.state.unlocked,'disconnect relocks');
+console.log('PASS',n,'governor tests');

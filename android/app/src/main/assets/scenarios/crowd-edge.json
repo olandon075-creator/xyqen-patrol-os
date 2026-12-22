@@ -1,0 +1,19 @@
+{
+ "id": "crowd-edge",
+ "label": "Crowd edge observe",
+ "geofence_r": 5,
+ "obstacles": [
+  {
+   "x": 2,
+   "y": 2,
+   "r": 0.4
+  },
+  {
+   "x": 3,
+   "y": 1,
+   "r": 0.4
+  }
+ ],
+ "nonviolence": true,
+ "supervised": true
+}

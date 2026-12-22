@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- XYQEN Go v1.1.2 startup-hardened. LiDAR tab is synthetic mock, no sensor. BLE pairing + LAN probe only. No cloud/OTA/account.
+<!-- XYQEN Go v1.5 production Autonomous Twin. LiDAR tab is synthetic mock, no sensor. BLE pairing + LAN probe only. No cloud/OTA/account.
      Pairing/drive unproven until T0-T5 on real Air, owner present. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.xyqen.patrol"
-    android:versionCode="14"
-    android:versionName="1.2">
+    android:versionCode="18"
+    android:versionName="1.5">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN"

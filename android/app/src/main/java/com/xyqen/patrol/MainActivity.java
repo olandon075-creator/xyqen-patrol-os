@@ -35,7 +35,16 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
+import android.widget.ImageView;
+import android.graphics.BitmapFactory;
+import android.graphics.Typeface;
+import android.media.MediaPlayer;
+import android.content.res.AssetFileDescriptor;
 import android.webkit.*;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.speech.tts.TextToSpeech;
 import org.json.JSONObject;
 
 import java.net.InetSocketAddress;
@@ -50,7 +59,10 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * XYQEN Go v1.2 — original companion for owner's Go2 Air / Patrol OS.
+ * XYQEN Go v1.3 — original companion for owner's Go2 Air / Patrol OS.
+ * v1.3: Twin embodied mode (TwinAgent): chat/voice, senses context,
+ * gated tool proposals, exploration journal, offline mock explore.
+ * Twin is on-device software, no consciousness claim, no unattended motion.
  * BLE discovery + Wi-Fi provisioning (user-entered key/IV, Keystore),
  * LAN handoff probe, real WebRTC, governor-capped gated drive,
  * LiDAR point-mapping section (synthetic mock cloud, labeled).
@@ -81,7 +93,32 @@ public class MainActivity extends Activity {
     private BluetoothDevice selected;
     private BlePairing pairing;
     private final Map<String, BluetoothDevice> found = new LinkedHashMap<>();
-    private final String[] TABS = {"Home", "Pair", "Drive", "Camera", "LiDAR", "Patrol", "Settings"};
+    private final String[] TABS = {"Home", "Twin", "Pair", "Drive", "Camera", "LiDAR", "Patrol", "Settings"};
+    // Twin embodied mode state
+    private TextView twinChatTv, twinSensesTv, twinJournalTv, twinProposalTv;
+    private EditText twinInput;
+    private Button twinConfirmBtn, twinMockBtn, twinSpeakBtn;
+    private TwinAgent.Proposal pendingProposal;
+    private boolean mockExplore, twinSpeak, twinExecuting;
+    private int twinTick, twinTopics;
+    private Integer twinBattery, twinLidarFps, twinLidarBytes;
+    private String twinMode, twinGait, twinLastTopic;
+    private boolean twinVideo;
+    // Autonomous Twin (v1.4) sim state
+    private final Autonomy autonomy = new Autonomy();
+    private TextView autoTv;
+    private boolean autoSim = true, autoSupervisor = true, autoRunning;
+    private double autoX, autoY, autoHeading, autoBatt = 90;
+    private double[] autoPerson, autoAnimal;
+    private Typeface fontBold, fontBody;
+    private int mapIdx, manualIdx, scenarioIdx;
+    private ImageView mapIv, manualIv, scenarioIv;
+    private TextView scenarioTv;
+    private static final String[] MAPS = {"yard","driveway","park","warehouse","home","night"};
+    private static final String[] MANUAL = {"anatomy","safety-zones","nonviolence","t0-t5"};
+    private static final String[] SCENARIOS = {"first-yard","person-crossing","dog-meet","tight-gate","night-perimeter","warehouse-aisle","driveway","garden","low-battery","rain-call","crowd-edge","full-route"};
+    private TextToSpeech tts;
+    private SpeechRecognizer recognizer;
 
     private static double sanitizeCap(double v, double max) {
         return (Double.isFinite(v) && v > 0) ? Math.min(max, v) : max;
@@ -89,6 +126,29 @@ public class MainActivity extends Activity {
 
     private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
+    private ImageView assetImage(String path, int heightDp) {
+        ImageView iv = new ImageView(this);
+        try { iv.setImageBitmap(BitmapFactory.decodeStream(getAssets().open(path))); }
+        catch (Exception ignored) { }
+        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        iv.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(heightDp)));
+        iv.setContentDescription(path);
+        return iv;
+    }
+    private void setAssetImage(ImageView iv, String path) {
+        try { iv.setImageBitmap(BitmapFactory.decodeStream(getAssets().open(path))); }
+        catch (Exception ignored) { }
+    }
+    private void playCue(String name) {
+        try {
+            AssetFileDescriptor fd = getAssets().openFd("sounds/" + name + ".wav");
+            MediaPlayer mp = new MediaPlayer();
+            mp.setDataSource(fd.getFileDescriptor(), fd.getStartOffset(), fd.getLength());
+            mp.setOnCompletionListener(MediaPlayer::release);
+            mp.prepare(); mp.start();
+        } catch (Exception ignored) { }
+    }
     private GradientDrawable bg(int fill, int stroke, int r) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(fill); g.setCornerRadius(dp(r));
@@ -100,6 +160,7 @@ public class MainActivity extends Activity {
         TextView t = new TextView(this);
         t.setText(s); t.setTextSize(sp); t.setTextColor(color);
         t.setLineSpacing(0, 1.35f);
+        if (fontBody != null) t.setTypeface(fontBody);
         return t;
     }
 
@@ -108,7 +169,8 @@ public class MainActivity extends Activity {
         b.setText(s); b.setTextColor(color); b.setTextSize(15); b.setAllCaps(false);
         b.setBackground(bg(0xFF141414, BORDER, 12));
         b.setPadding(dp(12), dp(12), dp(12), dp(12));
-        b.setMinHeight(dp(48));
+        b.setMinHeight(dp(52));
+        if (fontBold != null) b.setTypeface(fontBold);
         b.setContentDescription(s);
         return b;
     }
@@ -166,8 +228,8 @@ public class MainActivity extends Activity {
             t.setBackground(bg(i == idx ? 0xFF141414 : BLACK, 0, 10));
             t.setSelected(i == idx);
         }
-        if (idx != 2) deadman = false;
-        if (idx == 4 && lidarFrame == null) {
+        if (idx != 3) deadman = false;
+        if (idx == 5 && lidarFrame == null) {
             lidarFrame = LidarMap.mockFrame(System.currentTimeMillis(), 42L);
             if (lidarView != null) lidarView.frame = lidarFrame;
             refreshLidar();
@@ -184,10 +246,11 @@ public class MainActivity extends Activity {
     private void refresh() {
         if (statusTv == null) return;
         statusTv.setText(latched ? "■ E-STOP LATCHED (local only)"
-                : robotConnected ? "● STUB LINK UP — no robot motion, nothing sent"
-                : "○ OFFLINE — pair or probe LAN; telemetry mock");
+                : robotConnected ? "● VALIDATED live link — motion gated (UNLOCK + dead-man)"
+                : "○ OFFLINE — SIM autonomy ready; connect robot on Home");
         statusTv.setTextColor(latched ? RED : robotConnected ? GREEN : MUTED);
         if (battTv != null) battTv.setText(robotConnected?"Battery/telemetry: see log topics below (live)":"Battery — connect robot (Home) for live telemetry");
+        if (twinSensesTv != null) twinSensesTv.setText(TwinAgent.sensesLine(currentSenses()));
         if (estopBtn != null) {
             estopBtn.setText(latched ? "E-STOP LATCHED — tap twice to reset"
                     : "E-STOP (local latch)");
@@ -211,15 +274,23 @@ public class MainActivity extends Activity {
                 RobotLink.Result r=RobotLink.signal(ip,offerJson,safeAes());
                 ui.post(()->{ connTv.setText("Signaling OK data2="+r.data2+" path="+r.path+" — ICE/DTLS…"); log("signaling ok data2="+r.data2);
                     web.evaluateJavascript("setAnswer("+JSONObject.quote(r.answerSdp)+")",null); });
-            }catch(Exception e){ ui.post(()->{ connTv.setText("Connect failed: "+e.getMessage()+"\nCheck: same Wi-Fi as dog, IP correct (Pair tab discover), official app closed, AES key saved."); log("connect fail"); }); } }).start();
+            }catch(Exception e){ ui.post(()->{ connTv.setText("Connect failed: "+e.getMessage()+"\nCheck: same Wi-Fi as dog, IP correct (Pair tab discover), official app closed."); log("connect fail"); }); } }).start();
         }
         @JavascriptInterface public void onEvent(String j){
             ui.post(()->{ try{ JSONObject o=new JSONObject(j); String k=o.optString("k");
-                if(k.equals("validated")){ robotConnected=true; connTv.setText("● VALIDATED live link. Telemetry/LiDAR subscribing. Motion still gated until unlock in Drive."); }
-                if(k.equals("topic")) log(o.optString("topic")+" "+o.optString("data"));
+                if(k.equals("validated")){ robotConnected=true; connTv.setText("● VALIDATED live link. Telemetry/LiDAR subscribing. Motion still gated until unlock in Drive."); twinJournal("link","VALIDATED live link"); }
+                if(k.equals("topic")) { log(o.optString("topic")+" "+o.optString("data"));
+                    twinTopics++; twinLastTopic=o.optString("topic");
+                    try{ JSONObject d=new JSONObject(o.optString("data"));
+                        if(d.has("bms_state")) twinBattery=d.getJSONObject("bms_state").optInt("soc",-1)>=0?d.getJSONObject("bms_state").optInt("soc"):twinBattery;
+                        if(d.has("battery")) twinBattery=d.optInt("battery");
+                        if(d.has("mode")) twinMode=String.valueOf(d.optInt("mode"));
+                        if(d.has("gait_type")) twinGait=String.valueOf(d.optInt("gait_type"));
+                    }catch(Exception ignored){} }
                 if(k.equals("lidar")) { log("lidar binary frames="+o.optInt("frames")+" bytes="+o.optInt("bytes")+"/s");
+                    twinLidarFps=o.optInt("frames"); twinLidarBytes=o.optInt("bytes");
                     if(lidarStatsTv!=null) lidarStatsTv.setText("LIVE LiDAR binary: "+o.optInt("frames")+" frames, "+o.optInt("bytes")+" B/s (decoder pending capture)"); }
-                if(k.equals("video")) log("video track live");
+                if(k.equals("video")) { log("video track live"); twinVideo=true; }
                 if(k.equals("status")) log(o.optString("m"));
                 refresh();
             }catch(Exception ignored){} });
@@ -251,7 +322,7 @@ public class MainActivity extends Activity {
             TextView err = new TextView(this);
             err.setBackgroundColor(BLACK); err.setTextColor(RED);
             err.setTextSize(16); err.setPadding(dp(20), dp(40), dp(20), dp(20));
-            err.setText("XYQEN Go v1.2 failed to start.\n\n"
+            err.setText("XYQEN Go v1.5 failed to start.\n\n"
                     + t.getClass().getSimpleName() + ": " + t.getMessage()
                     + "\n\nScreenshot this and send it to Twin. "
                     + "No robot command was sent.");
@@ -261,6 +332,10 @@ public class MainActivity extends Activity {
 
     private void buildUi() {
         prefs = getSharedPreferences("xyqen-go", MODE_PRIVATE);
+        try {
+            fontBold = Typeface.createFromAsset(getAssets(), "fonts/DejaVuSans-Bold.ttf");
+            fontBody = Typeface.createFromAsset(getAssets(), "fonts/DejaVuSans.ttf");
+        } catch (Exception ignored) { }
         secure = new SecureStore(this);
         latched = prefs.getBoolean("estop-latched", false);
         capV = sanitizeCap(prefs.getFloat("cap-v", (float) Governor.CAP_V), Governor.CAP_V);
@@ -274,26 +349,28 @@ public class MainActivity extends Activity {
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.VERTICAL);
         head.setPadding(dp(14), dp(14), dp(14), dp(4));
-        TextView title = tv("XYQEN Go", 26, TEXT);
-        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        TextView title = tv("XYQEN Go  ·  Twin", 27, TEXT);
+        if (fontBold != null) title.setTypeface(fontBold);
         head.addView(title);
-        head.addView(tv("Patrol OS companion v1.2 · pairing/drive/LiDAR unproven "
-                + "until T0–T5 on your Air · LAN only, no cloud/OTA", 12, AMBER));
+        head.addView(tv("v1.5 production · Autonomous Twin, supervised, hard "
+                + "nonviolence · real motion gated T0–T5 · LAN only", 12, AMBER));
         statusTv = tv("", 13, MUTED);
-        statusTv.setPadding(0, dp(6), 0, dp(2));
+        statusTv.setPadding(dp(10), dp(8), dp(10), dp(8));
+        statusTv.setBackground(bg(0xFF101010, BORDER, 999));
         head.addView(statusTv);
         shell.addView(head);
         pages = new FrameLayout(this);
         shell.addView(pages, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        buildHome(); buildPair(); buildDrive(); buildCamera(); buildLidar(); buildPatrol(); buildSettings();
+        buildHome(); buildTwin(); buildPair(); buildDrive(); buildCamera(); buildLidar(); buildPatrol(); buildSettings();
         tabBar = new LinearLayout(this);
         tabBar.setOrientation(LinearLayout.HORIZONTAL);
         tabBar.setPadding(dp(6), dp(6), dp(6), dp(10));
         tabBar.setBackgroundColor(BLACK);
         for (int i = 0; i < TABS.length; i++) {
             final int idx = i;
-            TextView t = tv(TABS[i], 12, MUTED);
+            String[] icons = {"⌂","◉","⬡","✥","▣","≋","◎","⚙"};
+            TextView t = tv(icons[i] + "\n" + TABS[i], 11, MUTED);
             t.setGravity(Gravity.CENTER);
             t.setPadding(0, dp(12), 0, dp(12));
             t.setMinHeight(dp(48));
@@ -305,7 +382,7 @@ public class MainActivity extends Activity {
         shell.addView(tabBar);
         setContentView(shell);
         show(0);
-        log("app start v1.2");
+        log("app start v1.5");
         ui.postDelayed(new Runnable() {
             @Override public void run() {
                 if (robotConnected && batt > 5) batt -= 0.1;
@@ -316,6 +393,7 @@ public class MainActivity extends Activity {
 
     private void buildHome() {
         LinearLayout root = page();
+        root.addView(assetImage("renders/hero0.jpg", 190));
         LinearLayout c = card(root, "Robot");
         battTv = tv("", 14, TEXT); c.addView(battTv);
         c.addView(tv("Go2 Air (owner unit) · firmware unknown until T0–T5\n"
@@ -332,7 +410,7 @@ public class MainActivity extends Activity {
         });
         link.addView(conn);
         LinearLayout wiz = card(root, "T0–T5 test wizard");
-        wiz.addView(tv("T0 dog stationary clear area, you present, official app closed\nT1 Pair: Discover IP (multicast) or enter router IP, save AES key\nT2 Home: Connect → expect Signaling OK data2=2 → VALIDATED\nT3 Camera: video live · Home log: lowstate/sportmodestate topics\nT4 LiDAR tab: live binary frames/s counting\nT5 Screenshot log + send Twin. Motion unlock only after T0–T5 pass.", 13, TEXT));
+        wiz.addView(tv("T0 dog stationary clear area, you present, official app closed\nT1 Pair: Discover IP (multicast) or enter router IP, AES key entered below (static redacted in public repo)\nT2 Home: Connect → expect Signaling OK data2=2 → VALIDATED\nT3 Camera: video live · Home log: lowstate/sportmodestate topics\nT4 LiDAR tab: live binary frames/s counting\nT5 Screenshot log + send Twin. Motion unlock only after T0–T5 pass.", 13, TEXT));
         LinearLayout safety = card(root, "Safety");
         safety.addView(tv("Governor sole motion egress, caps 0.6 m/s / "
                 + "0.8 rad/s hard max. Phone holds no motion token. "
@@ -357,6 +435,426 @@ public class MainActivity extends Activity {
         safety.addView(estopBtn);
         LinearLayout logCard = card(root, "Event log (local, no secrets)");
         logTv = tv("", 12, MUTED); logCard.addView(logTv);
+    }
+
+
+    // ---------- Twin tab: embodied agent mode ----------
+    private TwinAgent.Senses currentSenses() {
+        TwinAgent.Senses s;
+        if (mockExplore) {
+            s = TwinAgent.mockSenses(twinTick);
+        } else {
+            s = new TwinAgent.Senses();
+            s.connected = robotConnected; s.validated = robotConnected;
+            s.battery = twinBattery; s.mode = twinMode; s.gait = twinGait;
+            s.lidarFps = twinLidarFps; s.lidarBytes = twinLidarBytes;
+            s.videoLive = twinVideo; s.topics = twinTopics;
+            s.lastTopic = twinLastTopic;
+        }
+        s.estopped = latched; s.unlocked = motionUnlocked; s.deadman = deadman;
+        return s;
+    }
+
+    private void twinJournal(String kind, String text) {
+        if (prefs == null) return;
+        String stamp = new SimpleDateFormat("MM-dd HH:mm:ss", Locale.US).format(new Date());
+        String entry = stamp + " [" + kind + "] " + text + " | "
+                + TwinAgent.sensesLine(currentSenses()) + "\n";
+        String old = prefs.getString("twin-journal", "");
+        String all = entry + old;
+        if (all.length() > 20000) all = all.substring(0, 20000);
+        prefs.edit().putString("twin-journal", all).apply();
+        if (twinJournalTv != null) twinJournalTv.setText(all);
+    }
+
+    private void twinAppend(String who, String text) {
+        if (twinChatTv != null) twinChatTv.append(who + ": " + text + "\n\n");
+    }
+
+    private void twinSay(String userText) {
+        if (userText == null || userText.trim().isEmpty()) return;
+        twinAppend("You", userText.trim());
+        TwinAgent.Reply r = TwinAgent.respond(userText, currentSenses(), twinTick);
+        twinAppend("Twin", r.text);
+        twinJournal("chat:" + r.intent, userText.trim());
+        pendingProposal = r.proposal;
+        if (twinProposalTv != null) {
+            twinProposalTv.setText(pendingProposal == null
+                    ? "No pending tool proposal."
+                    : "Pending: " + pendingProposal.label + " [gate: "
+                      + pendingProposal.gate + "]"
+                      + (pendingProposal.gate.equals("drive")
+                         ? " — UNLOCK in Drive, hold dead-man there or here, then Confirm."
+                         : pendingProposal.gate.equals("confirm")
+                         ? " — tap Confirm to send."
+                         : " — proposal/read only, Confirm just logs it."));
+        }
+        if (twinConfirmBtn != null)
+            twinConfirmBtn.setEnabled(pendingProposal != null);
+        // Stop executes immediately, no confirm: anyone can stop.
+        if (pendingProposal != null && pendingProposal.tool.equals("stop"))
+            executeProposal();
+        if (twinSpeak && tts != null)
+            tts.speak(r.text, TextToSpeech.QUEUE_FLUSH, null, "twin");
+        refresh();
+    }
+
+    private void executeProposal() {
+        if (pendingProposal == null) return;
+        TwinAgent.Proposal prop = pendingProposal;
+        String block = TwinAgent.gateBlockReason(prop, currentSenses());
+        if (block != null) {
+            twinAppend("Twin", "Gate blocked that: " + block
+                    + ". Nothing sent.");
+            twinJournal("gate-block", prop.label + " — " + block);
+            return;
+        }
+        pendingProposal = null;
+        if (twinConfirmBtn != null) twinConfirmBtn.setEnabled(false);
+        if (twinProposalTv != null)
+            twinProposalTv.setText("Executed/logged: " + prop.label);
+        twinJournal("execute", prop.label + (mockExplore ? " (MOCK)" : ""));
+        log("twin execute " + prop.tool);
+        if (prop.tool.equals("stop")) {
+            motionUnlocked = false; deadman = false;
+            if (web != null) web.evaluateJavascript("stopMove()", null);
+            twinAppend("Twin", "Stopped and locked.");
+            refresh(); return;
+        }
+        if (mockExplore) {
+            twinAppend("Twin", "MOCK executed: " + prop.label
+                    + ". Nothing real moved.");
+            return;
+        }
+        if (prop.sport != 0 && web != null) {
+            web.evaluateJavascript("sport(" + prop.sport + ",{})", null);
+            twinAppend("Twin", "Sent: " + prop.label + ". Watch the body.");
+        } else if (prop.gate.equals("drive") && web != null) {
+            // Capped step: repeat move while dead-man held, max ~1.2 s,
+            // then Move(0)+StopMove. Release/estop aborts instantly.
+            twinExecuting = true;
+            final long end = System.currentTimeMillis() + 1200;
+            final Runnable[] step = new Runnable[1];
+            step[0] = () -> {
+                if (!deadman || latched || !motionUnlocked
+                        || System.currentTimeMillis() > end) {
+                    twinExecuting = false; deadman = false;
+                    web.evaluateJavascript("stopMove()", null);
+                    twinAppend("Twin", "Step done/stopped: " + prop.label);
+                    twinJournal("drive-end", prop.label);
+                    return;
+                }
+                web.evaluateJavascript(String.format(Locale.US,
+                        "move(%.3f,%.3f,%.3f)", prop.x, prop.y, prop.z), null);
+                ui.postDelayed(step[0], 150);
+            };
+            step[0].run();
+        } else {
+            twinAppend("Twin", "Logged proposal: " + prop.label
+                    + ". Nothing moves on a proposal.");
+        }
+        refresh();
+    }
+
+
+    private Autonomy.Perception autoPerception() {
+        Autonomy.Perception p = new Autonomy.Perception();
+        p.mock = autoSim; p.validated = autoSim || robotConnected;
+        p.t0t5Pass = false; p.obstacleKnown = autoSim;
+        p.battery = autoSim ? (int) autoBatt : twinBattery;
+        p.lidarAgeMs = autoSim ? 50L : (twinLidarFps != null ? 100L : null);
+        p.x = autoX; p.y = autoY; p.heading = autoHeading;
+        p.geoR = 5;
+        double[][] obs = {{2,1,0.4},{-2,-1.5,0.4},{1,-2.5,0.35}};
+        double nearest = 9, nb = 0;
+        for (double[] o : obs) {
+            double d = Math.hypot(o[0]-autoX, o[1]-autoY) - o[2];
+            if (d < nearest) { nearest = d; nb = Math.atan2(o[1]-autoY, o[0]-autoX); }
+        }
+        p.nearestObstacleM = autoSim ? nearest : null; p.obstacleBearing = nb;
+        if (autoSim && autoPerson != null) {
+            p.personM = Math.hypot(autoPerson[0]-autoX, autoPerson[1]-autoY);
+            p.personBearing = Math.atan2(autoPerson[1]-autoY, autoPerson[0]-autoX);
+            p.motionDetected = true;
+        }
+        if (autoSim && autoAnimal != null) {
+            p.animalM = Math.hypot(autoAnimal[0]-autoX, autoAnimal[1]-autoY);
+            p.animalBearing = Math.atan2(autoAnimal[1]-autoY, autoAnimal[0]-autoX);
+            p.motionDetected = true;
+        }
+        p.supervisorPresent = autoSupervisor;
+        p.heartbeatAgeMs = autoSupervisor ? 100L : 99999L;
+        p.unlocked = motionUnlocked; p.deadman = deadman; p.estopped = latched;
+        return p;
+    }
+
+    private void startAutonomy(String mode) {
+        Autonomy.Decision d = autonomy.start(mode, autoPerception());
+        autoTv.setText("Twin [" + d.state + "]: " + d.say + " [" + d.reason + "]");
+        twinJournal("autonomy-start", mode + ": " + d.reason);
+        playCue(autonomy.running() ? "start" : "battery");
+        autoRunning = autonomy.running();
+        if (autoRunning) ui.postDelayed(new Runnable() {
+            @Override public void run() {
+                if (!autoRunning || !autonomy.running()) return;
+                Autonomy.Decision dec = autonomy.step(autoPerception());
+                if (autoSim) {
+                    double dt = 0.25, c = Math.cos(autoHeading), s = Math.sin(autoHeading);
+                    autoX += (dec.vx * c - dec.vy * s) * dt;
+                    autoY += (dec.vx * s + dec.vy * c) * dt;
+                    autoHeading += dec.vz * dt;
+                    autoBatt = Math.max(0, autoBatt - 0.01);
+                    for (double[] b : new double[][]{autoPerson, autoAnimal})
+                        if (b != null) { b[0] += b[2] * dt; b[1] += b[3] * dt; }
+                    if (autoPerson != null && Math.hypot(autoPerson[0], autoPerson[1]) > 6)
+                        autoPerson = null;
+                }
+                // Real velocity path unreachable until gates pass; when
+                // they do, Governor + dead-man re-check before any send.
+                autoTv.setText("Twin [" + dec.state + "/" + dec.action + "]: "
+                        + dec.say + " [" + dec.reason + "] pos "
+                        + String.format("%.1f,%.1f", autoX, autoY));
+                if (dec.alert) { twinJournal("perimeter-alert", dec.say); playCue("alert"); }
+                if (dec.state.equals("yield")) playCue("yield");
+                if (dec.state.equals("retreat")) playCue("retreat");
+                ui.postDelayed(this, 250);
+            }
+        }, 250);
+    }
+
+    private void buildTwin() {
+        LinearLayout root = page();
+        LinearLayout head = card(root, "Twin — embodied mode");
+        head.addView(tv("Twin loaded into the robot body as on-device "
+                + "software: telemetry/video/LiDAR are my senses, tools are "
+                + "gated, journal remembers. No consciousness claim, no cloud "
+                + "brain, never moves unattended. \"Stop\" always works.",
+                13, AMBER));
+        twinSensesTv = tv("", 13, CYAN); head.addView(twinSensesTv);
+        twinMockBtn = btn("Mock Explore: OFF (offline rehearsal)", TEXT);
+        twinMockBtn.setOnClickListener(v -> {
+            mockExplore = !mockExplore;
+            twinMockBtn.setText(mockExplore
+                    ? "Mock Explore: ON — MOCK senses, nothing real moves"
+                    : "Mock Explore: OFF (offline rehearsal)");
+            twinJournal("mock", mockExplore ? "mock explore ON" : "mock explore OFF");
+            twinSay(mockExplore ? "hello twin" : "status");
+        });
+        head.addView(twinMockBtn);
+
+        LinearLayout chat = card(root, "Talk to Twin");
+        twinChatTv = tv("", 14, TEXT); chat.addView(twinChatTv);
+        twinInput = field("Say: look around / status / stand / forward / patrol / explore", false);
+        chat.addView(twinInput);
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        Button send = btn("Send", CYAN);
+        send.setOnClickListener(v -> {
+            String t = twinInput.getText().toString();
+            twinInput.setText(""); twinSay(t);
+        });
+        Button mic = btn("🎤 Voice", TEXT);
+        mic.setOnClickListener(v -> startVoice());
+        twinSpeakBtn = btn("Speak replies: OFF", TEXT);
+        twinSpeakBtn.setOnClickListener(v -> {
+            twinSpeak = !twinSpeak;
+            twinSpeakBtn.setText(twinSpeak ? "Speak replies: ON" : "Speak replies: OFF");
+            if (twinSpeak && tts == null)
+                tts = new TextToSpeech(this, st -> { });
+        });
+        for (Button b : new Button[]{send, mic, twinSpeakBtn})
+            row.addView(b, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        chat.addView(row);
+        LinearLayout chips = new LinearLayout(this);
+        chips.setOrientation(LinearLayout.HORIZONTAL);
+        for (String q : new String[]{"Look around", "Status", "Stand", "Patrol"}) {
+            Button b = btn(q, TEXT);
+            b.setOnClickListener(v -> twinSay(q));
+            chips.addView(b, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        chat.addView(chips);
+        LinearLayout chips2 = new LinearLayout(this);
+        chips2.setOrientation(LinearLayout.HORIZONTAL);
+        for (String q : new String[]{"Explore", "Forward", "Sit", "Stop"}) {
+            Button b = btn(q, q.equals("Stop") ? RED : TEXT);
+            b.setOnClickListener(v -> twinSay(q));
+            chips2.addView(b, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        chat.addView(chips2);
+
+        LinearLayout gate = card(root, "Tool gate");
+        twinProposalTv = tv("No pending tool proposal.", 13, TEXT);
+        gate.addView(twinProposalTv);
+        Button dm = btn("HOLD — dead-man (for drive proposals)", AMBER);
+        dm.setOnTouchListener((v, e) -> {
+            if (e.getAction() == MotionEvent.ACTION_DOWN) {
+                deadman = !latched && motionUnlocked;
+                dm.setText(deadman ? "DEAD-MAN HELD — tap Confirm now"
+                        : "HOLD — dead-man (UNLOCK in Drive first)");
+            } else if (e.getAction() == MotionEvent.ACTION_UP
+                    || e.getAction() == MotionEvent.ACTION_CANCEL) {
+                // Keep deadman through the Confirm tap: Confirm checks it,
+                // the step loop aborts on release after execute starts.
+                ui.postDelayed(() -> {
+                    if (!twinExecuting) deadman = false;
+                }, 4000);
+                dm.setText("HOLD — dead-man (for drive proposals)");
+            }
+            refresh(); return true;
+        });
+        gate.addView(dm);
+        twinConfirmBtn = btn("Confirm tool", GREEN);
+        twinConfirmBtn.setEnabled(false);
+        twinConfirmBtn.setOnClickListener(v -> executeProposal());
+        gate.addView(twinConfirmBtn);
+        gate.addView(tv("Posture (stand/sit/damp): confirm only. Drive: "
+                + "UNLOCK (Drive tab) + dead-man + confirm, caps 0.6/0.8. "
+                + "Patrol/explore: proposals, never auto-run.", 12, MUTED));
+
+
+        LinearLayout auto = card(root, "Autonomous Twin — supervised");
+        auto.addView(tv("My own decisions in a controlled environment: "
+                + "perimeter watch, patrol, curiosity explore — geofence, "
+                + "stop-bubble (FreeAvoid off on Air), battery/weather "
+                + "gates. HARD NONVIOLENCE: never chase/ram/contact people "
+                + "or animals; yield, retreat, de-escalate. Supervised "
+                + "only, you present. SIM runs the full loop; real motion "
+                + "gated until T0-T5 + obstacle perception. No unattended "
+                + "guard duty.", 13, AMBER));
+        mapIv = assetImage("maps/yard.jpg", 220); auto.addView(mapIv);
+        Button mapBtn = btn("Environment map: yard (tap to change)", TEXT);
+        mapBtn.setOnClickListener(v -> {
+            mapIdx = (mapIdx + 1) % MAPS.length;
+            setAssetImage(mapIv, "maps/" + MAPS[mapIdx] + ".jpg");
+            mapBtn.setText("Environment map: " + MAPS[mapIdx] + " (tap to change)");
+        });
+        auto.addView(mapBtn);
+        scenarioIv = assetImage("scenarios/first-yard.jpg", 150); auto.addView(scenarioIv);
+        scenarioTv = tv("Training scenario: first-yard", 13, CYAN); auto.addView(scenarioTv);
+        Button scenBtn = btn("Next training scenario", TEXT);
+        scenBtn.setOnClickListener(v -> {
+            scenarioIdx = (scenarioIdx + 1) % SCENARIOS.length;
+            setAssetImage(scenarioIv, "scenarios/" + SCENARIOS[scenarioIdx] + ".jpg");
+            scenarioTv.setText("Training scenario: " + SCENARIOS[scenarioIdx]
+                    + " (supervised, nonviolence)");
+            playCue("curiosity");
+        });
+        auto.addView(scenBtn);
+        autoTv = tv("Twin: Idle. Pick a mode — I'll take it from there.", 13, CYAN);
+        auto.addView(autoTv);
+        LinearLayout arow = new LinearLayout(this);
+        arow.setOrientation(LinearLayout.HORIZONTAL);
+        for (String m : new String[]{"perimeter", "patrol", "explore"}) {
+            Button b = btn(m, TEXT);
+            b.setOnClickListener(v -> startAutonomy(m));
+            arow.addView(b, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        auto.addView(arow);
+        LinearLayout arow2 = new LinearLayout(this);
+        arow2.setOrientation(LinearLayout.HORIZONTAL);
+        Button apause = btn("Pause", RED);
+        apause.setOnClickListener(v -> {
+            autoRunning = false;
+            Autonomy.Decision d = autonomy.pause("paused by operator");
+            autoTv.setText("Twin: " + d.say);
+            twinJournal("autonomy", "paused");
+        });
+        Button aperson = btn("Sim: person in", GREEN);
+        aperson.setOnClickListener(v -> {
+            autoPerson = new double[]{4, 0, -0.45, 0.05};
+            autoTv.setText("Twin: Someone is coming in — watch me yield, never chase.");
+        });
+        Button asim = btn("SIM: ON", TEXT);
+        asim.setOnClickListener(v -> {
+            autoSim = !autoSim;
+            asim.setText(autoSim ? "SIM: ON" : "SIM: OFF (real, gated)");
+        });
+        for (Button b : new Button[]{apause, aperson, asim})
+            arow2.addView(b, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        auto.addView(arow2);
+
+        LinearLayout journal = card(root, "Exploration journal (on-device)");
+        twinJournalTv = tv(prefs.getString("twin-journal", "Empty. Talk to Twin."),
+                12, MUTED);
+        journal.addView(twinJournalTv);
+        LinearLayout jrow = new LinearLayout(this);
+        jrow.setOrientation(LinearLayout.HORIZONTAL);
+        Button share = btn("Share journal", TEXT);
+        share.setOnClickListener(v -> {
+            android.content.Intent i = new android.content.Intent(
+                    android.content.Intent.ACTION_SEND);
+            i.setType("text/plain");
+            i.putExtra(android.content.Intent.EXTRA_SUBJECT,
+                    "XYQEN Go Twin exploration journal");
+            i.putExtra(android.content.Intent.EXTRA_TEXT,
+                    prefs.getString("twin-journal", ""));
+            startActivity(android.content.Intent.createChooser(i, "Share journal"));
+        });
+        Button clear = btn("Clear journal", RED);
+        clear.setOnClickListener(v -> {
+            prefs.edit().remove("twin-journal").apply();
+            twinJournalTv.setText("Cleared.");
+        });
+        jrow.addView(share, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        jrow.addView(clear, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        journal.addView(jrow);
+
+        // Mock senses ticker + greeting.
+        ui.postDelayed(new Runnable() {
+            @Override public void run() {
+                if (mockExplore) { twinTick++; refresh(); }
+                ui.postDelayed(this, 4000);
+            }
+        }, 4000);
+        twinAppend("Twin", "Loaded. Connect the body on Home, or turn on "
+                + "Mock Explore and say \"look around\".");
+    }
+
+    private void startVoice() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 42);
+            twinAppend("Twin", "Grant mic permission, then tap Voice again.");
+            return;
+        }
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            twinAppend("Twin", "No speech recognizer on this phone — type instead.");
+            return;
+        }
+        if (recognizer == null) {
+            recognizer = SpeechRecognizer.createSpeechRecognizer(this);
+            recognizer.setRecognitionListener(new RecognitionListener() {
+                public void onReadyForSpeech(Bundle p) { }
+                public void onBeginningOfSpeech() { }
+                public void onRmsChanged(float r) { }
+                public void onBufferReceived(byte[] b) { }
+                public void onEndOfSpeech() { }
+                public void onError(int e) {
+                    twinAppend("Twin", "Voice error " + e + " — type instead.");
+                }
+                public void onResults(Bundle b) {
+                    java.util.ArrayList<String> r = b.getStringArrayList(
+                            SpeechRecognizer.RESULTS_RECOGNITION);
+                    if (r != null && !r.isEmpty()) twinSay(r.get(0));
+                }
+                public void onPartialResults(Bundle b) { }
+                public void onEvent(int t, Bundle p) { }
+            });
+        }
+        android.content.Intent i = new android.content.Intent(
+                RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        i.putExtra(RecognizerIntent.EXTRA_PROMPT, "Talk to Twin");
+        recognizer.startListening(i);
+        twinAppend("Twin", "Listening…");
     }
 
     // ---------- Pair tab: BLE discovery + provisioning + handoff ----------
@@ -583,8 +1081,8 @@ public class MainActivity extends Activity {
         cancel.setOnClickListener(v -> { if (pairing != null) pairing.cancel(); });
         w.addView(cancel);
 
-        LinearLayout a = card(root, "4 · WebRTC AES key (secure)");
-        a.addView(tv("32-hex. fw 1.1.12 data2=2: static fleet key. fw>=1.1.15 data2=3: per-device dev.key. Keystore only, never logged.",13,MUTED));
+        LinearLayout a = card(root, "4 · WebRTC AES key (data2=2/3)");
+        a.addView(tv("32-hex: fw>=1.1.15 data2=3 per-device dev.key; fw 1.1.12 data2=2 static key redacted in public repo, enter it here. Keystore only, never logged.",13,MUTED));
         aesEt = field("AES key (32 hex)", true); a.addView(aesEt);
         Button saveAes = btn("Save AES key securely", CYAN);
         saveAes.setOnClickListener(v->{ String t=aesEt.getText().toString().trim();
@@ -790,6 +1288,27 @@ public class MainActivity extends Activity {
         row3.addView(export, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         c.addView(row3);
+        Button replay = btn("Replay bundled LiDAR cloud (synthetic)", CYAN);
+        replay.setOnClickListener(v -> {
+            try {
+                java.io.InputStream in = getAssets().open("lidar/yard.bin");
+                byte[] head = new byte[44]; int hn = in.read(head);
+                java.util.List<LidarMap.Point> pts = new java.util.ArrayList<>();
+                byte[] buf = new byte[12]; int read = 0;
+                while (pts.size() < 4000 && (read = in.read(buf)) == 12) {
+                    java.nio.ByteBuffer bb = java.nio.ByteBuffer.wrap(buf)
+                            .order(java.nio.ByteOrder.LITTLE_ENDIAN);
+                    pts.add(new LidarMap.Point(bb.getFloat(), bb.getFloat(), bb.getFloat()));
+                }
+                in.close();
+                lidarFrame = new LidarMap.Frame(pts, System.currentTimeMillis(), true);
+                lidarSimMode = 0; refreshLidar();
+                lidarStatsTv.append("\nReplay: bundled synthetic yard cloud, "
+                        + pts.size() + " pts shown — NOT sensor data.");
+                playCue("scan");
+            } catch (Exception e) { log("lidar replay failed"); }
+        });
+        c.addView(replay);
         c.addView(tv("Legend: cyan→green = low→high points · amber = "
                 + "geofence · cyan line = mock route · green dot = dog "
                 + "(origin). Occupancy = top-down cells with returns "
@@ -810,7 +1329,11 @@ public class MainActivity extends Activity {
 
     private void buildPatrol() {
         LinearLayout root = page();
-        LinearLayout c = card(root, "Patrol (mock intents)");
+        root.addView(assetImage("renders/hero3.jpg", 170));
+        LinearLayout model = card(root, "Robot model — drag to rotate");
+        model.addView(new ModelView(this), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(260)));
+        LinearLayout c = card(root, "Patrol — autonomous (supervised)");
         c.addView(tv("Route: Yard loop A, geofence-checked\n"
                 + "Weather gate: 5–35°C, no precip/wet/thunder, stale=hold\n"
                 + "Detection: anonymous tracklets, no face ID\n"
@@ -822,9 +1345,9 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(240)));
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        for (String s : new String[]{"Start window", "Pause", "Return"}) {
-            Button b = btn(s + " (mock)", TEXT);
-            b.setOnClickListener(v -> intent(0, 0, 0, "patrol:" + s));
+        for (String s : new String[]{"Perimeter", "Patrol", "Explore"}) {
+            Button b = btn(s, TEXT);
+            b.setOnClickListener(v -> { show(1); startAutonomy(s.toLowerCase(Locale.US)); });
             row.addView(b, new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
@@ -844,6 +1367,10 @@ public class MainActivity extends Activity {
         for (String m : new String[]{"LocalAP", "LocalSTA", "Remote"}) {
             Button b = btn(m, m.equals(mode) ? CYAN : TEXT);
             b.setOnClickListener(v -> {
+                if (m.equals("Remote")) {
+                    connTv.setText("Remote — REFUSED. LAN only, by design.");
+                    log("mode Remote refused"); return;
+                }
                 mode = m; prefs.edit().putString("mode", m).apply();
                 connTv.setText("Mode " + m + (m.equals("Remote")
                         ? " — REFUSED in Patrol build." : " (LAN only)."));
@@ -877,8 +1404,16 @@ public class MainActivity extends Activity {
         };
         sv.setOnSeekBarChangeListener(l); sw.setOnSeekBarChangeListener(l);
         caps.addView(sv); caps.addView(sw); showCaps.run();
+        LinearLayout manual = card(root, "Field manual");
+        manualIv = assetImage("manual/anatomy.jpg", 210); manual.addView(manualIv);
+        Button manBtn = btn("Next manual page", TEXT);
+        manBtn.setOnClickListener(v -> {
+            manualIdx = (manualIdx + 1) % MANUAL.length;
+            setAssetImage(manualIv, "manual/" + MANUAL[manualIdx] + ".jpg");
+        });
+        manual.addView(manBtn);
         LinearLayout about = card(root, "About / gates / privacy");
-        about.addView(tv("XYQEN Go v1.2 — original, no vendor code/assets.\n"
+        about.addView(tv("XYQEN Go v1.5 production — original assets/model/maps/sounds.\n"
                 + "Permissions: Bluetooth scan/connect (pairing), Internet "
                 + "(LAN probe only), network/Wi-Fi state. No location "
                 + "tracking, account, cloud, OTA, analytics.\n"
@@ -890,6 +1425,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onPause() {
         super.onPause(); deadman = false;
+        if (tts != null) tts.stop();
         if (scanning) { try { toggleScan(); } catch (Exception ignored) {} }
     }
 

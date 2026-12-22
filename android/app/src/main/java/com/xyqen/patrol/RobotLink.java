@@ -8,7 +8,7 @@ import java.util.*;
 import javax.crypto.*;
 import javax.crypto.spec.*;
 /** LAN signaling for Go2 WebRTC (clean-room from public protocol facts in
- * docs/research/webrtc-audit.md). No vendor code. Key user-entered only. */
+ * docs/research/webrtc-audit.md). No vendor code. data2=2/3 key user-entered only in this public copy (static key redacted). */
 public final class RobotLink {
   public static String b64(byte[] b){return Base64.getEncoder().encodeToString(b);}
   public static byte[] unb64(String s){return Base64.getDecoder().decode(s.trim());}
@@ -53,11 +53,17 @@ public final class RobotLink {
     if(data1==null)throw new IOException("con_notify no data1: "+inner.substring(0,Math.min(120,inner.length())));
     String plain;
     if(data2==null||data2.equals("1"))plain=data1;
-    else{
+    else if(data2.equals("2")){ // fw<1.1.15: static key REDACTED in public repo; enter it as the AES key
       if(aesKeyHex==null||aesKeyHex.trim().isEmpty())
-        throw new IOException("data2="+data2+" AES key required: paste 32-hex key in Pair tab (static fleet key for fw<1.1.15, per-device dev.key for >=1.1.15)");
+        throw new IOException("data2=2 AES key required (32 hex; static key redacted in public repo, stays on device)");
+      byte[] key=hex(aesKeyHex); if(key.length!=16)throw new IOException("AES key must be 32 hex chars");
+      plain=gcmDecrypt(data1,key);}
+    else if(data2.equals("3")){
+      if(aesKeyHex==null||aesKeyHex.trim().isEmpty())
+        throw new IOException("data2=3 per-device AES key required: paste 32-hex dev.key in Pair tab (fw>=1.1.15)");
       byte[] key=hex(aesKeyHex); if(key.length!=16)throw new IOException("AES key must be 16 bytes / 32 hex");
       plain=gcmDecrypt(data1,key);}
+    else throw new IOException("unsupported data2="+data2);
     Result r=new Result();r.data2=data2==null?"1":data2;r.path=conIngPath(plain);
     String session=UUID.randomUUID().toString().replace("-","");
     byte[] sk=session.getBytes(StandardCharsets.UTF_8);

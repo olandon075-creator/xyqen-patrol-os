@@ -1,0 +1,14 @@
+{
+ "id": "night-perimeter",
+ "label": "Night perimeter",
+ "geofence_r": 5,
+ "obstacles": [
+  {
+   "x": 3,
+   "y": 2,
+   "r": 0.4
+  }
+ ],
+ "nonviolence": true,
+ "supervised": true
+}

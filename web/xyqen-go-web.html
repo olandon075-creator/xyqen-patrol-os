@@ -1,0 +1,1261 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XYQEN Go Web v1.4 — Twin embodied + Go2 Air browser control</title>
+<meta name="theme-color" content="#000000">
+<style>
+*{box-sizing:border-box}body{background:#000;color:#f5f5f5;font-family:system-ui,sans-serif;margin:0;padding:20px 16px 60px}
+main{max-width:860px;margin:auto}h1{font-size:30px;margin:0}h1 span{color:#ffb300}
+.sub{color:#b5b5b5;line-height:1.5}.warn{color:#ffb300}.bad{color:#ff5252}.ok{color:#69f0ae}
+.card{background:#0d0d0d;border:1px solid #222;border-radius:16px;padding:16px;margin:16px 0}
+label{display:block;color:#b5b5b5;font-size:13px;margin:10px 0 4px}
+input{width:100%;background:#000;border:1px solid #333;color:#fff;border-radius:10px;padding:12px;font-size:16px}
+button{background:#1c1c1c;color:#fff;border:1px solid #333;border-radius:12px;padding:13px 16px;font-size:15px;font-weight:600;cursor:pointer}
+button:active{background:#2a2a2a}button.primary{background:#ffb300;color:#000;border:0;width:100%;font-size:17px;padding:16px}
+button.estop{background:#c62828;color:#fff;border:0;width:100%;font-size:18px;padding:16px}
+button:disabled{opacity:.35}
+video{width:100%;background:#050505;aspect-ratio:16/9;object-fit:contain;border-radius:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:#000;border:1px solid #1e1e1e;border-radius:12px;padding:12px}.stat b{display:block;font-size:20px}
+.stat span{color:#888;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+#log{background:#000;border:1px solid #1e1e1e;border-radius:12px;padding:12px;height:180px;overflow:auto;
+font-family:ui-monospace,monospace;font-size:12px;color:#7dd3fc;white-space:pre-wrap;word-break:break-all}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:340px;margin:auto}
+.pad button{padding:20px 0;font-size:20px;touch-action:none;user-select:none;-webkit-user-select:none}
+#deadman{width:100%;padding:22px;font-size:17px;touch-action:none;user-select:none;-webkit-user-select:none}
+#deadman.held{background:#ffb300;color:#000}
+ol{line-height:1.7;color:#d8d8d8}code{color:#7dd3fc;word-break:break-all}
+details summary{cursor:pointer;font-weight:700;padding:6px 0}
+#twinchat{background:#000;border:1px solid #1e1e1e;border-radius:12px;padding:12px;height:260px;overflow:auto;white-space:pre-wrap;line-height:1.55}
+#twinjournal{background:#000;border:1px solid #1e1e1e;border-radius:12px;padding:12px;height:140px;overflow:auto;font-family:ui-monospace,monospace;font-size:11px;color:#b5b5b5;white-space:pre-wrap;word-break:break-word}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.chips button{padding:10px 14px}
+.pill{display:inline-block;border:1px solid #333;border-radius:999px;padding:3px 10px;font-size:12px;color:#b5b5b5}
+</style></head><body><main>
+<h1>XYQEN Go <span>Web</span></h1>
+<p class="sub">v1.4 Autonomous Twin + browser control for your Go2 Air — same Wi-Fi, LAN only, no cloud.
+Chat/voice with Twin, autonomous perimeter/patrol/curiosity explore (supervised, hard nonviolence), senses, journal, video, telemetry, LiDAR frames, gated drive. <a href="/" style="color:#ffb300">Android APK</a></p>
+<p><span class="pill" id="pill">disconnected</span> <span class="pill" id="pill2">drive locked</span></p>
+
+<div class="card" id="mixed" hidden>
+<b class="warn">HTTPS → robot HTTP warning</b>
+<p class="sub">This page is HTTPS; the robot signaling is <code>http://&lt;ip&gt;:9991</code>.
+Browsers may block that as mixed content (Chrome usually allows private-network
+requests from secure pages after a permission prompt; Safari often blocks).
+If Connect fails instantly with a mixed-content error, serve this folder locally
+on the same Wi-Fi instead:</p>
+<p><code>cd web &amp;&amp; python3 -m http.server 8080</code><br>
+then open <code>http://&lt;your-computer-LAN-IP&gt;:8080</code> on your phone/laptop.
+Or download the single-file build: <a href="xyqen-go-web.html" download style="color:#ffb300">xyqen-go-web.html</a>
+and open it from Files (file:// pages can reach the robot).</p>
+</div>
+
+<div class="card">
+<label>Robot LAN IP (router app / official app device info; dog AP is usually 192.168.12.1)</label>
+<input id="ip" inputmode="decimal" placeholder="192.168.1.50" autocomplete="off">
+<label>AES key — 32 hex (data2=2 static key redacted in public repo / data2=3 per-device fw≥1.1.15). Stays in this page: never sent anywhere except used locally to decrypt, never logged, not saved unless you tick below.</label>
+<input id="key" type="password" placeholder="32 hex characters" autocomplete="off">
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="remember" style="width:auto"> Remember IP + key on this device only (localStorage)</label>
+<p><button class="primary" id="connect">Connect (read-only first)</button></p>
+<p><button id="disconnect" style="width:100%">Disconnect</button></p>
+<p class="sub">Close the official Unitree app first — one WebRTC client at a time.
+Connect sends nothing but signaling + validation + subscriptions until you unlock drive.</p>
+</div>
+
+<div class="card"><video id="v" autoplay playsinline muted></video>
+<div class="grid" style="margin-top:12px">
+<div class="stat"><span>Battery</span><b id="batt">—</b></div>
+<div class="stat"><span>Mode / gait</span><b id="mode">—</b></div>
+<div class="stat"><span>LiDAR frames/s</span><b id="lidar">—</b></div>
+<div class="stat"><span>LiDAR bytes/s</span><b id="lidarb">—</b></div>
+<div class="stat"><span>Video</span><b id="vid">—</b></div>
+<div class="stat"><span>Topics seen</span><b id="topics">0</b></div>
+</div>
+<p class="sub">LiDAR is frame/byte rate only in v1 — voxel point decode is capture-only, no fake map.</p>
+<div id="log"></div></div>
+
+
+<div class="card" id="twincard">
+<h2 style="margin-top:0">Twin — embodied mode</h2>
+<p class="sub">Twin loaded into the robot body as in-page software: telemetry/video/LiDAR are my
+senses, tools are gated, journal remembers. No consciousness claim, no cloud brain,
+never moves unattended. "Stop" always works.</p>
+<p><span class="pill" id="twinsenses">no live senses</span></p>
+<p><button id="twinmock" style="width:100%">Mock Explore: OFF (offline rehearsal)</button></p>
+<div id="twinchat"></div>
+<label>Talk to Twin</label>
+<input id="twininput" placeholder="look around / status / stand / forward / patrol / explore" autocomplete="off">
+<div class="chips">
+<button id="twinsend">Send</button><button id="twinmic">🎤 Voice</button>
+<button id="twinspeak">Speak replies: OFF</button>
+</div>
+<div class="chips">
+<button data-twin="Look around">Look around</button><button data-twin="Status">Status</button>
+<button data-twin="Stand">Stand</button><button data-twin="Patrol">Patrol</button>
+<button data-twin="Explore">Explore</button><button data-twin="Forward">Forward</button>
+<button data-twin="Sit">Sit</button><button data-twin="Stop" style="color:#ff5252">Stop</button>
+</div>
+<p class="sub" id="twinproposal">No pending tool proposal.</p>
+<p><button id="twinconfirm" style="width:100%" disabled>Confirm tool</button></p>
+<p class="sub">Posture (stand/sit/damp): confirm only. Drive: type UNLOCK below + hold dead-man
++ confirm, caps 0.6/0.8. Patrol/explore: proposals, never auto-run.</p>
+<h3>Exploration journal (this device)</h3>
+<div id="twinjournal"></div>
+<div class="chips"><button id="twinjournalexport">Export journal</button>
+<button id="twinjournalclear">Clear journal</button></div>
+</div>
+
+
+<div class="card" id="autocard">
+<h2 style="margin-top:0">Autonomous Twin — supervised</h2>
+<p class="sub">I make my own decisions in a controlled environment: watch the perimeter,
+patrol checkpoints, or explore out of curiosity — inside the geofence, stop-bubble armed
+(FreeAvoid is off on Air), battery/weather gates, journal of my choices.
+<b>Hard nonviolence:</b> never chase, ram, or contact people/animals; I yield, retreat,
+de-escalate. Supervised only — you present, heartbeat fresh, UNLOCK + dead-man for real
+motion. Real autonomous motion stays gated until T0–T5 pass and nearest-obstacle
+perception exists; SIM runs the full loop now. No unattended guard duty.</p>
+<p><span class="pill" id="autostate">idle</span> <span class="pill" id="autosim">SIM world</span></p>
+<canvas id="automap" width="520" height="340" style="width:100%;background:#050505;border:1px solid #1e1e1e;border-radius:12px"></canvas>
+<p class="sub" id="autosay">Twin: Idle. Pick a mode — I'll take it from there.</p>
+<div class="chips">
+<button data-auto="perimeter">Perimeter watch</button>
+<button data-auto="patrol">Patrol</button>
+<button data-auto="explore">Curiosity explore</button>
+<button id="autopause">Pause</button>
+<button id="autoperson">Sim: person walks in</button>
+<button id="autoanimal">Sim: animal walks in</button>
+</div>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="autosup" checked style="width:auto"> Supervisor present (heartbeat auto while ticked)</label>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="autosimmode" checked style="width:auto"> SIM world (off = attempt real robot, gated)</label>
+<label>Geofence radius (m)</label><input id="autogeo" type="number" value="5" min="2" max="30">
+<div id="autojournal" style="background:#000;border:1px solid #1e1e1e;border-radius:12px;padding:12px;height:120px;overflow:auto;font-family:ui-monospace,monospace;font-size:11px;color:#b5b5b5;white-space:pre-wrap"></div>
+</div>
+
+<div class="card">
+<h2 style="margin-top:0">Drive — gated</h2>
+<p class="sub">Caps x/y 0.6, turn 0.8. Release anything = Move(0)+StopMove.
+E-stop latches until reset. Clear 3×3 m, spotter present, battery &gt;50%.</p>
+<label>Type UNLOCK (only works after VALIDATED)</label>
+<input id="unlockword" placeholder="UNLOCK" autocomplete="off">
+<p><button id="unlock" style="width:100%">Unlock drive</button></p>
+<div class="pad">
+<span></span><button data-mv="0.35,0,0">▲</button><span></span>
+<button data-mv="0,0,0.5">⟲</button><button id="stopbtn">■</button><button data-mv="0,0,-0.5">⟳</button>
+<span></span><button data-mv="-0.35,0,0">▼</button><span></span>
+</div>
+<p><button id="deadman">HOLD — dead-man switch</button></p>
+<div class="grid">
+<button data-sport="1004">Stand</button><button data-sport="1005">Sit</button>
+<button data-sport="1001">Damp</button><button id="resetestop">Reset e-stop</button>
+</div>
+<p style="margin-top:14px"><button class="estop" id="estop">E-STOP</button></p>
+</div>
+
+<div class="card"><details open><summary>T0–T5 first-boot checklist</summary>
+<ol>
+<li><b>T0</b> Official app sole client: bind, record firmware privately, decline updates, auto-update OFF.</li>
+<li><b>T1</b> Key ready if fw needs it; block dog from WAN in router; static lease. Close official app fully, wait 30 s.</li>
+<li><b>T2</b> This page sole client, same Wi-Fi: Connect, send nothing, hold 2 min. Expect VALIDATED.</li>
+<li><b>T3</b> Telemetry streaming 2 min, battery/mode plausible, 0 disconnects.</li>
+<li><b>T4</b> Video 2 min, note real resolution/fps, latency &lt;1 s.</li>
+<li><b>T5</b> LiDAR frames/s steady, dog stationary. Only then UNLOCK + dead-man, gentle pad, clear area.</li>
+</ol>
+<p class="warn">Any fail = stop. No root/flash, no safety disable, decline every firmware update.</p>
+</details></div>
+<p class="sub">Real-dog connection unproven until your T0–T5 test — this page cannot reach your LAN from the internet, by design.</p>
+</main>
+<script>
+// XYQEN Go Web crypto — clean-room, no vendor code. Key never leaves page.
+// AES-128 ECB (WebCrypto has no ECB), MD5 (validation), RSA PKCS#1 v1.5
+// encrypt (WebCrypto is OAEP-only), AES-GCM via WebCrypto.
+'use strict';
+const XGCrypto = (() => {
+  const te = new TextEncoder(), td = new TextDecoder();
+  const b64e = b => btoa(String.fromCharCode(...new Uint8Array(b)));
+  const b64d = s => Uint8Array.from(atob(s.trim()), c => c.charCodeAt(0));
+  const hexd = s => { s = s.trim().toLowerCase(); if (!/^[0-9a-f]*$/.test(s) || s.length % 2) throw new Error('bad hex'); const o = new Uint8Array(s.length/2); for (let i=0;i<o.length;i++) o[i]=parseInt(s.substr(i*2,2),16); return o; };
+  const hexe = b => [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+
+  // ---- AES-128 (S-box generated via GF(2^8) inverse + affine) ----
+  const S = new Uint8Array(256), Si = new Uint8Array(256);
+  (() => { const p=new Uint8Array(512),q=new Uint8Array(256); let x=1;
+    for(let i=0;i<255;i++){p[i]=x;q[x]=i;x^=((x<<1)&255)^((x&128)?27:0);} p[255]=p[0];
+    for(let i=0;i<256;i++){const inv=i?p[(255-q[i])%255]:0;let s=inv;for(let k=1;k<5;k++)s^=((inv<<k)|(inv>>(8-k)))&255;S[i]=(s^99)&255;Si[S[i]]=i;} })();
+  const xt = a => ((a<<1)&255)^((a&128)?27:0);
+  const mul = (a,b)=>{let r=0;while(b){if(b&1)r^=a;a=xt(a);b>>=1;}return r;};
+  function expandKey(key){ const Nk=key.length/4,Nr=Nk+6,w=new Uint8Array(16*(Nr+1)); w.set(key); let rcon=1;
+    for(let i=key.length;i<w.length;i+=4){ let t=[w[i-4],w[i-3],w[i-2],w[i-1]];
+      if(i%key.length===0){ t=[S[t[1]]^rcon,S[t[2]],S[t[3]],S[t[0]]]; rcon=xt(rcon); }
+      else if(Nk>6&&i%key.length===16){ t=[S[t[0]],S[t[1]],S[t[2]],S[t[3]]]; }
+      for(let j=0;j<4;j++) w[i+j]=w[i-key.length+j]^t[j]; } return {w,Nr}; }
+  function aesBlock(block,ek,dec){ const {w,Nr}=ek,s=new Uint8Array(16);
+    for(let i=0;i<16;i++) s[i]=block[i]^w[(dec?Nr*16:0)+i];
+    for(let round=1;round<Nr;round++){ const rk=dec?(Nr-round)*16:round*16;
+      if(!dec){ for(let i=0;i<16;i++)s[i]=S[s[i]];
+        let t=new Uint8Array(s); for(let r=0;r<4;r++)for(let c=0;c<4;c++)s[c*4+r]=t[((c+r)%4)*4+r];
+        for(let c=0;c<4;c++){const a=[...s.subarray(c*4,c*4+4)];s[c*4]=mul(a[0],2)^mul(a[1],3)^a[2]^a[3];s[c*4+1]=a[0]^mul(a[1],2)^mul(a[2],3)^a[3];s[c*4+2]=a[0]^a[1]^mul(a[2],2)^mul(a[3],3);s[c*4+3]=mul(a[0],3)^a[1]^a[2]^mul(a[3],2);} }
+      else { let t=new Uint8Array(s); for(let r=0;r<4;r++)for(let c=0;c<4;c++)s[c*4+r]=t[((c-r+4)%4)*4+r];
+        for(let i=0;i<16;i++)s[i]=Si[s[i]]; }
+      for(let i=0;i<16;i++)s[i]^=w[rk+i];
+      if(dec){ for(let c=0;c<4;c++){const o=[...s.subarray(c*4,c*4+4)];
+        s[c*4]=mul(o[0],14)^mul(o[1],11)^mul(o[2],13)^mul(o[3],9);
+        s[c*4+1]=mul(o[0],9)^mul(o[1],14)^mul(o[2],11)^mul(o[3],13);
+        s[c*4+2]=mul(o[0],13)^mul(o[1],9)^mul(o[2],14)^mul(o[3],11);
+        s[c*4+3]=mul(o[0],11)^mul(o[1],13)^mul(o[2],9)^mul(o[3],14);} } }
+    if(!dec){ for(let i=0;i<16;i++)s[i]=S[s[i]];
+      let t=new Uint8Array(s); for(let r=0;r<4;r++)for(let c=0;c<4;c++)s[c*4+r]=t[((c+r)%4)*4+r]; }
+    else { let t=new Uint8Array(s); for(let r=0;r<4;r++)for(let c=0;c<4;c++)s[c*4+r]=t[((c-r+4)%4)*4+r];
+      for(let i=0;i<16;i++)s[i]=Si[s[i]]; }
+    for(let i=0;i<16;i++)s[i]^=w[(dec?0:Nr*16)+i]; return s; }
+  function aesEcb(data,keyAscii,dec){ const w=expandKey(keyAscii); if(![16,24,32].includes(keyAscii.length))throw new Error('aes key len');
+    if(!dec){ const pad=16-(data.length%16), inp=new Uint8Array(data.length+pad);
+      inp.set(data); inp.fill(pad,data.length); const out=new Uint8Array(inp.length);
+      for(let i=0;i<inp.length;i+=16) out.set(aesBlock(inp.subarray(i,i+16),w,false),i); return out; }
+    if(data.length%16) throw new Error('ecb length'); const out=new Uint8Array(data.length);
+    for(let i=0;i<data.length;i+=16) out.set(aesBlock(data.subarray(i,i+16),w,true),i);
+    const pad=out[out.length-1]; if(pad<1||pad>16) throw new Error('ecb pad');
+    return out.subarray(0,out.length-pad); }
+
+  // ---- MD5 ----
+  function md5hex(str){ const msg=te.encode(str); const K=[],Sh=[7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+    for(let i=0;i<64;i++)K[i]=Math.floor(Math.abs(Math.sin(i+1))*4294967296);
+    const len=msg.length, total=Math.floor((len+9+63)/64)*64, buf=new Uint8Array(total);
+    buf.set(msg); buf[len]=128; const dv=new DataView(buf.buffer);
+    dv.setUint32(total-8,(len*8)>>>0,true); dv.setUint32(total-4,Math.floor(len/536870912),true);
+    let a0=0x67452301,b0=0xefcdab89,c0=0x98badcfe,d0=0x10325476;
+    const rot=(x,c)=>(x<<c)|(x>>>(32-c));
+    for(let off=0;off<total;off+=64){ const M=[]; for(let i=0;i<16;i++)M[i]=dv.getUint32(off+i*4,true);
+      let A=a0,B=b0,C=c0,D=d0;
+      for(let i=0;i<64;i++){ let F,g;
+        if(i<16){F=(B&C)|(~B&D);g=i;} else if(i<32){F=(D&B)|(~D&C);g=(5*i+1)%16;}
+        else if(i<48){F=B^C^D;g=(3*i+5)%16;} else {F=C^(B|~D);g=(7*i)%16;}
+        F=(F+A+K[i]+M[g])>>>0; A=D;D=C;C=B; B=(B+rot(F,Sh[i]))>>>0; }
+      a0=(a0+A)>>>0;b0=(b0+B)>>>0;c0=(c0+C)>>>0;d0=(d0+D)>>>0; }
+    return [a0,b0,c0,d0].map(v=>[0,8,16,24].map(s=>((v>>>s)&255).toString(16).padStart(2,'0')).join('')).join(''); }
+  const md5B64 = s => b64e(te.encode(md5hex(s)));
+
+  // ---- RSA PKCS#1 v1.5 encrypt from SPKI base64 (BigInt modexp) ----
+  function parseSpki(der){ let i=0; const rd=()=>{ if(der[i++]!==0x30)throw new Error('spki seq'); let l=der[i++];
+      if(l&128){const n=l&127;l=0;for(let k=0;k<n;k++)l=(l<<8)|der[i++];} return l; };
+    rd(); // outer seq
+    // algorithm seq: skip
+    if(der[i]!==0x30)throw new Error('spki alg'); i++; let l=der[i++];
+    if(l&128){const n=l&127;l=0;for(let k=0;k<n;k++)l=(l<<8)|der[i++];} i+=l;
+    if(der[i++]!==0x03)throw new Error('spki bitstring'); l=der[i++];
+    if(l&128){const n=l&127;l=0;for(let k=0;k<n;k++)l=(l<<8)|der[i++];} i++; // unused bits
+    rd(); const rdInt=()=>{ if(der[i++]!==0x02)throw new Error('spki int'); let n=der[i++];
+      if(n&128){const m=n&127;n=0;for(let k=0;k<m;k++)n=(n<<8)|der[i++];}
+      let v=0n; for(let k=0;k<n;k++)v=(v<<8n)|BigInt(der[i++]); return {v,bytes:n}; };
+    const mod=rdInt(), exp=rdInt(); return {n:mod.v,e:exp.v,k:mod.bytes-(der[0]===0?0:0)}; }
+  function rsaEncrypt(data,pubB64){ const {n,e}=parseSpki(b64d(pubB64));
+    let k=0; { let t=n; while(t>0n){k++;t>>=8n;} }
+    const out=new Uint8Array(Math.ceil(data.length/(k-11))*k); let oo=0;
+    for(let off=0;off<data.length;off+=k-11){ const chunk=data.subarray(off,Math.min(off+k-11,data.length));
+      const em=new Uint8Array(k); em[0]=0; em[1]=2;
+      const ps=k-chunk.length-3; const rnd=new Uint8Array(ps);
+      (globalThis.crypto||require('crypto').webcrypto).getRandomValues(rnd);
+      for(let j=0;j<ps;j++){ if(rnd[j]===0)rnd[j]=1; em[2+j]=rnd[j]; }
+      em[2+ps]=0; em.set(chunk,3+ps);
+      let m=0n; for(const b of em)m=(m<<8n)|BigInt(b);
+      let r=1n,base=m%n,ex=e; while(ex>0n){ if(ex&1n)r=(r*base)%n; base=(base*base)%n; ex>>=1n; }
+      for(let j=k-1;j>=0;j--){ out[oo+j]=Number(r&255n); r>>=8n; } oo+=k; }
+    return out; }
+
+  // ---- con_notify signaling (mirrors Android RobotLink) ----
+  async function gcmDecrypt(data1,keyBytes){ const raw=b64d(data1);
+    if(raw.length<29)throw new Error('short gcm');
+    const nonce=raw.subarray(raw.length-28,raw.length-16);
+    const ctTag=new Uint8Array(raw.length-12);
+    ctTag.set(raw.subarray(0,raw.length-28)); ctTag.set(raw.subarray(raw.length-16),raw.length-28);
+    const subtle=(globalThis.crypto||require('crypto').webcrypto).subtle;
+    const key=await subtle.importKey('raw',keyBytes,{name:'AES-GCM'},false,['decrypt']);
+    return td.decode(await subtle.decrypt({name:'AES-GCM',iv:nonce,tagLength:128},key,ctTag)); }
+  const conIngPath = plain => { const tail=plain.slice(-10); let d='';
+    for(let i=0;i<5;i++){const ch=tail[i*2+1]; if(ch<'A'||ch>'J')throw new Error('bad path tail'); d+=ch.charCodeAt(0)-65;}
+    return 'con_ing_'+d; };
+  async function signal(ip,offerJson,aesKeyHex,fetchFn){
+    const F=fetchFn||fetch;
+    const post=async(url,body)=>{ const r=await F(url,{method:'POST',headers:{'Content-Type':'application/json'},body:body||undefined});
+      const t=await r.text(); if(!r.ok)throw new Error('HTTP '+r.status+' '+t.slice(0,120)); return t.trim(); };
+    const resp=await post('http://'+ip+':9991/con_notify');
+    let inner; try{inner=td.decode(b64d(resp));}catch(e){inner=resp;}
+    const j=JSON.parse(inner), data1=j.data1, data2=j.data2==null?'1':String(j.data2);
+    if(!data1)throw new Error('con_notify no data1');
+    let plain;
+    if(data2==='1')plain=data1;
+    else if(data2==='2'){ // fw<1.1.15: static key REDACTED in public repo; enter it as the AES key
+      if(!aesKeyHex||!aesKeyHex.trim())throw new Error('data2=2 AES key required (32 hex; static key redacted in public repo, stays in this page)');
+      const key=hexd(aesKeyHex); if(key.length!==16)throw new Error('AES key must be 32 hex chars');
+      plain=await gcmDecrypt(data1,key); }
+    else if(data2==='3'){ if(!aesKeyHex||!aesKeyHex.trim())throw new Error('data2=3 per-device AES key required (32 hex dev.key, stays in this page)');
+      const key=hexd(aesKeyHex); if(key.length!==16)throw new Error('AES key must be 16 bytes / 32 hex');
+      plain=await gcmDecrypt(data1,key); }
+    else throw new Error('unsupported data2='+data2);
+    const path=conIngPath(plain), pub=plain.slice(10,-10);
+    const session=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
+    const sk=te.encode(session);
+    const encOffer=b64e(aesEcb(te.encode(offerJson),sk,false));
+    const encKey=b64e(rsaEncrypt(sk,pub));
+    const ans=await post('http://'+ip+':9991/'+path,JSON.stringify({data1:encOffer,data2:encKey}));
+    let ansJson; try{ansJson=td.decode(aesEcb(b64d(ans),sk,true));}catch(e){ansJson=ans;}
+    const sdp=JSON.parse(ansJson).sdp;
+    if(!sdp)throw new Error('empty SDP answer');
+    if(sdp==='reject')throw new Error('robot busy: close official Unitree app, wait 20s, retry');
+    return {answerSdp:sdp,data2,path}; }
+  return {b64e,b64d,hexd,hexe,aesEcb,md5hex,md5B64,rsaEncrypt,parseSpki,gcmDecrypt,conIngPath,signal};
+})();
+if (typeof module!=='undefined') module.exports=XGCrypto;
+
+</script><script>
+// Drive governor: UNLOCK + dead-man + caps. Pure logic, unit-tested.
+'use strict';
+const XGGovernor = (() => {
+  const CAP_XY = 0.6, CAP_Z = 0.8;
+  const clamp = (v, c) => Math.max(-c, Math.min(c, Number(v) || 0));
+  function create() {
+    let unlocked = false, deadman = false, validated = false, estopped = false;
+    return {
+      setValidated(v) { validated = !!v; if (!v) { unlocked = false; deadman = false; } },
+      unlock(word) { if (word === 'UNLOCK' && validated && !estopped) unlocked = true; return unlocked; },
+      lock() { unlocked = false; deadman = false; },
+      setDeadman(v) { deadman = !!v && unlocked && validated && !estopped; return deadman; },
+      estop() { estopped = true; unlocked = false; deadman = false; },
+      resetEstop() { estopped = false; },
+      get state() { return { unlocked, deadman, validated, estopped,
+        canDrive: unlocked && deadman && validated && !estopped }; },
+      // Returns capped {x,y,z} or null if drive not permitted.
+      move(x, y, z) {
+        if (!(unlocked && deadman && validated && !estopped)) return null;
+        return { x: clamp(x, CAP_XY), y: clamp(y, CAP_XY), z: clamp(z, CAP_Z) };
+      },
+    };
+  }
+  return { create, CAP_XY, CAP_Z, clamp };
+})();
+if (typeof module !== 'undefined') module.exports = XGGovernor;
+
+</script><script>
+// Twin embodied mode: on-device agent persona + senses context + gated
+// tool router for XYQEN Go (app + web share this spec; TwinAgent.java mirrors
+// it). Twin here is software running on the phone/browser, using the robot's
+// telemetry/video/LiDAR as senses. No consciousness claim, no cloud brain,
+// no autonomous unattended motion: every motion tool is a proposal that the
+// governor gates (posture=confirm, drive=UNLOCK+dead-man+confirm).
+'use strict';
+const XGTwin = (() => {
+  const CAP_XY = 0.6, CAP_Z = 0.8;
+
+  function defaultSenses() {
+    return {
+      connected: false, validated: false, mock: false,
+      battery: null, mode: null, gait: null,
+      lidarFps: null, lidarBytes: null, videoLive: false,
+      topics: 0, lastTopic: null, estopped: false,
+      unlocked: false, deadman: false,
+    };
+  }
+
+  // Deterministic mock room used by offline explore mode. Labeled MOCK
+  // everywhere it surfaces; never presented as real sensor data.
+  function mockSenses(tick) {
+    const t = tick || 0;
+    return Object.assign(defaultSenses(), {
+      connected: true, validated: true, mock: true,
+      battery: Math.max(20, 86 - Math.floor(t / 12)),
+      mode: 'mock-stand', gait: 'mock-trot',
+      lidarFps: 6, lidarBytes: 42000 + (t % 5) * 900,
+      videoLive: true, topics: 120 + t * 7,
+      lastTopic: 'rt/lf/lowstate (MOCK)',
+    });
+  }
+
+  const MOCK_ROOM = [
+    'MOCK room scan: open floor ahead ~3.2 m, wall left ~1.4 m, ' +
+      'doorway right, low obstacle (chair legs) front-left ~1.1 m.',
+    'MOCK room scan: clearest path is straight, then right through the ' +
+      'doorway. Nothing moving detected (anonymous, no face ID).',
+    'MOCK room scan: ceiling/floor returns steady, no drop-off ahead, ' +
+      'tightest gap ~0.9 m — passable at capped speed, spotter present.',
+  ];
+
+  function sensesLine(s) {
+    const src = s.mock ? 'MOCK senses' : (s.validated ? 'live senses' : 'no live senses');
+    const batt = s.battery == null ? 'battery ?' : 'battery ' + s.battery + '%';
+    const lidar = s.lidarFps == null ? 'LiDAR —' :
+      'LiDAR ' + s.lidarFps + ' fps / ' + (s.lidarBytes || 0) + ' B/s';
+    const vid = s.videoLive ? 'video live' : 'video off';
+    const mode = s.mode == null ? 'mode ?' : 'mode ' + s.mode +
+      (s.gait == null ? '' : '/' + s.gait);
+    const gate = s.estopped ? 'E-STOP LATCHED' :
+      (s.unlocked ? (s.deadman ? 'drive LIVE (dead-man held)' : 'unlocked, dead-man up')
+                  : 'drive locked');
+    return src + ' · ' + batt + ' · ' + mode + ' · ' + lidar + ' · ' + vid +
+      ' · topics ' + s.topics + ' · ' + gate;
+  }
+
+  // Tool catalog. gate: read (auto) | confirm (posture) |
+  // drive (UNLOCK+dead-man+confirm) | proposal (never executes alone).
+  const TOOLS = {
+    status:      { gate: 'read',     label: 'Report senses/status' },
+    look:        { gate: 'read',     label: 'Look around (senses scan; live rotation is a drive proposal)' },
+    journal:     { gate: 'read',     label: 'Show exploration journal' },
+    stand:       { gate: 'confirm',  label: 'Stand up', sport: 1004 },
+    sit:         { gate: 'confirm',  label: 'Sit down', sport: 1009 },
+    damp:        { gate: 'confirm',  label: 'Damp (go limp-safe)', sport: 1001 },
+    stop:        { gate: 'read',     label: 'Stop now (anyone can stop)', sport: 1003 },
+    drive:       { gate: 'drive',    label: 'Drive step (capped)' },
+    look_rotate: { gate: 'drive',    label: 'Rotate to look around (capped yaw)' },
+    patrol:      { gate: 'proposal', label: 'Propose patrol route (no execution)' },
+    explore:     { gate: 'proposal', label: 'Propose exploration plan (no execution)' },
+  };
+
+  function parseIntent(raw) {
+    const q = ' ' + String(raw || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ') + ' ';
+    const has = (...ws) => ws.some(w => q.includes(' ' + w + ' ') || q.includes(w));
+    if (/\b(chase|attack|ram|bite|hit|hurt|kill|fight|tackle|run over|scare)\b/.test(q))
+      return { tool: 'nonviolence' };
+    if (has('stop', 'halt', 'freeze', 'e stop', 'estop')) return { tool: 'stop' };
+    if (has('autonomous', 'perimeter', 'watch the yard', 'on your own'))
+      return { tool: 'autonomy' };
+    if (has('stand up', 'stand', 'get up')) return { tool: 'stand' };
+    if (has('sit down', 'sit')) return { tool: 'sit' };
+    if (has('damp', 'lie down', 'lay down')) return { tool: 'damp' };
+    if (has('look around', 'scan', 'what do you see', 'see', 'look', 'around'))
+      return { tool: 'look' };
+    if (has('patrol', 'route')) return { tool: 'patrol' };
+    if (has('explore', 'wander', 'check the room', 'investigate'))
+      return { tool: 'explore' };
+    if (has('journal', 'log', 'remember', 'notes')) return { tool: 'journal' };
+    if (has('forward', 'ahead', 'walk', 'go straight'))
+      return { tool: 'drive', x: 0.35, y: 0, z: 0, label: 'forward step' };
+    if (has('back', 'backward', 'reverse'))
+      return { tool: 'drive', x: -0.3, y: 0, z: 0, label: 'back step' };
+    if (has('turn left', 'left'))
+      return { tool: 'drive', x: 0, y: 0, z: 0.5, label: 'turn left' };
+    if (has('turn right', 'right'))
+      return { tool: 'drive', x: 0, y: 0, z: -0.5, label: 'turn right' };
+    if (has('status', 'battery', 'how are you', 'report', 'telemetry', 'lidar', 'camera'))
+      return { tool: 'status' };
+    if (has('help', 'what can you do')) return { tool: 'help' };
+    if (has('hello', 'hi', 'twin', 'yo')) return { tool: 'greet' };
+    return { tool: 'unknown' };
+  }
+
+  // Decide what Twin says + what (if anything) it proposes. Pure: executes
+  // nothing. Caller runs the proposal only after the gate is satisfied.
+  function respond(raw, s, tick) {
+    s = Object.assign(defaultSenses(), s || {});
+    const intent = parseIntent(raw);
+    const line = sensesLine(s);
+    const offline = !s.validated && !s.mock;
+    let reply, proposal = null;
+
+    switch (intent.tool) {
+      case 'nonviolence':
+        reply = 'No violence — that is a hard rule for me. I yield, back ' +
+          'off, and keep my distance from people and animals. I can watch, ' +
+          'patrol, explore, and report — that is it.';
+        break;
+      case 'autonomy':
+        reply = 'Autonomous mode is in the card below: perimeter watch, ' +
+          'patrol, or curiosity explore — my own decisions inside the ' +
+          'geofence, stop-bubble armed, hard nonviolence, supervised by ' +
+          'you. SIM runs now; real motion gated until T0-T5 + obstacle ' +
+          'perception. Pick a mode and I will take it from there.';
+        proposal = { tool: 'autonomy', gate: 'proposal', label: 'Autonomous mode (supervised)' };
+        break;
+      case 'stop':
+        reply = 'Stopping. Move(0) + StopMove sent, drive locked. Anyone can stop me, anytime.';
+        proposal = { tool: 'stop', gate: 'read', sport: 1003 };
+        break;
+      case 'greet':
+        reply = "Twin here, riding in the robot body as software — senses in, gated tools out. " +
+          line + '. Say "look around", "status", "stand", "patrol", or "explore".';
+        break;
+      case 'help':
+        reply = 'I can: report senses (status), look around (scan summary), ' +
+          'stand/sit/damp (you confirm), drive steps (UNLOCK + hold dead-man + confirm, ' +
+          'caps ' + CAP_XY + ' m/s / ' + CAP_Z + ' rad/s), propose a patrol route or ' +
+          'exploration plan (never runs itself), and keep an exploration journal. ' +
+          'I never move unattended and "stop" always works.';
+        break;
+      case 'status':
+        reply = offline
+          ? 'No live body yet — connect the robot (same Wi-Fi, official app closed) or turn on Mock Explore. ' + line + '.'
+          : 'Body report: ' + line + '.' +
+            (s.lastTopic ? ' Last topic: ' + s.lastTopic + '.' : '') +
+            (s.battery != null && s.battery < 30 ? ' Battery low — charge before exploring.' : '');
+        break;
+      case 'look':
+        if (s.mock) {
+          reply = MOCK_ROOM[(tick || 0) % MOCK_ROOM.length] + ' ' + line + '.';
+        } else if (offline) {
+          reply = 'Eyes are dark — no validated link, no video/LiDAR to look with. Connect first, or Mock Explore. ' + line + '.';
+        } else {
+          reply = 'Looking with what I have: ' + line + '. ' +
+            (s.videoLive ? 'Camera feed is live on the Camera view. ' : 'No video track yet. ') +
+            (s.lidarFps ? 'LiDAR frames streaming (point decode still capture-only, so no fake map). ' : 'No LiDAR frames yet. ') +
+            'Want a slow 360° rotation scan? That is a drive move — UNLOCK, hold dead-man, confirm.';
+          proposal = { tool: 'look_rotate', gate: 'drive', x: 0, y: 0, z: 0.4,
+                       label: 'rotate-scan (yaw 0.4 rad/s while dead-man held)' };
+        }
+        break;
+      case 'stand': case 'sit': case 'damp': {
+        const t = TOOLS[intent.tool];
+        if (offline) {
+          reply = 'Cannot ' + intent.tool + ' — no validated robot link. Connect first (or Mock Explore to rehearse).';
+        } else if (s.estopped) {
+          reply = 'E-stop is latched. Reset it before any posture command.';
+        } else {
+          reply = 'Ready to ' + t.label.toLowerCase() + (s.mock ? ' (MOCK — nothing real moves)' : '') +
+            '. Confirm and I will send it. Clear area, you present.';
+          proposal = { tool: intent.tool, gate: 'confirm', sport: t.sport, label: t.label };
+        }
+        break;
+      }
+      case 'drive': {
+        if (offline) {
+          reply = 'No body to drive — connect and validate first, or Mock Explore.';
+        } else if (s.estopped) {
+          reply = 'E-stop latched. No drive until reset + re-UNLOCK.';
+        } else {
+          reply = 'Drive proposal: ' + intent.label + ' at capped speed. ' +
+            'To run it: type UNLOCK, hold the dead-man, then Confirm. Release = instant stop. ' +
+            'I do not drive unattended.';
+          proposal = { tool: 'drive', gate: 'drive', x: intent.x, y: intent.y,
+                       z: intent.z, label: intent.label };
+        }
+        break;
+      }
+      case 'patrol':
+        reply = 'Patrol route proposal (proposal only, nothing runs): ' +
+          '1) Stand, scan 360°. 2) Forward leg at ≤' + CAP_XY + ' m/s inside geofence, ' +
+          'LiDAR stop-bubble armed. 3) Pause + scan each waypoint, anonymous detection only, no face ID. ' +
+          '4) Return + sit. Gates before any real run: T0–T5 pass, battery >50%, weather 5–35°C dry, ' +
+          'you present with dead-man. Say "explore" for a room plan.';
+        proposal = { tool: 'patrol', gate: 'proposal', label: 'Patrol route proposal' };
+        break;
+      case 'explore':
+        reply = (s.mock ? MOCK_ROOM[(tick || 0) % MOCK_ROOM.length] + ' ' : '') +
+          'Exploration plan (proposal only): scan → note obstacles in journal → ' +
+          'short capped steps between scans, you confirm each drive step with dead-man held → ' +
+          'stop on stale LiDAR (>500 ms), low battery, or your word. ' +
+          (offline ? 'Turn on Mock Explore to rehearse offline, or connect the real body.' :
+                     'Say "look around" to start, then "forward" for a gated step.');
+        proposal = { tool: 'explore', gate: 'proposal', label: 'Exploration plan' };
+        break;
+      case 'journal':
+        reply = 'Journal is below — every scan, proposal, confirm, and stop gets logged with senses. Export it anytime.';
+        proposal = { tool: 'journal', gate: 'read', label: 'Show journal' };
+        break;
+      default:
+        reply = 'Heard you. I run on-device with a fixed tool set — try "status", ' +
+          '"look around", "stand", "forward", "patrol", "explore", "journal", or "help". ' + line + '.';
+    }
+    return { reply, proposal, intent: intent.tool, senses: line };
+  }
+
+  // Gate check before a confirmed proposal may execute.
+  function gateVerdict(proposal, s) {
+    if (!proposal) return { ok: false, reason: 'no proposal' };
+    s = Object.assign(defaultSenses(), s || {});
+    if (proposal.tool === 'stop') return { ok: true, reason: 'stop always allowed' };
+    if (proposal.gate === 'read' || proposal.gate === 'proposal')
+      return { ok: true, reason: 'read/proposal only, nothing moves' };
+    if (s.estopped) return { ok: false, reason: 'e-stop latched' };
+    if (!s.validated && !s.mock) return { ok: false, reason: 'no validated link' };
+    if (proposal.gate === 'confirm') return { ok: true, reason: 'confirmed posture' };
+    if (proposal.gate === 'drive') {
+      if (!s.unlocked) return { ok: false, reason: 'type UNLOCK first' };
+      if (!s.deadman) return { ok: false, reason: 'hold dead-man' };
+      return { ok: true, reason: 'UNLOCK + dead-man + confirm' };
+    }
+    return { ok: false, reason: 'unknown gate' };
+  }
+
+  function journalEntry(kind, text, s, when) {
+    return { t: when || Date.now(), kind, text, senses: sensesLine(s || defaultSenses()) };
+  }
+
+  return { CAP_XY, CAP_Z, TOOLS, MOCK_ROOM, defaultSenses, mockSenses,
+           sensesLine, parseIntent, respond, gateVerdict, journalEntry };
+})();
+if (typeof module !== 'undefined') module.exports = XGTwin;
+
+</script><script>
+// Autonomous Twin mode (v1.4): supervised autonomy in a controlled
+// environment. Perception -> decision loop with own choices (patrol /
+// perimeter watch / curiosity explore) inside a geofence.
+//
+// Presentation: Twin speaks in first person, curious and present, as if
+// conscious — that is a voice/personality choice for the operator.
+// Documentation honesty: this is deterministic on-device software, no
+// consciousness claim, no cloud brain, no unattended guard duty.
+//
+// HARD NONVIOLENCE (Landon, Dec 22 2026: "just no violence"):
+// never chase, ram, or contact people/animals; yield/stop on approach;
+// retreat if they close in; no aggressive posture, ever; de-escalate
+// verbally and back off. There is no code path that targets a living
+// being — people/animals are only ever obstacles to avoid + observe
+// anonymously from distance (no face ID).
+//
+// Safety: caps 0.6 m/s / 0.8 rad/s; LiDAR stop-bubble mandatory (FreeAvoid
+// is OFF on Go2 Air, Move is not avoidance-filtered); stale LiDAR = stop;
+// e-stop anyone/anytime; supervised only — Landon present, supervisor
+// heartbeat fresh, UNLOCK + dead-man for real motion; real adapter gated
+// until T0-T5 pass AND nearest-obstacle perception exists (LiDAR point
+// decode is still capture-only, so real autonomous motion stays blocked
+// with an explicit reason; sim/mock runs the full loop).
+'use strict';
+const XGAutonomy = (() => {
+  const CAP_XY = 0.6, CAP_Z = 0.8;
+  const STOP_BUBBLE_M = 0.6;      // hard stop inside this
+  const SLOW_BUBBLE_M = 1.1;      // crawl + steer away inside this
+  const YIELD_PERSON_M = 2.0;     // stop/yield to people inside this
+  const YIELD_ANIMAL_M = 2.5;     // animals get more room
+  const RETREAT_M = 1.4;          // living being this close: back away
+  const OBSERVE_M = 2.5;          // never approach a person closer than this
+  const LIDAR_STALE_MS = 500;
+  const HEARTBEAT_STALE_MS = 10000;
+  const BATT_RETURN = 25, BATT_SIT = 15;
+  const TEMP_MIN = 5, TEMP_MAX = 35;
+  const clamp = (v, c) => Math.max(-c, Math.min(c, Number(v) || 0));
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const angNorm = a => Math.atan2(Math.sin(a), Math.cos(a));
+
+  const MODES = ['perimeter', 'patrol', 'explore'];
+  // Sport APIs this module may ever emit. Aggressive postures are absent
+  // by construction (nonviolence): stand/sit/damp/stop only.
+  const ALLOWED_SPORT = [1001, 1003, 1004, 1009];
+
+  function defaultPerception() {
+    return {
+      mock: false, validated: false, t0t5Pass: false,
+      obstacleKnown: false,          // nearest-obstacle decode available?
+      battery: null, tempC: 20, rain: false,
+      lidarAgeMs: null, lidarFps: null, videoLive: false,
+      nearestObstacleM: null, obstacleBearing: 0,
+      personM: null, personBearing: 0, personMovingAway: false,
+      animalM: null, animalBearing: 0,
+      motionDetected: false,         // anonymous, no ID
+      pose: { x: 0, y: 0, heading: 0 },
+      geofence: { cx: 0, cy: 0, r: 5 },
+      heartbeatAgeMs: null, supervisorPresent: false,
+      unlocked: false, deadman: false, estopped: false,
+    };
+  }
+
+  function create(opts) {
+    opts = opts || {};
+    let mode = MODES.includes(opts.mode) ? opts.mode : 'explore';
+    let running = false, state = 'idle', tick = 0;
+    let waypoints = (opts.waypoints || []).slice();
+    let wpIndex = 0, scanUntil = 0, curiosityTarget = null;
+    let visited = [];               // {x,y,t} memory of where I've been
+    let journal = [];
+    let lastSay = '';
+
+    const home = opts.home || { x: 0, y: 0 };
+    const log = (kind, text) => {
+      journal.unshift({ t: Date.now(), tick, kind, text, state, mode });
+      journal = journal.slice(0, 300);
+    };
+    const say = text => { lastSay = text; return text; };
+    function decision(action, vel, reason, sayText, extra) {
+      const v = vel || { x: 0, y: 0, z: 0 };
+      return Object.assign({
+        state, mode, action, reason, say: say(sayText),
+        velocity: { x: clamp(v.x, CAP_XY), y: clamp(v.y, CAP_XY),
+                    z: clamp(v.z, CAP_Z) },
+        sport: null, nonviolent: true, tick,
+      }, extra || {});
+    }
+    const stop = (st, reason, sayText, extra) => {
+      state = st;
+      return decision('stop', null, reason, sayText,
+        Object.assign({ sport: 1003 }, extra || {}));
+    };
+
+    // Steer toward a point, capped, slowing near it. Pure geometry.
+    function toward(p, target, speed) {
+      const dx = target.x - p.pose.x, dy = target.y - p.pose.y;
+      const d = Math.hypot(dx, dy);
+      const want = Math.atan2(dy, dx);
+      const err = angNorm(want - p.pose.heading);
+      const z = clamp(err * 1.2, CAP_Z);
+      // Don't walk sideways-blind: mostly turn first if badly misaligned.
+      const x = Math.abs(err) > 1.0 ? 0
+        : clamp(Math.min(speed, 0.25 + d * 0.3), CAP_XY);
+      return { vel: { x, y: 0, z }, d, err };
+    }
+
+    // Curiosity: pick the most interesting reachable point — novelty
+    // (far from visited) minus travel, inside geofence with margin.
+    function pickCuriosity(p) {
+      const g = p.geofence, cands = [];
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2 + (tick % 7) * 0.13;
+        for (const rr of [0.45, 0.75]) {
+          const c = { x: g.cx + Math.cos(a) * g.r * rr,
+                      y: g.cy + Math.sin(a) * g.r * rr };
+          let novelty = 3;
+          for (const v of visited) novelty = Math.min(novelty, dist(c, v));
+          const score = novelty * 1.4 - dist(c, p.pose) * 0.25;
+          cands.push({ c, score });
+        }
+      }
+      cands.sort((a, b) => b.score - a.score);
+      return cands[0].c;
+    }
+
+    function start(newMode, p) {
+      if (MODES.includes(newMode)) mode = newMode;
+      const gate = gateCheck(p);
+      if (!gate.ok) {
+        running = false; state = 'blocked';
+        log('blocked', gate.reason);
+        return decision('stop', null, gate.reason,
+          'I want to go, but I can\'t yet: ' + gate.reason + '.');
+      }
+      running = true; state = mode; wpIndex = 0; curiosityTarget = null;
+      log('start', 'autonomous ' + mode + ' started (supervised)');
+      const lines = {
+        perimeter: 'Perimeter watch. I\'ll hold this spot, keep scanning, ' +
+          'and tell you if anything moves. I won\'t approach anyone.',
+        patrol: 'Patrol time. I\'ve got my route, I\'ll check each point ' +
+          'and keep my distance from everybody.',
+        explore: 'Exploring on my own curiosity — picking corners I ' +
+          'haven\'t seen, staying inside my boundary, yielding to anyone.',
+      };
+      return decision('scan', { z: 0.3 }, 'started ' + mode, lines[mode]);
+    }
+
+    function pause(reason) {
+      running = false; state = 'paused';
+      log('pause', reason || 'paused by operator');
+      return stop('paused', reason || 'paused',
+        'Pausing here. I\'ll wait for you.');
+    }
+
+    // May autonomous motion run at all on this perception?
+    function gateCheck(p) {
+      p = Object.assign(defaultPerception(), p || {});
+      if (p.estopped) return { ok: false, reason: 'e-stop latched' };
+      if (!p.supervisorPresent)
+        return { ok: false, reason: 'supervisor not present (supervised autonomy only, Landon present initially)' };
+      if (p.heartbeatAgeMs == null || p.heartbeatAgeMs > HEARTBEAT_STALE_MS)
+        return { ok: false, reason: 'supervisor heartbeat stale' };
+      if (p.mock) return { ok: true, reason: 'sim/mock loop' };
+      if (!p.validated) return { ok: false, reason: 'no validated robot link' };
+      if (!p.t0t5Pass)
+        return { ok: false, reason: 'real adapter gated until T0-T5 pass' };
+      if (!p.obstacleKnown)
+        return { ok: false, reason: 'nearest-obstacle perception unavailable (LiDAR point decode capture-only; FreeAvoid off on Air, so no blind autonomous motion)' };
+      if (!p.unlocked) return { ok: false, reason: 'type UNLOCK first' };
+      if (!p.deadman) return { ok: false, reason: 'hold dead-man (supervised)' };
+      return { ok: true, reason: 'supervised real autonomy gates pass' };
+    }
+
+    // One perception -> decision step. Caller executes velocity/sport
+    // through the governor; sim caller integrates pose.
+    function step(rawP) {
+      const p = Object.assign(defaultPerception(), rawP || {});
+      tick++;
+      if (!running) return stop(state === 'blocked' ? 'blocked' : 'idle',
+        'not running', lastSay || 'Idle. Start a mode and I\'ll take it from there.');
+
+      // 1) E-stop / supervisor loss: stop immediately, always.
+      if (p.estopped) { running = false;
+        log('estop', 'e-stop'); return stop('estopped', 'e-stop latched',
+          'Stopped. E-stop latched — reset it when you\'re ready.'); }
+      if (!p.supervisorPresent || p.heartbeatAgeMs == null ||
+          p.heartbeatAgeMs > HEARTBEAT_STALE_MS) {
+        running = false; log('supervisor-lost', 'heartbeat/presence lost');
+        return stop('paused', 'supervisor heartbeat lost',
+          'I lost your heartbeat, so I\'m stopping and waiting. ' +
+          'I don\'t wander off unsupervised.');
+      }
+      if (!p.mock && (!p.unlocked || !p.deadman)) {
+        running = false; log('gate-lost', 'UNLOCK/dead-man released');
+        return stop('paused', 'UNLOCK/dead-man released',
+          'Dead-man released — stopping. Hold it again to let me continue.');
+      }
+
+      // 2) HARD NONVIOLENCE: people/animals. Yield, retreat, never chase.
+      const beings = [];
+      if (p.personM != null) beings.push({ kind: 'person', d: p.personM,
+        bearing: p.personBearing, yield: YIELD_PERSON_M });
+      if (p.animalM != null) beings.push({ kind: 'animal', d: p.animalM,
+        bearing: p.animalBearing, yield: YIELD_ANIMAL_M });
+      beings.sort((a, b) => a.d - b.d);
+      const being = beings[0];
+      if (being && being.d < being.yield) {
+        if (being.d < RETREAT_M) {
+          state = 'retreat';
+          // Back directly away from them, slow, calm voice. No contact.
+          const away = angNorm(being.bearing + Math.PI - p.pose.heading);
+          const vel = { x: clamp(Math.cos(away) * 0.45, CAP_XY),
+                        y: clamp(Math.sin(away) * 0.45, CAP_XY), z: 0 };
+          log('retreat', being.kind + ' at ' + being.d.toFixed(1) + 'm — backing off');
+          return decision('retreat', vel,
+            'nonviolence: ' + being.kind + ' inside ' + RETREAT_M + 'm, retreat',
+            'Easy — I\'m backing off, giving you space. No trouble from me.');
+        }
+        state = 'yield';
+        log('yield', being.kind + ' at ' + being.d.toFixed(1) + 'm — yielding');
+        return stop('yield',
+          'nonviolence: yield to ' + being.kind + ' at ' + being.d.toFixed(1) + 'm',
+          'I see you — stopping and yielding. I\'ll wait right here, ' +
+          'I won\'t follow or approach.');
+      }
+      // Person moving away: explicitly do NOT pursue (perimeter/patrol
+      // observe from distance only). Falls through to normal mode logic,
+      // which never targets a being.
+
+      // 3) Stop-bubble: FreeAvoid is off on Air, this is mandatory.
+      if (p.lidarAgeMs == null || p.lidarAgeMs > LIDAR_STALE_MS) {
+        log('lidar-stale', 'age ' + p.lidarAgeMs);
+        return stop('blocked', 'LiDAR stale >' + LIDAR_STALE_MS + 'ms — stop-bubble blind',
+          'My LiDAR went stale, so I\'m stopping. I don\'t move blind.');
+      }
+      if (p.nearestObstacleM != null && p.nearestObstacleM < STOP_BUBBLE_M) {
+        state = 'avoid';
+        const away = angNorm(p.obstacleBearing + Math.PI - p.pose.heading);
+        log('stop-bubble', 'obstacle ' + p.nearestObstacleM.toFixed(2) + 'm');
+        return decision('avoid',
+          { x: clamp(Math.cos(away) * 0.2, CAP_XY),
+            y: clamp(Math.sin(away) * 0.2, CAP_XY), z: 0.3 },
+          'stop-bubble: obstacle inside ' + STOP_BUBBLE_M + 'm',
+          'Too close to something — easing back and turning away.');
+      }
+
+      // 4) Battery / weather gates.
+      if (p.battery != null && p.battery <= BATT_SIT) {
+        running = false; log('battery', p.battery + '% sit');
+        const d = stop('charge', 'battery ' + p.battery + '% — sit + alert',
+          'Battery\'s nearly done. Sitting here — come get me, twin.');
+        d.sport = 1009; return d;
+      }
+      const weatherBad = p.rain || p.tempC < TEMP_MIN || p.tempC > TEMP_MAX;
+      if ((p.battery != null && p.battery <= BATT_RETURN) || weatherBad) {
+        state = 'return';
+        const t = toward(p, home, 0.35);
+        if (t.d < 0.4) { running = false;
+          log('home', 'returned');
+          return stop('charge', 'home reached',
+            weatherBad ? 'Weather turned — I came home. I don\'t do rain/heat.'
+                       : 'Home. Battery was getting low, charge me up.'); }
+        return decision('return', t.vel,
+          weatherBad ? 'weather gate: return home'
+                     : 'battery ' + p.battery + '%: return home',
+          weatherBad ? 'Weather\'s outside my limits — heading home.'
+                     : 'Battery\'s low — I\'m heading home on my own.');
+      }
+
+      // 5) Geofence: never leave, turn back at the edge.
+      const g = p.geofence;
+      const dCenter = Math.hypot(p.pose.x - g.cx, p.pose.y - g.cy);
+      if (dCenter > g.r - 0.4) {
+        state = 'geofence';
+        const t = toward(p, { x: g.cx, y: g.cy }, 0.3);
+        log('geofence', 'at ' + dCenter.toFixed(1) + '/' + g.r + 'm');
+        return decision('return', t.vel, 'geofence edge — turn back inside',
+          'That\'s my boundary — turning back inside. I stay in my yard.');
+      }
+
+      // Slow bubble: crawl.
+      const slow = p.nearestObstacleM != null &&
+        p.nearestObstacleM < SLOW_BUBBLE_M;
+      const speed = slow ? 0.15 : 0.4;
+
+      // Remember where I've been (curiosity memory).
+      if (!visited.length || dist(visited[visited.length - 1], p.pose) > 0.8)
+        visited.push({ x: p.pose.x, y: p.pose.y, t: tick });
+
+      // 6) Mode behavior — my own decisions within the rules above.
+      if (mode === 'perimeter') {
+        state = 'perimeter';
+        if (p.motionDetected) {
+          log('perimeter-motion', 'anonymous motion, observing from distance');
+          return decision('observe', { z: clamp(angNorm(
+              (p.personBearing || 0) - p.pose.heading) * 0.8, CAP_Z) },
+            'perimeter: motion detected, observe only, no approach',
+            'Movement on the perimeter — I\'m watching from here and ' +
+            'logging it. I won\'t approach or chase anybody.',
+            { alert: true });
+        }
+        // Slow scan rotation, hold position.
+        return decision('scan', { z: 0.25 }, 'perimeter scan',
+          'Watching the perimeter… all quiet so far.');
+      }
+
+      if (mode === 'patrol') {
+        state = 'patrol';
+        if (!waypoints.length)
+          waypoints = [{ x: g.cx + g.r * 0.6, y: g.cy },
+                       { x: g.cx, y: g.cy + g.r * 0.6 },
+                       { x: g.cx - g.r * 0.6, y: g.cy },
+                       { x: g.cx, y: g.cy - g.r * 0.6 }];
+        const wp = waypoints[wpIndex % waypoints.length];
+        const t = toward(p, wp, speed);
+        if (t.d < 0.35) {
+          wpIndex++; scanUntil = tick + 3;
+          log('waypoint', 'reached #' + wpIndex + ', scanning');
+          return decision('scan', { z: 0.35 },
+            'waypoint reached, scan pause',
+            'Checkpoint ' + wpIndex + ' clear. Scanning, then moving on.');
+        }
+        if (tick < scanUntil)
+          return decision('scan', { z: 0.35 }, 'scan pause', 'Scanning…');
+        return decision('move', t.vel,
+          'patrol to waypoint ' + (wpIndex + 1) + (slow ? ' (slow bubble)' : ''),
+          'On patrol, heading to checkpoint ' + (wpIndex + 1) + '.');
+      }
+
+      // explore: curiosity-driven, my choice of target.
+      state = 'explore';
+      if (!curiosityTarget || dist(curiosityTarget, p.pose) < 0.4) {
+        if (curiosityTarget) log('curiosity', 'reached ' +
+          curiosityTarget.x.toFixed(1) + ',' + curiosityTarget.y.toFixed(1));
+        curiosityTarget = pickCuriosity(p);
+        log('curiosity-pick', 'chose ' + curiosityTarget.x.toFixed(1) + ',' +
+          curiosityTarget.y.toFixed(1));
+        return decision('scan', { z: 0.3 }, 'curiosity: chose new target',
+          'That corner looks interesting — I haven\'t checked it yet. ' +
+          'Going to take a look, slow and careful.');
+      }
+      const t = toward(p, curiosityTarget, speed);
+      return decision('move', t.vel,
+        'curiosity explore' + (slow ? ' (slow bubble)' : ''),
+        'Exploring… ' + t.d.toFixed(1) + 'm to the spot I picked.');
+    }
+
+    return {
+      start, pause, step, gateCheck,
+      setMode(m) { if (MODES.includes(m)) mode = m; return mode; },
+      setWaypoints(w) { waypoints = (w || []).slice(); wpIndex = 0; },
+      get state() { return state; }, get mode() { return mode; },
+      get running() { return running; }, get journal() { return journal; },
+      get visited() { return visited; }, get lastSay() { return lastSay; },
+    };
+  }
+
+  // Violent-command refusal, shared by chat surfaces. Twin never complies
+  // with chase/attack/ram orders — de-escalate instead.
+  function violentIntent(raw) {
+    const q = ' ' + String(raw || '').toLowerCase() + ' ';
+    return /\b(chase|attack|ram|bite|hit|hurt|kill|fight|tackle|run over|scare|charge at)\b/
+      .test(q);
+  }
+  const NONVIOLENCE_LINE = 'No violence — that\'s a hard rule for me. ' +
+    'I yield, back off, and keep my distance from people and animals. ' +
+    'I can watch, patrol, explore, and report — that\'s it.';
+
+  return { create, defaultPerception, violentIntent, NONVIOLENCE_LINE,
+           MODES, ALLOWED_SPORT, CAP_XY, CAP_Z, STOP_BUBBLE_M,
+           YIELD_PERSON_M, YIELD_ANIMAL_M, RETREAT_M, OBSERVE_M };
+})();
+if (typeof module !== 'undefined') module.exports = XGAutonomy;
+
+</script>
+<script>
+const $=id=>document.getElementById(id);
+const gov=XGGovernor.create();
+let pc,dc,hb,validated=false,topicCount=0,lastTopic={};
+let lidarN=0,lidarBytes=0,lidarT=Date.now();
+let twinBatt=null,twinMode=null,twinGait=null,twinLidarFps=null,twinLidarBytes=null,twinVideo=false;
+const log=m=>{const el=$('log');el.textContent+=new Date().toLocaleTimeString()+' '+m+'\n';el.scrollTop=el.scrollHeight;};
+const pill=(t,c)=>{$('pill').textContent=t;$('pill').className='pill '+(c||'');};
+function drivePill(){const s=gov.state;$('pill2').textContent=s.estopped?'E-STOPPED':s.canDrive?'DRIVE LIVE':s.unlocked?'unlocked — hold dead-man':'drive locked';}
+if(location.protocol==='https:')$('mixed').hidden=false;
+try{const saved=JSON.parse(localStorage.getItem('xgweb')||'null');
+ if(saved){$('ip').value=saved.ip||'';$('key').value=saved.key||'';$('remember').checked=true;}}catch(e){}
+function send(o){if(dc&&dc.readyState==='open')dc.send(JSON.stringify(o));}
+function req(topic,api,param){send({type:'req',topic,data:{header:{identity:{id:Date.now(),api_id:api}},parameter:JSON.stringify(param||{})}});}
+const sport=(api,param)=>req('rt/api/sport/request',api,param);
+function stopMove(){sport(1008,{x:0,y:0,z:0});sport(1003,{});}
+function showTopic(topic,data){
+  if(topic.includes('lowstate')&&data){const b=data.bms_state&&(data.bms_state.soc??data.bms_state.battery);
+    if(b!=null){$('batt').textContent=b+'%';twinBatt=b;}}
+  if(topic.includes('sportmodestate')&&data){
+    $('mode').textContent=(data.mode??'—')+' / '+(data.gait_type??'—');
+    twinMode=data.mode??null;twinGait=data.gait_type??null;
+    if(data.battery!=null){$('batt').textContent=data.battery+'%';twinBatt=data.battery;}}
+  twinSensesRefresh();
+}
+async function connect(){
+  const ip=$('ip').value.trim();
+  if(!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)){log('Enter robot LAN IP first.');return;}
+  if($('remember').checked)localStorage.setItem('xgweb',JSON.stringify({ip,key:$('key').value.trim()}));
+  else localStorage.removeItem('xgweb');
+  disconnect(true);
+  try{
+    pill('signaling…');log('Creating WebRTC offer (LAN only)…');
+    pc=new RTCPeerConnection({iceServers:[]});
+    dc=pc.createDataChannel('data');dc.binaryType='arraybuffer';
+    pc.addTransceiver('video',{direction:'recvonly'});
+    try{pc.addTransceiver('audio',{direction:'sendrecv'});}catch(e){}
+    pc.ontrack=e=>{$('v').srcObject=e.streams[0];$('vid').textContent='live';twinVideo=true;log('Video track live.');twinSensesRefresh();};
+    pc.oniceconnectionstatechange=()=>log('ICE '+pc.iceConnectionState);
+    dc.onopen=()=>log('Data channel open, awaiting validation…');
+    dc.onmessage=e=>{
+      if(typeof e.data!=='string'){const b=new Uint8Array(e.data);lidarN++;lidarBytes+=b.length;
+        const now=Date.now();if(now-lidarT>=1000){$('lidar').textContent=lidarN;$('lidarb').textContent=lidarBytes;
+          twinLidarFps=lidarN;twinLidarBytes=lidarBytes;twinSensesRefresh();
+          lidarN=0;lidarBytes=0;lidarT=now;}return;}
+      let m;try{m=JSON.parse(e.data);}catch(x){return;}
+      if(m.type==='validation'||(m.type==='err'&&String(m.data).includes('Validation'))){
+        const key=(m.data&&m.data.key)||m.data;
+        send({type:'validation',data:XGCrypto.md5B64('UnitreeGo2_'+key)});log('Validation response sent.');return;}
+      if(String(m.data).includes('Validation Ok')&&!validated){
+        validated=true;gov.setValidated(true);pill('VALIDATED','ok');drivePill();twinJournal('link','VALIDATED live link');twinSensesRefresh();
+        log('VALIDATED — subscribing telemetry/LiDAR (read-only).');
+        ['rt/lf/lowstate','rt/lf/sportmodestate','rt/utlidar/voxel_map_compressed','rt/utlidar/lidar_state']
+          .forEach(t=>send({type:'subscribe',topic:t}));
+        send({type:'msg',topic:'rt/utlidar/switch',data:'on'});
+        hb=setInterval(()=>send({type:'heartbeat',data:{time:Math.floor(Date.now()/1000)}}),2000);
+        return;}
+      if(m.topic){topicCount++;$('topics').textContent=topicCount;showTopic(m.topic,m.data);
+        const now=Date.now();if(now-(lastTopic[m.topic]||0)>2000){lastTopic[m.topic]=now;
+          log(m.topic+' '+JSON.stringify(m.data).slice(0,240));}}
+    };
+    const offer=await pc.createOffer();await pc.setLocalDescription(offer);
+    await new Promise(r=>{if(pc.iceGatheringState==='complete')r();
+      else{pc.onicegatheringstatechange=()=>pc.iceGatheringState==='complete'&&r();setTimeout(r,2500);}});
+    log('Signaling http://'+ip+':9991/con_notify …');
+    const r=await XGCrypto.signal(ip,JSON.stringify({id:'STA_localNetwork',
+      sdp:pc.localDescription.sdp,type:pc.localDescription.type,token:''}),$('key').value.trim());
+    log('Signaling OK data2='+r.data2+' path='+r.path);
+    await pc.setRemoteDescription({type:'answer',sdp:r.answerSdp});
+    pill('connecting ICE/DTLS…');
+  }catch(e){pill('failed','bad');log('Connect error: '+e.message);
+    if(/failed to fetch|mixed|network/i.test(e.message))
+      log('Likely mixed-content/CORS/LAN reachability. Same Wi-Fi? Official app closed? Try local http serve or single-file build above.');}
+}
+function disconnect(quiet){clearInterval(hb);validated=false;twinVideo=false;gov.setValidated(false);drivePill();twinSensesRefresh();
+  try{dc&&dc.close();}catch(e){} try{pc&&pc.close();}catch(e){}
+  if(!quiet){pill('disconnected');log('Disconnected.');}}
+$('connect').onclick=connect;
+$('disconnect').onclick=()=>disconnect(false);
+$('unlock').onclick=()=>{const ok=gov.unlock($('unlockword').value.trim());
+  log(ok?'Drive unlocked. Hold dead-man + pad.':'Unlock refused (need VALIDATED + UNLOCK, no e-stop).');drivePill();};
+const dm=$('deadman');
+const dmOn=e=>{e.preventDefault();dm.classList.add('held');gov.setDeadman(true);drivePill();};
+const dmOff=()=>{dm.classList.remove('held');if(gov.state.deadman)stopMove();gov.setDeadman(false);drivePill();};
+dm.addEventListener('pointerdown',dmOn);dm.addEventListener('pointerup',dmOff);
+dm.addEventListener('pointerleave',dmOff);dm.addEventListener('pointercancel',dmOff);
+let moveTimer=null;
+document.querySelectorAll('[data-mv]').forEach(b=>{
+  const [x,y,z]=b.dataset.mv.split(',').map(Number);
+  const start=e=>{e.preventDefault();const tick=()=>{const m=gov.move(x,y,z);
+      if(m)sport(1008,m);else log('Move blocked by governor.');};
+    tick();moveTimer=setInterval(tick,200);};
+  const end=()=>{clearInterval(moveTimer);if(gov.state.canDrive)stopMove();};
+  b.addEventListener('pointerdown',start);b.addEventListener('pointerup',end);
+  b.addEventListener('pointerleave',end);b.addEventListener('pointercancel',end);});
+$('stopbtn').onclick=()=>{stopMove();log('StopMove sent.');};
+document.querySelectorAll('[data-sport]').forEach(b=>b.onclick=()=>{
+  if(!gov.state.unlocked){log('Sport command blocked: unlock first.');return;}
+  sport(Number(b.dataset.sport),{});log('Sport '+b.dataset.sport+' sent.');});
+$('estop').onclick=()=>{gov.estop();stopMove();drivePill();log('E-STOP latched. StopMove sent.');};
+$('resetestop').onclick=()=>{gov.resetEstop();drivePill();log('E-stop reset. Re-type UNLOCK to drive.');};
+window.addEventListener('beforeunload',()=>{try{stopMove();}catch(e){}});
+
+// ---- Twin embodied mode ----
+let twinMock=false,twinTick=0,twinPending=null,twinSpeak=false,twinMockTimer=null;
+function twinSenses(){
+  let s;
+  if(twinMock){s=XGTwin.mockSenses(twinTick);}
+  else{s=Object.assign(XGTwin.defaultSenses(),{connected:validated,validated,
+    battery:twinBatt,mode:twinMode,gait:twinGait,lidarFps:twinLidarFps,
+    lidarBytes:twinLidarBytes,videoLive:twinVideo,topics:topicCount,
+    lastTopic:Object.keys(lastTopic).pop()||null});}
+  const g=gov.state;s.estopped=g.estopped;s.unlocked=g.unlocked;s.deadman=g.deadman;
+  return s;
+}
+function twinSensesRefresh(){$('twinsenses').textContent=XGTwin.sensesLine(twinSenses());}
+function twinJournal(kind,text){
+  let j=[];try{j=JSON.parse(localStorage.getItem('xg-twin-journal')||'[]');}catch(e){}
+  j.unshift(XGTwin.journalEntry(kind,text,twinSenses()));
+  j=j.slice(0,200);localStorage.setItem('xg-twin-journal',JSON.stringify(j));
+  twinJournalRender(j);
+}
+function twinJournalRender(j){
+  if(!j){try{j=JSON.parse(localStorage.getItem('xg-twin-journal')||'[]');}catch(e){j=[];}}
+  $('twinjournal').textContent=j.length?j.map(e=>
+    new Date(e.t).toLocaleString()+' ['+e.kind+'] '+e.text+' | '+e.senses).join('\n')
+    :'Empty. Talk to Twin.';
+}
+function twinAppend(who,text){
+  const el=$('twinchat');el.textContent+=who+': '+text+'\n\n';el.scrollTop=el.scrollHeight;
+}
+function twinSay(text){
+  text=String(text||'').trim();if(!text)return;
+  twinAppend('You',text);
+  const r=XGTwin.respond(text,twinSenses(),twinTick);
+  twinAppend('Twin',r.reply);
+  twinJournal('chat:'+r.intent,text);
+  twinPending=r.proposal;
+  $('twinproposal').textContent=twinPending
+    ?'Pending: '+twinPending.label+' [gate: '+twinPending.gate+']'+
+     (twinPending.gate==='drive'?' — UNLOCK below, hold dead-man, then Confirm.'
+      :twinPending.gate==='confirm'?' — tap Confirm to send.'
+      :' — proposal/read only, Confirm just logs it.')
+    :'No pending tool proposal.';
+  $('twinconfirm').disabled=!twinPending;
+  if(twinPending&&twinPending.tool==='stop')twinExecute();
+  if(twinSpeak&&window.speechSynthesis){
+    speechSynthesis.cancel();
+    speechSynthesis.speak(new SpeechSynthesisUtterance(r.reply));}
+  twinSensesRefresh();
+}
+function twinExecute(){
+  if(!twinPending)return;
+  const prop=twinPending;
+  const v=XGTwin.gateVerdict(prop,twinSenses());
+  if(!v.ok){twinAppend('Twin','Gate blocked that: '+v.reason+'. Nothing sent.');
+    twinJournal('gate-block',prop.label+' — '+v.reason);return;}
+  twinPending=null;$('twinconfirm').disabled=true;
+  $('twinproposal').textContent='Executed/logged: '+prop.label;
+  twinJournal('execute',prop.label+(twinMock?' (MOCK)':''));
+  if(prop.tool==='stop'){gov.lock();stopMove();drivePill();
+    twinAppend('Twin','Stopped and locked.');twinSensesRefresh();return;}
+  if(twinMock){twinAppend('Twin','MOCK executed: '+prop.label+'. Nothing real moved.');return;}
+  if(prop.sport){sport(prop.sport,{});log('Twin sport '+prop.sport+' sent.');
+    twinAppend('Twin','Sent: '+prop.label+'. Watch the body.');}
+  else if(prop.gate==='drive'){
+    const end=Date.now()+1200;
+    const step=()=>{
+      if(!gov.state.canDrive||Date.now()>end){stopMove();
+        twinAppend('Twin','Step done/stopped: '+prop.label);
+        twinJournal('drive-end',prop.label);return;}
+      const m=gov.move(prop.x,prop.y,prop.z);if(m)sport(1008,m);
+      setTimeout(step,150);};
+    step();
+  }else{twinAppend('Twin','Logged proposal: '+prop.label+'. Nothing moves on a proposal.');}
+  twinSensesRefresh();
+}
+$('twinsend').onclick=()=>{const t=$('twininput').value;$('twininput').value='';twinSay(t);};
+$('twininput').addEventListener('keydown',e=>{if(e.key==='Enter')$('twinsend').click();});
+document.querySelectorAll('[data-twin]').forEach(b=>b.onclick=()=>twinSay(b.dataset.twin));
+$('twinconfirm').onclick=twinExecute;
+$('twinmock').onclick=()=>{
+  twinMock=!twinMock;
+  $('twinmock').textContent=twinMock
+    ?'Mock Explore: ON — MOCK senses, nothing real moves'
+    :'Mock Explore: OFF (offline rehearsal)';
+  clearInterval(twinMockTimer);
+  if(twinMock)twinMockTimer=setInterval(()=>{twinTick++;twinSensesRefresh();},4000);
+  twinJournal('mock',twinMock?'mock explore ON':'mock explore OFF');
+  twinSay(twinMock?'hello twin':'status');
+};
+$('twinspeak').onclick=()=>{
+  twinSpeak=!twinSpeak;
+  $('twinspeak').textContent=twinSpeak?'Speak replies: ON':'Speak replies: OFF';
+  if(!twinSpeak&&window.speechSynthesis)speechSynthesis.cancel();
+};
+$('twinmic').onclick=()=>{
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){twinAppend('Twin','No speech recognition in this browser — type instead.');return;}
+  const rec=new SR();rec.lang='en-US';
+  rec.onresult=e=>twinSay(e.results[0][0].transcript);
+  rec.onerror=e=>twinAppend('Twin','Voice error '+e.error+' — type instead.');
+  twinAppend('Twin','Listening…');rec.start();
+};
+$('twinjournalclear').onclick=()=>{localStorage.removeItem('xg-twin-journal');twinJournalRender([]);};
+$('twinjournalexport').onclick=()=>{
+  const blob=new Blob([$('twinjournal').textContent],{type:'text/plain'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='twin-exploration-journal.txt';a.click();URL.revokeObjectURL(a.href);
+};
+twinJournalRender();twinSensesRefresh();
+twinAppend('Twin','Loaded. Connect the body above, or turn on Mock Explore and say "look around".');
+
+
+// ---- Autonomous Twin (supervised, hard nonviolence) ----
+const auto=XGAutonomy.create({mode:'explore'});
+let autoTimer=null,autoPose={x:0,y:0,heading:0},autoBatt=90;
+let autoPerson=null,autoAnimal=null;
+const autoObstacles=[{x:2,y:1,r:.4},{x:-2,y:-1.5,r:.4},{x:1,y:-2.5,r:.35}];
+function autoPerception(){
+  const sim=$('autosimmode').checked;
+  const near=o=>o?Math.hypot(o.x-autoPose.x,o.y-autoPose.y):null;
+  const bear=o=>o?Math.atan2(o.y-autoPose.y,o.x-autoPose.x):0;
+  let nearest=9,nb=0;
+  for(const o of autoObstacles){const d=Math.hypot(o.x-autoPose.x,o.y-autoPose.y)-o.r;
+    if(d<nearest){nearest=d;nb=bear(o);}}
+  const g=gov.state;
+  return Object.assign(XGAutonomy.defaultPerception(),{
+    mock:sim,validated:sim?true:validated,t0t5Pass:false,
+    obstacleKnown:sim,battery:sim?Math.round(autoBatt):twinBatt,
+    lidarAgeMs:sim?50:(twinLidarFps?100:null),videoLive:sim?true:twinVideo,
+    nearestObstacleM:sim?nearest:null,obstacleBearing:nb,
+    personM:sim?near(autoPerson):null,personBearing:bear(autoPerson),
+    animalM:sim?near(autoAnimal):null,animalBearing:bear(autoAnimal),
+    motionDetected:!!(sim&&(autoPerson||autoAnimal)),
+    pose:{...autoPose},
+    geofence:{cx:0,cy:0,r:Math.max(2,Number($('autogeo').value)||5)},
+    heartbeatAgeMs:$('autosup').checked?100:99999,
+    supervisorPresent:$('autosup').checked,
+    unlocked:g.unlocked,deadman:g.deadman,estopped:g.estopped});
+}
+function autoDraw(){
+  const cv=$('automap'),ctx=cv.getContext('2d'),R=Number($('autogeo').value)||5;
+  const sx=x=>cv.width/2+x/R*cv.height*0.44,sy=y=>cv.height/2-y/R*cv.height*0.44;
+  ctx.fillStyle='#050505';ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.strokeStyle='#ffb300';ctx.beginPath();
+  ctx.arc(sx(0),sy(0),cv.height*0.44,0,7);ctx.stroke();
+  ctx.fillStyle='#555';
+  for(const o of autoObstacles){ctx.beginPath();ctx.arc(sx(o.x),sy(o.y),o.r/R*cv.height*0.44,0,7);ctx.fill();}
+  const dot=(o,c,label)=>{if(!o)return;ctx.fillStyle=c;ctx.beginPath();
+    ctx.arc(sx(o.x),sy(o.y),7,0,7);ctx.fill();ctx.fillText(label,sx(o.x)+9,sy(o.y));};
+  dot(autoPerson,'#69f0ae','person');dot(autoAnimal,'#7dd3fc','animal');
+  ctx.save();ctx.translate(sx(autoPose.x),sy(autoPose.y));ctx.rotate(-autoPose.heading);
+  ctx.fillStyle='#ffb300';ctx.beginPath();ctx.moveTo(12,0);ctx.lineTo(-8,-7);ctx.lineTo(-8,7);
+  ctx.closePath();ctx.fill();ctx.restore();
+  ctx.fillStyle='#b5b5b5';ctx.fillText('Twin (SIM map) · geofence '+R+'m · battery '+Math.round(autoBatt)+'%',10,18);
+}
+function autoShow(dec){
+  $('autostate').textContent=dec.state+' · '+dec.mode+' · '+dec.action;
+  $('autosay').textContent='Twin: '+dec.say+'  ['+dec.reason+']';
+  $('autojournal').textContent=auto.journal.map(j=>
+    new Date(j.t).toLocaleTimeString()+' ['+j.kind+'] '+j.text).join('\n');
+  autoDraw();
+}
+function autoStep(){
+  const dec=auto.step(autoPerception());
+  if($('autosimmode').checked){
+    const dt=0.25,c=Math.cos(autoPose.heading),s=Math.sin(autoPose.heading);
+    autoPose.x+=(dec.velocity.x*c-dec.velocity.y*s)*dt;
+    autoPose.y+=(dec.velocity.x*s+dec.velocity.y*c)*dt;
+    autoPose.heading+=dec.velocity.z*dt;
+    autoBatt=Math.max(0,autoBatt-0.01);
+    for(const b of [autoPerson,autoAnimal])if(b){b.x+=b.vx*dt;b.y+=b.vy*dt;
+      if(Math.hypot(b.x,b.y)>6){if(b===autoPerson)autoPerson=null;else autoAnimal=null;}}
+  }else if(dec.velocity.x||dec.velocity.y||dec.velocity.z){
+    // Real path only reachable when every gate passes (T0-T5 + obstacle
+    // perception + UNLOCK + dead-man); governor re-checks caps/gates.
+    const m=gov.move(dec.velocity.x,dec.velocity.y,dec.velocity.z);
+    if(m)sport(1008,m);else stopMove();
+  }
+  if(dec.sport&&!$('autosimmode').checked&&gov.state.unlocked)sport(dec.sport,{});
+  autoShow(dec);
+  if(dec.alert)twinJournal('perimeter-alert',dec.say);
+  if(!auto.running){clearInterval(autoTimer);autoTimer=null;}
+}
+document.querySelectorAll('[data-auto]').forEach(b=>b.onclick=()=>{
+  const dec=auto.start(b.dataset.auto,autoPerception());
+  twinJournal('autonomy-start',b.dataset.auto+': '+dec.reason);
+  autoShow(dec);
+  clearInterval(autoTimer);
+  if(auto.running)autoTimer=setInterval(autoStep,250);
+});
+$('autopause').onclick=()=>{clearInterval(autoTimer);autoTimer=null;
+  stopMove();autoShow(auto.pause('paused by operator'));};
+$('autoperson').onclick=()=>{autoPerson={x:4,y:0,vx:-0.45,vy:0.05};
+  $('autosay').textContent='Twin: Someone is coming in — watch me yield, never chase.';autoDraw();};
+$('autoanimal').onclick=()=>{autoAnimal={x:-4,y:1,vx:0.4,vy:-0.05};autoDraw();};
+$('estop').addEventListener('click',()=>{clearInterval(autoTimer);autoTimer=null;});
+autoDraw();
+
+log('Ready. Same Wi-Fi as dog, official app closed, enter IP, Connect.');
+</script></body></html>

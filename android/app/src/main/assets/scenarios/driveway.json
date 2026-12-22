@@ -1,0 +1,14 @@
+{
+ "id": "driveway",
+ "label": "Driveway watch",
+ "geofence_r": 5,
+ "obstacles": [
+  {
+   "x": 3,
+   "y": 0,
+   "r": 0.4
+  }
+ ],
+ "nonviolence": true,
+ "supervised": true
+}

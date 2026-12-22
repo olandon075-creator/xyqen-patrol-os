@@ -48,7 +48,7 @@ fi
 echo "== package + sign APK =="
 cp "$OUT/unsigned.apk" "$OUT/packaged.apk"
 (cd "$OUT/dex" && zip -q ../packaged.apk classes.dex)
-mkdir -p "$OUT/assets" && cp -r "$APP/assets" "$OUT/" && (cd "$OUT" && zip -qr packaged.apk assets)
+mkdir -p "$OUT/assets" && cp -r "$APP/assets" "$OUT/" && (cd "$OUT" && zip -0 -qr packaged.apk assets)
 "$BT/zipalign" -f 4 "$OUT/packaged.apk" "$OUT/aligned.apk"
 "$BT/apksigner" sign --ks "$KS" --ks-pass "pass:$(cat "$PASS_FILE")" \
   --key-pass "pass:$(cat "$PASS_FILE")" \
@@ -65,4 +65,4 @@ sha256sum "$OUT/patrol.apk"
 mkdir -p "$HOME/workspace/your_files"
 cp "$OUT/patrol.apk" "$HOME/workspace/your_files/xyqen-patrol.apk"
 cp "$OUT/patrol.apk" "$HOME/workspace/your_files/xyqen-go.apk"
-echo "APK -> ~/workspace/your_files/xyqen-patrol.apk (v1.2 real WebRTC gated, not phone/Air-tested)"
+echo "APK -> ~/workspace/your_files/xyqen-patrol.apk (v1.5 production Autonomous Twin, real WebRTC gated, not phone/Air-tested)"

@@ -4,7 +4,7 @@ Adapted from xyqen-website/deploy-pages.py (proven direct-upload flow).
 APK served with application/vnd.android.package-archive + attachment
 disposition via _headers so tapping the link launches the installer."""
 import base64, hashlib, json, mimetypes, os, shutil, subprocess, sys
-ACCOUNT_ID="b03755393e501e259b19e2d95a666672"; PROJECT="xyqen-go"
+ACCOUNT_ID=os.environ.get("CLOUDFLARE_ACCOUNT_ID",""); PROJECT="xyqen-go"
 HERE=os.path.dirname(os.path.abspath(__file__)); DIST=os.path.join(HERE,"dist")
 JWT_FILE="/tmp/xyqen-go-pages-jwt"; API="https://api.cloudflare.com/client/v4"
 APK=os.path.expanduser("~/workspace/your_files/xyqen-go.apk")
@@ -13,16 +13,20 @@ def prepare():
     data=open(APK,"rb").read(); sha=hashlib.sha256(data).hexdigest()
     shutil.rmtree(DIST,ignore_errors=True); os.makedirs(DIST)
     shutil.copy(APK,os.path.join(DIST,"xyqen-go.apk"))
+    web_src=os.path.join(os.path.dirname(HERE),"web")
+    web_dst=os.path.join(DIST,"web"); os.makedirs(web_dst)
+    for f in ("index.html","crypto.js","governor.js","twin.js","autonomy.js","manifest.webmanifest","xyqen-go-web.html"):
+        shutil.copy(os.path.join(web_src,f),os.path.join(web_dst,f))
     page=f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>XYQEN Go v1.2 - Android download</title>
+<title>XYQEN Go v1.5 - Android download</title>
 <style>body{{background:#000;color:#f5f5f5;font-family:system-ui,sans-serif;margin:0;padding:32px 20px}}
 main{{max-width:520px;margin:auto}}h1{{font-size:32px;margin:0 0 8px}}p{{color:#b5b5b5;line-height:1.5}}
 a.btn{{display:block;text-align:center;background:#ffb300;color:#000;font-weight:700;font-size:18px;
 padding:18px;border-radius:14px;text-decoration:none;margin:24px 0}}
 code{{word-break:break-all;color:#7dd3fc;font-size:12px}}.warn{{color:#ffb300}}</style></head>
-<body><main><h1>XYQEN Go</h1><p>Patrol OS companion for Go2 Air - v1.2 - {len(data)} bytes</p>
-<a class="btn" href="/xyqen-go.apk">Download APK</a>
+<body><main><h1>XYQEN Go</h1><p>Patrol OS companion for Go2 Air - v1.5 Autonomous Twin (supervised, hard nonviolence) - {len(data)} bytes</p>
+<a class="btn" href="/xyqen-go.apk">Download APK</a>\n<a class="btn" href="/web/" style="background:#1c1c1c;color:#ffb300;border:1px solid #ffb300">Open Web App (Twin + browser control)</a>
 <p>Tap download, then open the file. Allow "install unknown apps" for your browser
 if asked. Play Protect: More details -&gt; Install anyway. If it says conflict,
 uninstall the old XYQEN Go first.</p>
@@ -36,7 +40,8 @@ Real WebRTC gated motion. LAN only, same Wi-Fi as dog, close official app., no c
         "  Content-Disposition: attachment; filename=\"xyqen-go.apk\"\n"
         "  Cache-Control: no-store\n"
         "  X-Content-Type-Options: nosniff\n"
-        "/\n  Cache-Control: no-store\n")
+        "/\n  Cache-Control: no-store\n"
+        "/web/*\n  Cache-Control: no-store\n")
     open(os.path.join(DIST,"_redirects"),"w").write("/download /xyqen-go.apk 302\n")
     print("prepared",len(data),"bytes sha256",sha)
     return sha

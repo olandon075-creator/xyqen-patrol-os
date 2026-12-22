@@ -1,0 +1,1 @@
+DejaVu fonts: permissive license, see dejavu-fonts.github.io. Bundled unmodified.

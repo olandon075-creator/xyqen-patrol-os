@@ -1,0 +1,5 @@
+newmtl body
+Kd 0.08 0.08 0.1
+map_Kd body.jpg
+newmtl accent
+Kd 1 0.7 0
