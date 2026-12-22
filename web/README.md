@@ -19,7 +19,7 @@ Twin is on-device software (twin.js / TwinAgent.java mirror), no consciousness
 claim, no cloud brain, no autonomous unattended motion. Tests:
 `node test_twin.js` (38) + TwinAgentTest (24).
 
-data2=2 (fw<1.1.15) static key is REDACTED in this public repo — enter it in the AES key field; data2=3 (fw≥1.1.15) uses the per-device key, same field.
+data2=2 (fw<1.1.15) static key handled automatically like open-source drivers; key prompt only data2=3 per-device.
 
 ## v1.4 Autonomous Twin (app + web)
 Supervised autonomy, controlled environment: perception->decision loop

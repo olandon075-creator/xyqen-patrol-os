@@ -322,7 +322,7 @@ public class MainActivity extends Activity {
             TextView err = new TextView(this);
             err.setBackgroundColor(BLACK); err.setTextColor(RED);
             err.setTextSize(16); err.setPadding(dp(20), dp(40), dp(20), dp(20));
-            err.setText("XYQEN Go v1.5 failed to start.\n\n"
+            err.setText("XYQEN Go v2.0 failed to start.\n\n"
                     + t.getClass().getSimpleName() + ": " + t.getMessage()
                     + "\n\nScreenshot this and send it to Twin. "
                     + "No robot command was sent.");
@@ -352,7 +352,7 @@ public class MainActivity extends Activity {
         TextView title = tv("XYQEN Go  ·  Twin", 27, TEXT);
         if (fontBold != null) title.setTypeface(fontBold);
         head.addView(title);
-        head.addView(tv("v1.5 production · Autonomous Twin, supervised, hard "
+        head.addView(tv("v2.0 final · Autonomous Twin, supervised, hard "
                 + "nonviolence · real motion gated T0–T5 · LAN only", 12, AMBER));
         statusTv = tv("", 13, MUTED);
         statusTv.setPadding(dp(10), dp(8), dp(10), dp(8));
@@ -382,7 +382,7 @@ public class MainActivity extends Activity {
         shell.addView(tabBar);
         setContentView(shell);
         show(0);
-        log("app start v1.5");
+        log("app start v2.0");
         ui.postDelayed(new Runnable() {
             @Override public void run() {
                 if (robotConnected && batt > 5) batt -= 0.1;
@@ -410,7 +410,7 @@ public class MainActivity extends Activity {
         });
         link.addView(conn);
         LinearLayout wiz = card(root, "T0–T5 test wizard");
-        wiz.addView(tv("T0 dog stationary clear area, you present, official app closed\nT1 Pair: Discover IP (multicast) or enter router IP, AES key entered below (static redacted in public repo)\nT2 Home: Connect → expect Signaling OK data2=2 → VALIDATED\nT3 Camera: video live · Home log: lowstate/sportmodestate topics\nT4 LiDAR tab: live binary frames/s counting\nT5 Screenshot log + send Twin. Motion unlock only after T0–T5 pass.", 13, TEXT));
+        wiz.addView(tv("T0 dog stationary clear area, you present, official app closed\nT1 Pair: Discover IP (multicast) or enter router IP, AES key only if data2=3\nT2 Home: Connect → expect Signaling OK data2=2 → VALIDATED\nT3 Camera: video live · Home log: lowstate/sportmodestate topics\nT4 LiDAR tab: live binary frames/s counting\nT5 Screenshot log + send Twin. Motion unlock only after T0–T5 pass.", 13, TEXT));
         LinearLayout safety = card(root, "Safety");
         safety.addView(tv("Governor sole motion egress, caps 0.6 m/s / "
                 + "0.8 rad/s hard max. Phone holds no motion token. "
@@ -1081,8 +1081,8 @@ public class MainActivity extends Activity {
         cancel.setOnClickListener(v -> { if (pairing != null) pairing.cancel(); });
         w.addView(cancel);
 
-        LinearLayout a = card(root, "4 · WebRTC AES key (data2=2/3)");
-        a.addView(tv("32-hex: fw>=1.1.15 data2=3 per-device dev.key; fw 1.1.12 data2=2 static key redacted in public repo, enter it here. Keystore only, never logged.",13,MUTED));
+        LinearLayout a = card(root, "4 · WebRTC AES key (only data2=3)");
+        a.addView(tv("Only needed fw>=1.1.15 data2=3: per-device dev.key 32-hex. fw 1.1.12 data2=2 automatic, leave blank. Keystore only, never logged.",13,MUTED));
         aesEt = field("AES key (32 hex)", true); a.addView(aesEt);
         Button saveAes = btn("Save AES key securely", CYAN);
         saveAes.setOnClickListener(v->{ String t=aesEt.getText().toString().trim();
@@ -1331,6 +1331,9 @@ public class MainActivity extends Activity {
         LinearLayout root = page();
         root.addView(assetImage("renders/hero3.jpg", 170));
         LinearLayout model = card(root, "Robot model — drag to rotate");
+        model.addView(new Go2View(this), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(300)));
+        model.addView(tv("Articulated Go2 — drag to orbit · OBJ model below", 12, MUTED));
         model.addView(new ModelView(this), new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(260)));
         LinearLayout c = card(root, "Patrol — autonomous (supervised)");
@@ -1413,7 +1416,7 @@ public class MainActivity extends Activity {
         });
         manual.addView(manBtn);
         LinearLayout about = card(root, "About / gates / privacy");
-        about.addView(tv("XYQEN Go v1.5 production — original assets/model/maps/sounds.\n"
+        about.addView(tv("XYQEN Go v2.0 final — original assets/model/maps/sounds.\n"
                 + "Permissions: Bluetooth scan/connect (pairing), Internet "
                 + "(LAN probe only), network/Wi-Fi state. No location "
                 + "tracking, account, cloud, OTA, analytics.\n"

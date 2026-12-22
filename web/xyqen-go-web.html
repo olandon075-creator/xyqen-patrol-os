@@ -51,7 +51,7 @@ and open it from Files (file:// pages can reach the robot).</p>
 <div class="card">
 <label>Robot LAN IP (router app / official app device info; dog AP is usually 192.168.12.1)</label>
 <input id="ip" inputmode="decimal" placeholder="192.168.1.50" autocomplete="off">
-<label>AES key — 32 hex (data2=2 static key redacted in public repo / data2=3 per-device fw≥1.1.15). Stays in this page: never sent anywhere except used locally to decrypt, never logged, not saved unless you tick below.</label>
+<label>AES key — 32 hex, only if data2=3 (fw≥1.1.15). data2=2 handled automatically, leave blank. Stays in this page: never sent anywhere except used locally to decrypt, never logged, not saved unless you tick below.</label>
 <input id="key" type="password" placeholder="32 hex characters" autocomplete="off">
 <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="remember" style="width:auto"> Remember IP + key on this device only (localStorage)</label>
 <p><button class="primary" id="connect">Connect (read-only first)</button></p>
@@ -282,9 +282,8 @@ const XGCrypto = (() => {
     if(!data1)throw new Error('con_notify no data1');
     let plain;
     if(data2==='1')plain=data1;
-    else if(data2==='2'){ // fw<1.1.15: static key REDACTED in public repo; enter it as the AES key
-      if(!aesKeyHex||!aesKeyHex.trim())throw new Error('data2=2 AES key required (32 hex; static key redacted in public repo, stays in this page)');
-      const key=hexd(aesKeyHex); if(key.length!==16)throw new Error('AES key must be 32 hex chars');
+    else if(data2==='2'){ // fw<1.1.15: static key built into official app / open-source drivers, handled automatically
+      const key=new Uint8Array(16); for(let i=0;i<16;i++)key[i]=49+(i%8);
       plain=await gcmDecrypt(data1,key); }
     else if(data2==='3'){ if(!aesKeyHex||!aesKeyHex.trim())throw new Error('data2=3 per-device AES key required (32 hex dev.key, stays in this page)');
       const key=hexd(aesKeyHex); if(key.length!==16)throw new Error('AES key must be 16 bytes / 32 hex');

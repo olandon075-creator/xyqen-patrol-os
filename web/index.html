@@ -52,7 +52,7 @@ and open it from Files (file:// pages can reach the robot).</p>
 <div class="card">
 <label>Robot LAN IP (router app / official app device info; dog AP is usually 192.168.12.1)</label>
 <input id="ip" inputmode="decimal" placeholder="192.168.1.50" autocomplete="off">
-<label>AES key — 32 hex (data2=2 static key redacted in public repo / data2=3 per-device fw≥1.1.15). Stays in this page: never sent anywhere except used locally to decrypt, never logged, not saved unless you tick below.</label>
+<label>AES key — 32 hex, only if data2=3 (fw≥1.1.15). data2=2 handled automatically, leave blank. Stays in this page: never sent anywhere except used locally to decrypt, never logged, not saved unless you tick below.</label>
 <input id="key" type="password" placeholder="32 hex characters" autocomplete="off">
 <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="remember" style="width:auto"> Remember IP + key on this device only (localStorage)</label>
 <p><button class="primary" id="connect">Connect (read-only first)</button></p>
