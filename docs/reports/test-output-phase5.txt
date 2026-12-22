@@ -1,0 +1,814 @@
+$ python3 -m unittest discover -p test_*.py -v
+test_01_link_loss_mid_move_reconnect_ack (test_faults_v1.TestFaultsV1.test_01_link_loss_mid_move_reconnect_ack) ... ok
+test_02_brownout_battery_sag_and_heartbeat_gaps (test_faults_v1.TestFaultsV1.test_02_brownout_battery_sag_and_heartbeat_gaps) ... ok
+test_03_thermal_throttle_then_stop (test_faults_v1.TestFaultsV1.test_03_thermal_throttle_then_stop) ... ok
+test_04_slam_fail_pose_jump_hold (test_faults_v1.TestFaultsV1.test_04_slam_fail_pose_jump_hold) ... ok
+test_05_false_positive_person_single_frame (test_faults_v1.TestFaultsV1.test_05_false_positive_person_single_frame) ... ok
+test_06_clock_jump_forward_and_backward (test_faults_v1.TestFaultsV1.test_06_clock_jump_forward_and_backward) ... ok
+test_07_disk_full_audit_and_recording (test_faults_v1.TestFaultsV1.test_07_disk_full_audit_and_recording) ... ok
+test_08_dashboard_disconnect_supervised_and_bridge (test_faults_v1.TestFaultsV1.test_08_dashboard_disconnect_supervised_and_bridge) ... ok
+test_09_bodyd_crash_mid_move_restart_ack (test_faults_v1.TestFaultsV1.test_09_bodyd_crash_mid_move_restart_ack) ... ok
+test_10_concurrent_clients_caps_and_chain_hold (test_faults_v1.TestFaultsV1.test_10_concurrent_clients_caps_and_chain_hold) ... ok
+test_11_audit_tamper_detected (test_faults_v1.TestFaultsV1.test_11_audit_tamper_detected) ... ok
+test_12_simultaneous_faults_obstacle_plus_heartbeat_loss (test_faults_v1.TestFaultsV1.test_12_simultaneous_faults_obstacle_plus_heartbeat_loss) ... ok
+test_13_nan_inf_intent_direct_to_governor (test_faults_v1.TestFaultsV1.test_13_nan_inf_intent_direct_to_governor) ... ok
+test_14_intent_spam_and_degenerate_inputs (test_faults_v1.TestFaultsV1.test_14_intent_spam_and_degenerate_inputs) ... ok
+test_bridge_holds_no_adapter_and_never_calls_move (test_nav2_bridge.TestBridgeBoundary.test_bridge_holds_no_adapter_and_never_calls_move) ... ok
+test_cmd_vel_dict_shape_and_normal_forward (test_nav2_bridge.TestBridgeBoundary.test_cmd_vel_dict_shape_and_normal_forward) ... ok
+test_deadman_still_governors_not_bridges (test_nav2_bridge.TestBridgeBoundary.test_deadman_still_governors_not_bridges) ... ok
+test_nan_inf_rejected_with_stop (test_nav2_bridge.TestBridgeBoundary.test_nan_inf_rejected_with_stop) ... ok
+test_over_cap_clamped_magnitude_and_yaw (test_nav2_bridge.TestBridgeBoundary.test_over_cap_clamped_magnitude_and_yaw) ... ok
+test_sim_only_when_ros2_unavailable (test_nav2_bridge.TestBridgeBoundary.test_sim_only_when_ros2_unavailable) ... ok
+test_stale_and_future_stamp_rejected (test_nav2_bridge.TestBridgeBoundary.test_stale_and_future_stamp_rejected) ... ok
+test_estop_disagreement_latches (test_nav2_bridge.TestGovernorWins.test_estop_disagreement_latches) ... ok
+test_geofence_edge_blocks_and_latches (test_nav2_bridge.TestGovernorWins.test_geofence_edge_blocks_and_latches) ... ok
+test_nav2_stall_watchdog_stops_via_governor (test_nav2_bridge.TestGovernorWins.test_nav2_stall_watchdog_stops_via_governor) ... ok
+test_stale_voxels_soft_disagreement_then_recovers (test_nav2_bridge.TestGovernorWins.test_stale_voxels_soft_disagreement_then_recovers) ... ok
+test_deadman_release_estops (test_patrol_air.TestPatrol.test_deadman_release_estops) ... ok
+test_full_route_done (test_patrol_air.TestPatrol.test_full_route_done) ... ok
+test_obstacle_stop_interrupts (test_patrol_air.TestPatrol.test_obstacle_stop_interrupts) ... ok
+test_person_alert_interrupts (test_patrol_air.TestPatrol.test_person_alert_interrupts) ... ok
+test_route_validation (test_patrol_air.TestPatrol.test_route_validation) ... ok
+test_speed_caps (test_patrol_air.TestPatrol.test_speed_caps) ... ok
+test_clear_and_out_of_sector (test_patrol_air.TestPerception.test_clear_and_out_of_sector) ... ok
+test_front_obstacle (test_patrol_air.TestPerception.test_front_obstacle) ... ok
+test_audit_chain_and_sqlite_wal (test_patrol_os_v0.TestGovernor.test_audit_chain_and_sqlite_wal) ... ok
+test_battery_low_and_critical (test_patrol_os_v0.TestGovernor.test_battery_low_and_critical) ... ok
+test_bodyd_crash_restart_no_autostand_ack (test_patrol_os_v0.TestGovernor.test_bodyd_crash_restart_no_autostand_ack) ... ok
+test_brain_crash_heartbeat_then_sit (test_patrol_os_v0.TestGovernor.test_brain_crash_heartbeat_then_sit) ... ok
+test_caps_and_20hz (test_patrol_os_v0.TestGovernor.test_caps_and_20hz) ... ok
+test_dashboard_disconnect_supervised_vs_autonomous (test_patrol_os_v0.TestGovernor.test_dashboard_disconnect_supervised_vs_autonomous) ... ok
+test_deadman_release (test_patrol_os_v0.TestGovernor.test_deadman_release) ... ok
+test_estop_moving_graded_not_damp (test_patrol_os_v0.TestGovernor.test_estop_moving_graded_not_damp) ... ok
+test_estop_standstill_damp_immediate (test_patrol_os_v0.TestGovernor.test_estop_standstill_damp_immediate) ... ok
+test_fall_human_reset (test_patrol_os_v0.TestGovernor.test_fall_human_reset) ... ok
+test_geofence_breach_and_drift_shrink (test_patrol_os_v0.TestGovernor.test_geofence_breach_and_drift_shrink) ... ok
+test_graded_stop_never_damps_moving (test_patrol_os_v0.TestGovernor.test_graded_stop_never_damps_moving) ... ok
+test_link_lost_and_reconnect_hold (test_patrol_os_v0.TestGovernor.test_link_lost_and_reconnect_hold) ... ok
+test_obstacle_gate_latency_parameterized (test_patrol_os_v0.TestGovernor.test_obstacle_gate_latency_parameterized) ... ok
+test_pose_lost_hold (test_patrol_os_v0.TestGovernor.test_pose_lost_hold) ... ok
+test_secret_env_perms (test_patrol_os_v0.TestGovernor.test_secret_env_perms) ... ok
+test_tunnel_and_bad_token_rejected (test_patrol_os_v0.TestGovernor.test_tunnel_and_bad_token_rejected) ... ok
+test_voxel_stale_stop (test_patrol_os_v0.TestGovernor.test_voxel_stale_stop) ... ok
+test_mock_replay_real_stub (test_patrol_os_v0.TestPort.test_mock_replay_real_stub) ... ok
+test_route_completes_with_tag_resets (test_patrol_os_v0.TestSim.test_route_completes_with_tag_resets) ... ok
+test_tags_bound_drift_vs_no_tags (test_patrol_os_v0.TestSim.test_tags_bound_drift_vs_no_tags) ... ok
+test_apriltag_relocalization_accept_reject_confirm (test_perception_behaviors.TestBehaviors.test_apriltag_relocalization_accept_reject_confirm) ... ok
+test_battery_hysteresis_no_flap (test_perception_behaviors.TestBehaviors.test_battery_hysteresis_no_flap) ... ok
+test_battery_return_30_sit_15_match_governor (test_perception_behaviors.TestBehaviors.test_battery_return_30_sit_15_match_governor) ... ok
+test_duty_cycle_windows_cycle_and_battery_veto (test_perception_behaviors.TestBehaviors.test_duty_cycle_windows_cycle_and_battery_veto) ... ok
+test_recording_retention_age_size_pinned_diskfull (test_perception_behaviors.TestBehaviors.test_recording_retention_age_size_pinned_diskfull) ... ok
+test_thermal_guard_and_arbitrate_priority (test_perception_behaviors.TestBehaviors.test_thermal_guard_and_arbitrate_priority) ... ok
+test_alert_slow_stop_by_distance_with_confirmation (test_perception_behaviors.TestPerception.test_alert_slow_stop_by_distance_with_confirmation) ... ok
+test_apply_to_intent_only_slows_or_stops (test_perception_behaviors.TestPerception.test_apply_to_intent_only_slows_or_stops) ... ok
+test_bbox_fallback_when_no_range_and_low_conf_ignored (test_perception_behaviors.TestPerception.test_bbox_fallback_when_no_range_and_low_conf_ignored) ... ok
+test_fake_camera_schedule_and_harness (test_perception_behaviors.TestPerception.test_fake_camera_schedule_and_harness) ... ok
+test_local_only_backend_refused (test_perception_behaviors.TestPerception.test_local_only_backend_refused) ... ok
+test_no_face_recognition_labels_dropped (test_perception_behaviors.TestPerception.test_no_face_recognition_labels_dropped) ... ok
+test_perception_stop_through_governor_end_to_end (test_perception_behaviors.TestPerception.test_perception_stop_through_governor_end_to_end) ... ok
+test_stale_frame_stops_and_clear_when_gone (test_perception_behaviors.TestPerception.test_stale_frame_stops_and_clear_when_gone) ... ok
+
+----------------------------------------------------------------------
+Ran 68 tests in 0.079s
+
+OK
+[state] STAND
+[mock] StandUp()
+[mock] BalanceStand()
+Loop 1/1
+  -> forward: {'action': 'forward', 'distance_m': 1.0, 'speed': 0.3}
+[state] PATROL
+[mock] StopMove()
+[state] ESTOP
+Patrol interrupted: ESTOP. Robot stopped; human decides next move.
+[state] STAND
+[mock] StandUp()
+[mock] BalanceStand()
+Loop 1/1
+  -> forward: {'action': 'forward', 'distance_m': 1.0, 'speed': 0.3}
+[state] PATROL
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] StopMove()
+  -> scan: {'action': 'scan', 'angle_deg': 45, 'rate': 0.4, 'pause_s': 0}
+[state] SCAN
+[state] PATROL
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] StopMove()
+[state] SCAN
+[state] PATROL
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] Move(0, 0, -0.4)
+[mock] StopMove()
+[state] SCAN
+[state] PATROL
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] Move(0, 0, 0.4)
+[mock] StopMove()
+[state] SCAN
+  -> turn: {'action': 'turn', 'angle_deg': 90, 'rate': 0.5}
+[state] PATROL
+[mock] Move(0, 0, 0.5)
+[mock] Move(0, 0, 0.5)
+[mock] Move(0, 0, 0.5)
+[mock] Move(0, 0, 0.5)
+[mock] Move(0, 0, 0.5)
+[mock] Move(0, 0, 0.5)
+[mock] Move(0, 0, 0.5)
+[mock] Move(0, 0, 0.5)
+[mock] Move(0, 0, 0.5)
+[mock] Move(0, 0, 0.5)
+[mock] Move(0, 0, 0.5)
+[mock] Move(0, 0, 0.5)
+[mock] Move(0, 0, 0.5)
+[mock] Move(0, 0, 0.5)
+[mock] Move(0, 0, 0.5)
+[mock] Move(0, 0, 0.5)
+[mock] Move(0, 0, 0.5)
+[mock] Move(0, 0, 0.5)
+[mock] Move(0, 0, 0.5)
+[mock] Move(0, 0, 0.5)
+[mock] Move(0, 0, 0.5)
+[mock] Move(0, 0, 0.5)
+[mock] Move(0, 0, 0.5)
+[mock] Move(0, 0, 0.5)
+[mock] Move(0, 0, 0.5)
+[mock] Move(0, 0, 0.5)
+[mock] Move(0, 0, 0.5)
+[mock] Move(0, 0, 0.5)
+[mock] Move(0, 0, 0.5)
+[mock] Move(0, 0, 0.5)
+[mock] Move(0, 0, 0.5)
+[mock] StopMove()
+  -> pause: {'action': 'pause', 'seconds': 0}
+[mock] StopMove()
+[mock] StandDown()
+[state] DONE
+[state] STAND
+[mock] StandUp()
+[mock] BalanceStand()
+Loop 1/1
+  -> forward: {'action': 'forward', 'distance_m': 1.0, 'speed': 0.3}
+[state] PATROL
+[mock] Move(0.3, 0.0, 0)
+[mock] Move(0.3, 0.0, 0)
+[mock] StopMove()
+[state] OBSTACLE_STOP
+Patrol interrupted: OBSTACLE_STOP. Robot stopped; human decides next move.
+[state] STAND
+[mock] StandUp()
+[mock] BalanceStand()
+Loop 1/1
+  -> forward: {'action': 'forward', 'distance_m': 1.0, 'speed': 0.3}
+[state] PATROL
+[mock] Move(0.3, 0.0, 0)
+[mock] StopMove()
+[state] PERSON_ALERT
+Patrol interrupted: PERSON_ALERT. Robot stopped; human decides next move.
+[mock] Move(0.6, 0.6, 0.8)
+exit=0
+$ python3 -m unittest discover -s tools -p test_*.py -v
+test_every_step_has_pass_abort_log_failure (test_first_boot.FirstBoot.test_every_step_has_pass_abort_log_failure) ... ok
+test_guided_abort_and_secret_scrub (test_first_boot.FirstBoot.test_guided_abort_and_secret_scrub) ... ok
+test_live_refused (test_first_boot.FirstBoot.test_live_refused) ... REFUSED: first_boot.py never drives a real robot. Real motion requires T0-T11 pass + governor + code-reviewed RealWebRTCAdapter.
+REFUSED: first_boot.py never drives a real robot. Real motion requires T0-T11 pass + governor + code-reviewed RealWebRTCAdapter.
+REFUSED: first_boot.py never drives a real robot. Real motion requires T0-T11 pass + governor + code-reviewed RealWebRTCAdapter.
+ok
+test_mock_cli_and_log (test_first_boot.FirstBoot.test_mock_cli_and_log) ... /home/hatch/workspace/go2-air-patrol/tools/test_first_boot.py:34: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpbrbow662/fb.jsonl' mode='r' encoding='utf-8'>
+  rows = [json.loads(l) for l in open(log)]
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+unknown step T99
+ok
+test_mock_failure_stops_sequence (test_first_boot.FirstBoot.test_mock_failure_stops_sequence) ... ok
+test_mock_passes_all_no_motion (test_first_boot.FirstBoot.test_mock_passes_all_no_motion) ... ok
+test_scrub_hex_key (test_first_boot.FirstBoot.test_scrub_hex_key) ... ok
+test_twelve_steps_in_order (test_first_boot.FirstBoot.test_twelve_steps_in_order) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.008s
+
+OK
+GUIDED LOGGER ONLY -- this script sends NO robot commands.
+Do each step per docs/RUNBOOK-FIRST-BOOT.md, then attest.
+
+T0 Bind + record + decline update [manual]
+  DO: Unbox, inspect, charge per manual. Bind in official Unitree Go app to Landon's own account. Record firmware + serial privately (not in log). DECLINE any firmware update; disable auto-update.
+  PASS: App controls dog (stand/walk/trick) on clear floor; firmware+serial recorded privately; no update installed; auto-update off.
+  ABORT IF: Damage, swollen battery, update forced with no decline path, or account/bind mismatch.
+  LOG: firmware, update_declined, auto_update_off, app_control_ok
+
+T1 AES key (if fw>=1.1.15) + internet lockdown [manual]
+  DO: If firmware >=1.1.15 fetch per-device AES key with own account (unitree-fetch-aes-key --device-type Go2), store only in secret.env 0600. Block dog MAC from internet at router; LAN-only. Then close the app completely (one WebRTC client).
+  PASS: Key present in 0600 file (or fw<1.1.15 noted N/A); router shows dog blocked from WAN; app fully closed.
+  ABORT IF: Key would have to be pasted into chat/log, or dog cannot be kept off the internet.
+  LOG: aes_required, aes_stored_0600, wan_blocked, app_closed
+  ON FAILURE: Stop before connecting. Fix secret storage / router rule; never work around by sharing the key.
+T0 PASS (mock-simulation, motion_sent=False)
+T1 PASS (mock-simulation, motion_sent=False)
+T2 PASS (mock-simulation, motion_sent=False)
+T3 PASS (mock-simulation, motion_sent=False)
+T4 PASS (mock-simulation, motion_sent=False)
+T5 PASS (mock-simulation, motion_sent=False)
+T6 PASS (mock-simulation, motion_sent=False)
+T7 PASS (mock-simulation, motion_sent=False)
+T8 PASS (mock-simulation, motion_sent=False)
+T9 PASS (mock-simulation, motion_sent=False)
+T10 PASS (mock-simulation, motion_sent=False)
+T11 PASS (mock-simulation, motion_sent=False)
+PASS: 12/12 steps passed
+T0 PASS (mock-simulation, motion_sent=False)
+T1 PASS (mock-simulation, motion_sent=False)
+T2 PASS (mock-simulation, motion_sent=False)
+T3 PASS (mock-simulation, motion_sent=False)
+T4 PASS (mock-simulation, motion_sent=False)
+T5 PASS (mock-simulation, motion_sent=False)
+T6 PASS (mock-simulation, motion_sent=False)
+T7 PASS (mock-simulation, motion_sent=False)
+T8 FAIL (mock-simulation, motion_sent=False)
+STOP: 8/12 steps passed -- later steps not run
+exit=0
+$ python3 -m unittest discover -s hardware/bench -p test_*.py -v
+test_brownout_mock_pass_and_fail (test_bench.BenchMock.test_brownout_mock_pass_and_fail) ... ok
+test_real_modes_fail_honestly_off_pi (test_bench.BenchMock.test_real_modes_fail_honestly_off_pi) ... ok
+test_soak_mock_passes (test_bench.BenchMock.test_soak_mock_passes) ... ok
+test_thermal_mock_pass_and_fail (test_bench.BenchMock.test_thermal_mock_pass_and_fail) ... ok
+test_yolo_mock_is_labeled_not_fps (test_bench.BenchMock.test_yolo_mock_is_labeled_not_fps) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.052s
+
+OK
+{
+  "script": "brownout",
+  "source": "mock-simulation",
+  "pass": true,
+  "worst_volts": 4.95,
+  "threshold_volts": 4.75,
+  "trace": [
+    {
+      "t": 0,
+      "volts": 5.08
+    },
+    {
+      "t": 1,
+      "volts": 5.035
+    },
+    {
+      "t": 2,
+      "volts": 5.002
+    },
+    {
+      "t": 3,
+      "volts": 4.979
+    },
+    {
+      "t": 4,
+      "volts": 4.962
+    },
+    {
+      "t": 5,
+      "volts": 4.95
+    }
+  ],
+  "note": "mock only - real verdict needs Pi+Hailo load on exact bank+cable"
+}
+{
+  "script": "brownout",
+  "source": "mock-simulation",
+  "pass": false,
+  "worst_volts": 4.5,
+  "threshold_volts": 4.75,
+  "trace": [
+    {
+      "t": 0,
+      "volts": 5.08
+    },
+    {
+      "t": 1,
+      "volts": 4.916
+    },
+    {
+      "t": 2,
+      "volts": 4.798
+    },
+    {
+      "t": 3,
+      "volts": 4.713
+    },
+    {
+      "t": 4,
+      "volts": 4.653
+    },
+    {
+      "t": 5,
+      "volts": 4.61
+    },
+    {
+      "t": 6,
+      "volts": 4.578
+    },
+    {
+      "t": 7,
+      "volts": 4.556
+    },
+    {
+      "t": 8,
+      "volts": 4.54
+    },
+    {
+      "t": 9,
+      "volts": 4.529
+    },
+    {
+      "t": 10,
+      "volts": 4.521
+    },
+    {
+      "t": 11,
+      "volts": 4.515
+    },
+    {
+      "t": 12,
+      "volts": 4.511
+    },
+    {
+      "t": 13,
+      "volts": 4.508
+    },
+    {
+      "t": 14,
+      "volts": 4.505
+    },
+    {
+      "t": 15,
+      "volts": 4.504
+    },
+    {
+      "t": 16,
+      "volts": 4.503
+    },
+    {
+      "t": 17,
+      "volts": 4.502
+    },
+    {
+      "t": 18,
+      "volts": 4.501
+    },
+    {
+      "t": 19,
+      "volts": 4.501
+    },
+    {
+      "t": 20,
+      "volts": 4.501
+    },
+    {
+      "t": 21,
+      "volts": 4.501
+    },
+    {
+      "t": 22,
+      "volts": 4.5
+    },
+    {
+      "t": 23,
+      "volts": 4.5
+    },
+    {
+      "t": 24,
+      "volts": 4.5
+    },
+    {
+      "t": 25,
+      "volts": 4.5
+    },
+    {
+      "t": 26,
+      "volts": 4.5
+    },
+    {
+      "t": 27,
+      "volts": 4.5
+    },
+    {
+      "t": 28,
+      "volts": 4.5
+    },
+    {
+      "t": 29,
+      "volts": 4.5
+    },
+    {
+      "t": 30,
+      "volts": 4.5
+    }
+  ],
+  "note": "mock only - real verdict needs Pi+Hailo load on exact bank+cable"
+}
+{
+  "script": "brownout",
+  "source": "real-unavailable",
+  "pass": false,
+  "error": "vcgencmd not found - run on the Pi, not this machine"
+}
+{
+  "script": "yolo_bench",
+  "source": "real-probe",
+  "pass": false,
+  "hailo_runtime": "unavailable",
+  "ultralytics": "unavailable",
+  "note": "probe only; fps requires model+clips on Pi+Hailo"
+}
+{
+  "script": "thermal",
+  "source": "mock-simulation",
+  "pass": true,
+  "peak_c": 52.2,
+  "limit_c": 80.0,
+  "samples": [
+    {
+      "t": 0,
+      "temp_c": 35.0
+    },
+    {
+      "t": 1,
+      "temp_c": 39.3
+    },
+    {
+      "t": 2,
+      "temp_c": 43.2
+    },
+    {
+      "t": 3,
+      "temp_c": 46.6
+    },
+    {
+      "t": 4,
+      "temp_c": 49.6
+    },
+    {
+      "t": 5,
+      "temp_c": 52.2
+    }
+  ],
+  "note": "mock only - real verdict = 30min loaded soak on Pi in mount"
+}
+{
+  "script": "thermal",
+  "source": "mock-simulation",
+  "pass": false,
+  "peak_c": 85.0,
+  "limit_c": 80.0,
+  "samples": [
+    {
+      "t": 0,
+      "temp_c": 35.0
+    },
+    {
+      "t": 1,
+      "temp_c": 40.9
+    },
+    {
+      "t": 2,
+      "temp_c": 46.1
+    },
+    {
+      "t": 3,
+      "temp_c": 50.6
+    },
+    {
+      "t": 4,
+      "temp_c": 54.7
+    },
+    {
+      "t": 5,
+      "temp_c": 58.2
+    },
+    {
+      "t": 6,
+      "temp_c": 61.4
+    },
+    {
+      "t": 7,
+      "temp_c": 64.2
+    },
+    {
+      "t": 8,
+      "temp_c": 66.6
+    },
+    {
+      "t": 9,
+      "temp_c": 68.8
+    },
+    {
+      "t": 10,
+      "temp_c": 70.7
+    },
+    {
+      "t": 11,
+      "temp_c": 72.4
+    },
+    {
+      "t": 12,
+      "temp_c": 73.8
+    },
+    {
+      "t": 13,
+      "temp_c": 75.2
+    },
+    {
+      "t": 14,
+      "temp_c": 76.3
+    },
+    {
+      "t": 15,
+      "temp_c": 77.3
+    },
+    {
+      "t": 16,
+      "temp_c": 78.2
+    },
+    {
+      "t": 17,
+      "temp_c": 79.0
+    },
+    {
+      "t": 18,
+      "temp_c": 79.7
+    },
+    {
+      "t": 19,
+      "temp_c": 80.3
+    },
+    {
+      "t": 20,
+      "temp_c": 80.9
+    },
+    {
+      "t": 21,
+      "temp_c": 81.4
+    },
+    {
+      "t": 22,
+      "temp_c": 81.8
+    },
+    {
+      "t": 23,
+      "temp_c": 82.2
+    },
+    {
+      "t": 24,
+      "temp_c": 82.5
+    },
+    {
+      "t": 25,
+      "temp_c": 82.8
+    },
+    {
+      "t": 26,
+      "temp_c": 83.1
+    },
+    {
+      "t": 27,
+      "temp_c": 83.3
+    },
+    {
+      "t": 28,
+      "temp_c": 83.5
+    },
+    {
+      "t": 29,
+      "temp_c": 83.7
+    },
+    {
+      "t": 30,
+      "temp_c": 83.8
+    },
+    {
+      "t": 31,
+      "temp_c": 84.0
+    },
+    {
+      "t": 32,
+      "temp_c": 84.1
+    },
+    {
+      "t": 33,
+      "temp_c": 84.2
+    },
+    {
+      "t": 34,
+      "temp_c": 84.3
+    },
+    {
+      "t": 35,
+      "temp_c": 84.4
+    },
+    {
+      "t": 36,
+      "temp_c": 84.4
+    },
+    {
+      "t": 37,
+      "temp_c": 84.5
+    },
+    {
+      "t": 38,
+      "temp_c": 84.6
+    },
+    {
+      "t": 39,
+      "temp_c": 84.6
+    },
+    {
+      "t": 40,
+      "temp_c": 84.7
+    },
+    {
+      "t": 41,
+      "temp_c": 84.7
+    },
+    {
+      "t": 42,
+      "temp_c": 84.7
+    },
+    {
+      "t": 43,
+      "temp_c": 84.8
+    },
+    {
+      "t": 44,
+      "temp_c": 84.8
+    },
+    {
+      "t": 45,
+      "temp_c": 84.8
+    },
+    {
+      "t": 46,
+      "temp_c": 84.8
+    },
+    {
+      "t": 47,
+      "temp_c": 84.9
+    },
+    {
+      "t": 48,
+      "temp_c": 84.9
+    },
+    {
+      "t": 49,
+      "temp_c": 84.9
+    },
+    {
+      "t": 50,
+      "temp_c": 84.9
+    },
+    {
+      "t": 51,
+      "temp_c": 84.9
+    },
+    {
+      "t": 52,
+      "temp_c": 84.9
+    },
+    {
+      "t": 53,
+      "temp_c": 84.9
+    },
+    {
+      "t": 54,
+      "temp_c": 84.9
+    },
+    {
+      "t": 55,
+      "temp_c": 84.9
+    },
+    {
+      "t": 56,
+      "temp_c": 85.0
+    },
+    {
+      "t": 57,
+      "temp_c": 85.0
+    },
+    {
+      "t": 58,
+      "temp_c": 85.0
+    },
+    {
+      "t": 59,
+      "temp_c": 85.0
+    },
+    {
+      "t": 60,
+      "temp_c": 85.0
+    }
+  ],
+  "note": "mock only - real verdict = 30min loaded soak on Pi in mount"
+}
+exit=0

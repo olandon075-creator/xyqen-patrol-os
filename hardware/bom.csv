@@ -1,0 +1,17 @@
+Item,Option,Price approx USD,Link,Notes
+Raspberry Pi 5 8GB starter kit,A,249.99,https://vilros.com/products/raspberry-pi-5-8gb-basic-starter-kit,Cooling case+fan+27W supply+32GB card
+Hailo AI HAT+ 26 TOPS,A,122-145,https://vilros.com/products/raspberry-pi-ai-hat,Person detection phase 2
+Jetson Orin Nano Super dev kit,B,249-499,,Plus carrier/power/cooling; verify current price
+Power bank 10000mAh 30W x2,A/B,26-50 each,https://us.anker.com/products/a1259-built-in-cable-power-bank-10000mah,Bench-test 5V brownout; hot swap
+reSpeaker Lite mic,A,25,https://www.seeedstudio.com/ReSpeaker-Lite-with-Raspberry-Pi.html,Or XVF3800 ~55-75 direction-of-arrival
+USB speaker,A,13,,Companion voice/greeting
+Backpack mount PETG print,A,20-60,https://makerworld.com/en/models/3821984-unitree-go2-air-backpack-jetson-capot-de-tete,Print PETG/ASA not PLA
+GPS NEO-M9N,A,70.95,https://www.sparkfun.com/sparkfun-gps-breakout-neo-m9n-u-fl-qwiic.html,Plus U.FL antenna; coarse geofence
+Outdoor AP TP-Link EAP603,A,99.99,https://www.bhphotovideo.com/c/product/1925394-REG/tp_link_eap603_outdoor_ax1800_indoor_outdoor_wi_fi.html,Only if yard Wi-Fi weak
+AprilTags DIY,A,10-40,https://chaitanyantr.github.io/apriltag.html,Print tag36h11 laminate
+Cables/straps/foam/standoffs,A,30-50,,Right-angle USB-C strain relief
+Go2 spare battery,Dog,500-750,https://shop.unitree.com/collections/accessories/products/go2-battery,Confirm BT2-06 Air fit in writing
+Go2 fast charger,Dog,150-194,https://www.robotshop.com/collections/unitree-robot-parts-accessories,
+Go2 controller,Dog,250-379,https://www.robotsusa.com/Unitree-GO2-CONTR-Go2-Remote-Controller-Optional-For-Go2-Air-And-Go2-Pro.htm,Confirm Air SKU
+Go2 foot pads pair,Dog,56-62,https://www.RobotShop.com/products/unitree-go2-foot-pad-pair,Buy 2 pairs
+Head shield,Dog,49.99,https://futurology.tech/products/go2-robot-dog-protective-head-shield-v2,Patrol-safe

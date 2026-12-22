@@ -1,0 +1,195 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "python-stdlib",
+      "licenses": [
+        {
+          "license": {
+            "id": "PSF-2.0"
+          }
+        }
+      ],
+      "name": "CPython standard library",
+      "properties": [
+        {
+          "name": "patrol:pinned",
+          "value": "false"
+        },
+        {
+          "name": "patrol:installed",
+          "value": "true"
+        },
+        {
+          "name": "patrol:note",
+          "value": "Pin exact companion Python + OS image before live use; stdlib is the only runtime dependency of mock code."
+        }
+      ],
+      "scope": "required",
+      "type": "platform",
+      "version": "3.12 (sandbox interpreter; companion version TBD by Landon)"
+    },
+    {
+      "bom-ref": "unitree_webrtc_connect",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "unitree_webrtc_connect",
+      "properties": [
+        {
+          "name": "patrol:pinned",
+          "value": "false"
+        },
+        {
+          "name": "patrol:installed",
+          "value": "false"
+        },
+        {
+          "name": "patrol:note",
+          "value": "Unofficial WebRTC driver; will hold AES key and robot link. License per upstream repo/PyPI as of 2026-12-21 search; verify at pin time. Transitive deps (e.g. aiortc) not inventoried until a version is selected and hashed. PyPI releases observed without provenance attestations."
+        }
+      ],
+      "purl": "pkg:pypi/unitree_webrtc_connect",
+      "scope": "optional",
+      "type": "library",
+      "version": "UNKNOWN (not selected, not installed)"
+    },
+    {
+      "bom-ref": "ultralytics",
+      "licenses": [
+        {
+          "license": {
+            "id": "AGPL-3.0-or-later"
+          }
+        }
+      ],
+      "name": "ultralytics",
+      "properties": [
+        {
+          "name": "patrol:pinned",
+          "value": "false"
+        },
+        {
+          "name": "patrol:installed",
+          "value": "false"
+        },
+        {
+          "name": "patrol:note",
+          "value": "AGPL copyleft (or paid Enterprise license): distribution/network-use obligations need Landon decision before shipping. Pulls torch/opencv/etc transitive tree, not inventoried until pinned. Model weights are separate components with their own license + SHA-256 pin (YOLO_WEIGHTS_SHA256)."
+        }
+      ],
+      "purl": "pkg:pypi/ultralytics",
+      "scope": "optional",
+      "type": "library",
+      "version": "UNKNOWN (not selected, not installed)"
+    },
+    {
+      "bom-ref": "rclpy-ros2",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 (ROS 2 core; per-package verification required at pin time)"
+          }
+        }
+      ],
+      "name": "rclpy / ROS 2 (Nav2)",
+      "properties": [
+        {
+          "name": "patrol:pinned",
+          "value": "false"
+        },
+        {
+          "name": "patrol:installed",
+          "value": "false"
+        },
+        {
+          "name": "patrol:note",
+          "value": "System/apt packages, not pip. DDS on LAN is unauthenticated without SROS2: see SECURITY-REVIEW other-LAN-device threat."
+        }
+      ],
+      "scope": "optional",
+      "type": "library",
+      "version": "UNKNOWN (not installed; bridge is SIM-ONLY)"
+    },
+    {
+      "bom-ref": "yolo-weights",
+      "licenses": [
+        {
+          "license": {
+            "name": "NOASSERTION (verify per weights source; Ultralytics models AGPL-3.0 by default per upstream)"
+          }
+        }
+      ],
+      "name": "YOLO weights file (e.g. yolov8n.pt)",
+      "properties": [
+        {
+          "name": "patrol:pinned",
+          "value": "false"
+        },
+        {
+          "name": "patrol:installed",
+          "value": "false"
+        },
+        {
+          "name": "patrol:note",
+          "value": ".pt is pickle-shaped: load only with YOLO_WEIGHTS_SHA256 matching a reviewed hash; never download at runtime."
+        }
+      ],
+      "scope": "optional",
+      "type": "machine-learning-model",
+      "version": "UNKNOWN (no weights in repo)"
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [
+        "python-stdlib"
+      ],
+      "ref": "patrol-os"
+    }
+  ],
+  "metadata": {
+    "component": {
+      "bom-ref": "patrol-os",
+      "description": "Go2 Air Patrol OS prototype. Mock/sim only; real adapter refuses motion. No LICENSE file in repo: all rights reserved by default until Landon chooses a license.",
+      "licenses": [
+        {
+          "license": {
+            "name": "NOASSERTION (no license file in repository)"
+          }
+        }
+      ],
+      "name": "xyqen-patrol-os",
+      "properties": [
+        {
+          "name": "patrol:installed-dependencies",
+          "value": "none (Python stdlib only)"
+        },
+        {
+          "name": "patrol:review",
+          "value": "docs/SECURITY-REVIEW.md"
+        },
+        {
+          "name": "patrol:lane-c",
+          "value": "transport gateway + redact are stdlib-only; tools/check_supply_chain.py gates pinning/SBOM/import consistency"
+        }
+      ],
+      "type": "application",
+      "version": "v0-mock"
+    },
+    "timestamp": "2026-12-21T13:14:46Z",
+    "tools": [
+      {
+        "name": "hand-authored SBOM (no generator run; mock code has zero installed deps)",
+        "vendor": "XYQEN Patrol OS WS6 security review",
+        "version": "1"
+      }
+    ]
+  },
+  "specVersion": "1.6",
+  "version": 1
+}

@@ -1,0 +1,19 @@
+# Mock/dry-run: NO dependencies (stdlib only). This file
+# intentionally installs nothing.
+#
+# WS6 supply-chain rule: optional live/perception deps are NOT
+# listed as installable lines until they are pinned with hashes
+# and reviewed (docs/SECURITY-REVIEW.md, docs/sbom.cdx.json).
+# An unpinned `pip install -r requirements.txt` used to pull the
+# latest unitree_webrtc_connect -- third-party code that will
+# hold the AES key and talk to the robot -- with no version,
+# hash, or license check. Before any live use, Landon-approved
+# pinning looks like:
+#   unitree_webrtc_connect==<reviewed-version> \
+#       --hash=sha256:<reviewed-wheel-hash>
+# and the same for every transitive dependency (pip --require-hashes).
+#
+# Optional, not installed, not pinned (see SBOM):
+#   unitree_webrtc_connect  (MIT; live WebRTC route, unofficial)
+#   ultralytics             (AGPL-3.0-or-later; YOLO person hook)
+#   rclpy / ROS 2           (system packages; Nav2 bridge, SIM-ONLY)

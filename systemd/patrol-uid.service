@@ -1,0 +1,44 @@
+[Unit]
+Description=XYQEN Patrol OS dashboard (true-black PWA, mock in v0)
+After=patrol-bodyd.service
+StartLimitIntervalSec=60
+StartLimitBurst=5
+[Service]
+User=xyqen-patrol
+Group=xyqen-patrol
+WorkingDirectory=/opt/xyqen-patrol/dashboard
+# Loopback only, explicit directory. http.server has no auth, no
+# security headers, and lists directories: never bind non-loopback
+# / port-forward this. WS6: IPAddressAllow=localhost is the second
+# lock if the bind is ever edited by mistake; it does NOT make
+# this safe to expose -- a LAN dashboard needs the authenticated
+# transport in docs/SECURITY-REVIEW.md, not http.server.
+ExecStart=/usr/bin/python3 -m http.server 8787 --bind 127.0.0.1 --directory /opt/xyqen-patrol/dashboard
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictAddressFamilies=AF_INET AF_UNIX
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+RemoveIPC=true
+UMask=0077
+LimitCORE=0
+[Install]
+WantedBy=multi-user.target

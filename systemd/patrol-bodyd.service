@@ -1,0 +1,56 @@
+[Unit]
+Description=XYQEN Patrol OS bodyd (sole motion egress) - v0 mock
+# Mock sim needs no network at all (WS6): no network-online ordering,
+# PrivateNetwork below. A real bodyd unit is a new reviewed unit,
+# not an edit that quietly widens this one.
+After=local-fs.target
+# Restart-loop guard: a crashing bodyd must stop, not flap forever.
+StartLimitIntervalSec=60
+StartLimitBurst=3
+[Service]
+# Dedicated unprivileged user (create before install); never root.
+User=xyqen-patrol
+Group=xyqen-patrol
+# Type=simple: patrol_os.sim sends no sd_notify; Type=notify+Watchdog
+# here was a guaranteed restart loop. Revisit only with a real bodyd
+# that implements sd_notify + latched-estop persistence + human re-arm
+# after every restart (no auto-stand, D-001).
+Type=simple
+WorkingDirectory=/opt/xyqen-patrol
+ExecStart=/usr/bin/python3 -m patrol_os.sim
+Restart=on-failure
+RestartSec=5
+# No EnvironmentFile: systemd does no 0600 check and would leak the
+# AES key into a mock sim's environment. Secrets load only via
+# patrol_os.bodyd.load_secret_env (refuses looser than 0600).
+# WS6 hardening floor: no caps/devices/kernel surface, no core
+# dumps (tokens live in process memory), 0077 umask for state
+# files, and NO network namespace access for the mock -- a
+# compromised sim cannot phone home or be reached from the LAN.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+PrivateNetwork=true
+IPAddressDeny=any
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+RemoveIPC=true
+UMask=0077
+LimitCORE=0
+ReadWritePaths=/opt/xyqen-patrol/state
+[Install]
+WantedBy=multi-user.target

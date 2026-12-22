@@ -1,0 +1,602 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<!-- WS6: this page is mock-only and must stay network-silent.
+     connect-src 'none' makes any future network call from
+     this page fail closed until a reviewed LAN transport replaces
+     this policy deliberately; default-src 'none' blocks external
+     resources, framing targets, plugins and form posts. Inline
+     script/style are the known residual (http.server sends no
+     headers, so meta CSP is the only layer available).
+     v2 (Lane D): planner/detection/timeline/battery/weather panels,
+     all simulated locally. Weather is manual-entry mock only: this
+     page cannot and must not fetch live weather.
+     Drone team (Lane D): scout/handoff/RTH panel, simulated locally;
+     no drone, no link, no telemetry. See docs/DRONE-TEAM.md. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#000000">
+<title>XYQEN Patrol OS</title><link rel="manifest" href="manifest.json">
+<style>
+*{box-sizing:border-box}
+body{background:#000;color:#f5f5f5;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;padding:14px;max-width:1440px;margin-inline:auto}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;border-bottom:1px solid #1c1c1c;padding-bottom:10px}
+h1{font-size:20px;margin:0;letter-spacing:.02em}
+h1 .os{color:#7dd3fc}
+.badge{color:#ffb300;font-size:12px;font-weight:700}
+.mock{color:#000;background:#ffb300;border-radius:4px;padding:1px 6px;
+font-size:11px;font-weight:800;vertical-align:middle;letter-spacing:.04em}
+.sim{color:#ffb300;border:1px solid #ffb300;border-radius:4px;padding:0 5px;
+font-size:11px;font-weight:800;vertical-align:middle;letter-spacing:.04em}
+#status{font:13px ui-monospace,monospace;color:#d4d4d4;margin:10px 0}
+#status b{color:#7dd3fc}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{border:1px solid #1f1f1f;border-radius:14px;padding:12px;background:#050505}
+.card h3{margin:0 0 10px;font-size:14px;letter-spacing:.03em;text-transform:uppercase;color:#e5e5e5}
+.card h3 .sub{color:#737373;text-transform:none;letter-spacing:0;font-weight:400;font-size:12px}
+canvas{width:100%;height:220px;background:#000;border:1px solid #161616;border-radius:10px;display:block}
+canvas.tall{height:260px}
+#estop{width:100%;padding:18px;font-size:20px;font-weight:800;background:#c00;color:#fff;border:0;border-radius:14px;cursor:pointer;margin-bottom:12px}
+#estop.latched{background:#600;outline:3px solid #f00}
+button{background:#111;color:#fff;border:1px solid #333;border-radius:8px;padding:8px 12px;cursor:pointer;font:inherit;font-size:13px}
+button:disabled{opacity:.4;cursor:not-allowed}
+#deadman{width:100%;padding:14px;font-size:16px;font-weight:700;touch-action:none;margin-top:10px}
+#deadman.held{background:#14532d;outline:2px solid #22c55e}
+#log{height:150px;overflow:auto;font:12px ui-monospace,monospace;white-space:pre-wrap;color:#a3a3a3}
+textarea{width:100%;height:74px;background:#000;color:#4ade80;border:1px solid #2a2a2a;border-radius:8px;box-sizing:border-box;font:12px ui-monospace,monospace;padding:8px}
+input[type=number]{width:76px;background:#000;color:#fff;border:1px solid #333;border-radius:6px;padding:5px 7px;font:13px ui-monospace,monospace}
+.kv{font:13px ui-monospace,monospace;line-height:1.75;color:#d4d4d4}
+.kv b{color:#7dd3fc;font-weight:600}
+.warn{color:#ffb300}
+.ok{color:#4ade80}
+.bad{color:#f87171}
+table{width:100%;border-collapse:collapse;font:12px ui-monospace,monospace;color:#d4d4d4}
+th{color:#737373;text-align:left;font-weight:600;padding:4px 6px;border-bottom:1px solid #222}
+td{padding:4px 6px;border-bottom:1px solid #141414}
+.feed{font:12px ui-monospace,monospace;line-height:1.8;color:#d4d4d4;max-height:190px;overflow:auto}
+.feed .t{color:#737373}
+.pill{display:inline-block;border:1px solid #333;border-radius:999px;padding:0 8px;font-size:11px;margin-right:4px}
+.pill.person{border-color:#ffb300;color:#ffb300}
+.pill.vehicle{border-color:#7dd3fc;color:#7dd3fc}
+.pill.animal{border-color:#4ade80;color:#4ade80}
+.meter{height:14px;background:#111;border:1px solid #262626;border-radius:7px;position:relative;overflow:hidden;margin:6px 0}
+.meter>i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#b45309,#f59e0b,#4ade80)}
+.meter .tick{position:absolute;top:0;bottom:0;width:2px;background:#f87171}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.card.wide{grid-column:1/-1}
+.drone-flex{display:flex;flex-wrap:wrap;gap:12px}
+.drone-flex canvas{flex:2 1 340px;height:300px}
+.drone-side{flex:1 1 280px;min-width:260px}
+.pill.on{border-color:#ffb300;color:#000;background:#ffb300;font-weight:800}
+#handoff-feed{max-height:150px}
+footer{color:#737373;font:12px ui-monospace,monospace;margin-top:14px;border-top:1px solid #1c1c1c;padding-top:10px;line-height:1.8}
+</style></head><body>
+<header>
+<h1>XYQEN Patrol <span class="os">OS</span></h1>
+<span class="badge">v2 MOCK — UNTESTED ON AIR · every tile below is simulated; no robot connected</span>
+</header>
+<p id="status">state: IDLE (mock) · source: <b>MOCK</b> · battery --% (mock) · pose -- (mock)</p>
+<button id="estop">■ E-STOP (MOCK — sends nothing, no robot connected)</button>
+<div class="grid">
+
+<div class="card"><h3>Governor <span class="mock">MOCK</span> <span class="sub">sole motion egress</span></h3>
+<div class="kv" id="gov">
+state <b id="g-state">IDLE</b> · caps <b>0.6 m/s / 0.8 rad/s</b> · Move <b>20 Hz</b><br>
+dead-man <b id="g-deadman">released</b> · heartbeat <b>mock</b> · geofence <b>mock polygon</b><br>
+Nav2 bridge <b>SIM-ONLY (rclpy unavailable)</b> · disagreement <b id="g-dis">none</b><br>
+<span class="warn">Governor is sole motion egress; Nav2/dashboard send intents only. Governor wins disagreements.</span><br>
+<span class="warn">Dashboard e-stop latch below is PER-BROWSER ONLY (localStorage): a new browser/profile, cleared storage, or another device starts UNLATCHED, and it sends nothing. It is not a safety latch; the real latch must live in bodyd/governor (supervised disconnect latches there until reconnect + human ack). This page holds no motion token and must never be given one.</span>
+</div>
+<button id="deadman">HOLD — dead-man (mock, press &amp; hold)</button></div>
+
+<div class="card"><h3>Planner <span class="mock">MOCK</span> <span class="sub">dock-frame route + mock geofence</span></h3>
+<canvas id="plan" class="tall" width="640" height="360"></canvas>
+<div class="kv" id="plan-kv">route <b id="plan-len">--</b> · est. loop <b id="plan-time">--</b> at cap 0.6 m/s (mock math, no robot)</div>
+<textarea id="route">[[2,0],[2,2],[0,2],[0,0]]</textarea>
+<div class="row"><button id="save">Save route (local)</button>
+<button id="clear-route">Clear saved route</button> <span id="saved" class="kv"></span></div>
+<table aria-label="Mock patrol schedule">
+<tr><th>window (mock)</th><th>route</th><th>mode</th></tr>
+<tr><td>06:00–06:20</td><td>perimeter A</td><td>supervised (mock)</td></tr>
+<tr><td>12:00–12:20</td><td>perimeter A</td><td>supervised (mock)</td></tr>
+<tr><td>18:00–18:20</td><td>perimeter A</td><td>supervised (mock)</td></tr>
+<tr><td>night</td><td>—</td><td>dock / charge (mock)</td></tr>
+</table>
+<div class="kv warn">Schedule is a mock layout only. Nothing runs, nothing is sent; real scheduling waits on T0–T11 + governor.</div>
+</div>
+
+<div class="card"><h3>Detection <span class="mock">MOCK</span> <span class="sub">local only, no face recognition</span></h3>
+<div class="kv">
+camera <b>fake</b> · detector <b>unavailable (no YOLO wired)</b><br>
+person policy <b>alert / slow / stop</b> · face recognition <b>never</b> · local only<br>
+thresholds (mock) person ≥<b>0.55</b> · vehicle ≥<b>0.60</b> · animal ≥<b>0.50</b><br>
+recording <b>local only, retention planner</b> · thermal <b>mock</b>
+</div>
+<div class="feed" id="detect-feed" aria-label="Mock detection feed"></div>
+<div class="kv warn">Feed above is invented locally for layout. No camera, no detector, no frames leave this page.</div>
+</div>
+
+<div class="card"><h3>Camera <span class="mock">MOCK</span></h3><canvas id="cam" width="640" height="360"></canvas></div>
+
+<div class="card"><h3>LiDAR voxels <span class="mock">MOCK</span></h3><canvas id="lidar" width="640" height="360"></canvas></div>
+
+<div class="card"><h3>Battery <span class="mock">MOCK</span> <span class="sub">simulated discharge, not a reading</span></h3>
+<div class="kv">charge <b id="batt-pct">--%</b> (mock) · policy <b>return ≤40% · governor floor 30% · sit ≤15%</b> (D-007 reserve margin) · duty cycle <b>mock schedule</b></div>
+<div class="meter" aria-hidden="true"><i id="batt-bar" style="width:0%"></i>
+<span class="tick" style="left:40%"></span><span class="tick" style="left:30%"></span><span class="tick" style="left:15%"></span></div>
+<canvas id="batt" width="640" height="220"></canvas>
+<div class="kv warn">Curve is a local simulation (100% → sit threshold). No battery telemetry exists until a real unit is measured at T0–T5.</div>
+</div>
+
+<div class="card wide"><h3>Drone team <span class="mock">MOCK</span> <span class="sim">SIM</span> <span class="sub">aerial scout + dog confirm — no drone connected, invented telemetry</span></h3>
+<div class="row" id="drone-phases" aria-label="Mock drone mission phase">
+<span class="pill" data-phase="SCOUT">1 scout</span><span class="pill" data-phase="DETECT">2 detect</span><span class="pill" data-phase="HANDOFF">3 dog confirm</span><span class="pill" data-phase="ALERT">4 operator alert</span><span class="pill" data-phase="RTH">5 RTH</span><span class="pill" data-phase="LANDED">landed</span>
+<span class="kv">phase <b id="drone-phase">SCOUT</b> (mock) · render <b id="drone-fps">-- fps</b> (measured in this browser)</span>
+</div>
+<div class="drone-flex">
+<canvas id="scout" width="800" height="420" aria-label="Mock scout map schematic"></canvas>
+<div class="drone-side">
+<div class="kv">
+drone state <b id="drone-state">SCOUT (mock)</b> · alt <b id="drone-alt">-- m AGL</b> (mock)<br>
+battery <b id="drone-batt">--%</b> (mock) · link <b id="drone-link">-- dBm</b> (mock) · speed <b id="drone-speed">-- m/s</b> (mock)<br>
+position <b id="drone-pos">--</b> dock-frame (mock) · GPS <b>none (sim)</b><br>
+RTH <b id="drone-rth">armed, not triggered (mock)</b><br>
+dog <b id="dog-state">docked (mock)</b> · handoff <b id="handoff-state">none (mock)</b>
+</div>
+<div class="meter" aria-hidden="true"><i id="drone-batt-bar" style="width:0%"></i>
+<span class="tick" style="left:35%"></span><span class="tick" style="left:20%"></span></div>
+<div class="kv warn">Drone battery ticks: RTH ≤35% · land-now ≤20% (mock limits, unvalidated SIM placeholders — see docs/DRONE-TEAM.md).</div>
+<div class="kv">
+governor limits (mock, mirror patrol_os/drone_team.py defaults): drone alt cap <b>60 m AGL</b> · speed cap <b>8 m/s</b> · geofence <b>yard polygon</b> · link-loss RTH <b>after 3 s</b><br>
+dog caps unchanged <b>0.6 m/s / 0.8 rad/s</b> · Pi brain coordinates; drone never commands the dog — dog motion is intent → governor only, governor wins<br>
+person policy <b>alert / slow / stop</b> · face recognition <b>never</b> · dog confirms from standoff, <b>no pursuit</b>
+</div>
+<div class="feed" id="handoff-feed" aria-label="Mock dog-drone handoff alerts"></div>
+</div>
+</div>
+<div class="kv warn">Whole panel is a local simulation on a time-compressed loop (scout → detect → dog confirm → operator alert → RTH → landed). No drone, radio link, camera, or GPS exists here; alerts are invented and nothing is sent. Real hardware/SDK gates are listed in docs/DRONE-TEAM.md.</div>
+</div>
+
+<div class="card"><h3>Weather gate <span class="mock">MOCK</span> <span class="sub">manual entry only — no live weather</span></h3>
+<div class="kv warn">This page is network-silent (CSP connect-src 'none'): it cannot fetch live weather and must not pretend to. Type conditions in by hand to preview the mock go / no-go rules.</div>
+<div class="row kv">
+<label>temp °C <input type="number" id="wx-temp" value="21" step="1"></label>
+<label>wind km/h <input type="number" id="wx-wind" value="12" step="1"></label>
+<label>rain mm/h <input type="number" id="wx-rain" value="0" step="0.1"></label>
+<button id="wx-eval">Evaluate (mock)</button>
+</div>
+<div class="kv" id="wx-out">verdict <b>—</b> (mock rules, unvalidated on hardware)</div>
+<table aria-label="Mock weather rules">
+<tr><th>condition (mock rule)</th><th>action</th></tr>
+<tr><td>rain &gt; 2 mm/h</td><td>no-go, stay docked</td></tr>
+<tr><td>wind &gt; 40 km/h</td><td>no-go, stay docked</td></tr>
+<tr><td>temp &lt; 0 °C or &gt; 38 °C</td><td>no-go (battery/thermal unknown)</td></tr>
+<tr><td>otherwise</td><td>go, supervised only</td></tr>
+</table>
+</div>
+
+<div class="card"><h3>Timeline <span class="mock">MOCK</span> <span class="sub">simulated patrol history</span></h3>
+<div class="feed" id="timeline"></div>
+<div class="kv warn">Invented entries for layout. Real timeline comes from bodyd audit log after T0–T11; nothing here is a record.</div>
+</div>
+
+<div class="card"><h3>Event log <span class="mock">MOCK</span></h3><div id="log"></div></div>
+
+</div>
+<footer>
+<p class="kv">source selector: <button disabled>MOCK (active)</button>
+<button disabled>REPLAY</button> <button disabled title="Real adapter refuses motion until T0-T11 + recorded enable">REAL — locked (T0–T11)</button></p>
+SIM/MOCK only · caps 0.6 m/s / 0.8 rad/s · real adapter refuses motion · no robot connected, nothing sent.<br>
+Drone team panel is SIM only · no drone connected · mock alt/battery/link/RTH · see docs/DRONE-TEAM.md.
+</footer>
+<script>
+const logEl=document.getElementById('log');
+function log(m){logEl.textContent+=new Date().toISOString()+' '+m+'\n';logEl.scrollTop=1e9}
+// Storage may throw (private mode / disabled / quota). Never let that
+// kill the whole script (e-stop button included): fall back to memory
+// and say plainly the latch will not persist.
+const store={ok:true,
+  get(k){try{return localStorage.getItem(k)}catch(e){this.ok=false;return null}},
+  set(k,v){try{localStorage.setItem(k,v)}catch(e){this.ok=false}},
+  del(k){try{localStorage.removeItem(k)}catch(e){this.ok=false}}};
+// Latch persists across reload IN THIS BROWSER ONLY; reset is two-step
+// (tap, then confirm within 5 s) and dead-man cannot be held while
+// latched. All MOCK: nothing is sent anywhere (no fetch/WebSocket in
+// v2), closing this tab signals nothing to any governor, and a new
+// browser/profile starts unlatched. Real latch: bodyd/governor.
+let latched=store.get('patrol-estop-latched')==='1',t=0,resetArm=0,armTimer=0;
+const estopBtn=document.getElementById('estop');
+function renderEstop(){
+  estopBtn.classList.toggle('latched',latched);
+  estopBtn.textContent=latched
+    ?'E-STOP LATCHED (MOCK, this browser only) — tap, then confirm, to reset'
+    :'■ E-STOP (MOCK — sends nothing, no robot connected)';
+  document.getElementById('g-state').textContent=latched?'ESTOP':'IDLE';
+  document.getElementById('status').textContent='state: '
+    +(latched?'ESTOP (latched in this browser only, mock)':'IDLE (mock)')
+    +' · source: MOCK · battery --% (mock) · pose -- (mock)'
+    +(store.ok?'':' · WARNING: storage unavailable, latch will not persist');}
+estopBtn.onclick=()=>{
+  if(!latched){latched=true;store.set('patrol-estop-latched','1');
+    dmSet(false);log('ESTOP latched (mock, this browser only, sends nothing)');}
+  else if(Date.now()-resetArm<5000){latched=false;resetArm=0;
+    clearTimeout(armTimer);store.del('patrol-estop-latched');
+    log('ESTOP reset by human two-step ack (mock, this browser only)');}
+  else{resetArm=Date.now();
+    estopBtn.textContent='Tap again within 5 s to confirm reset (MOCK)';
+    log('ESTOP reset armed, awaiting confirm (mock)');
+    clearTimeout(armTimer);armTimer=setTimeout(()=>{resetArm=0;renderEstop()},5000);
+    return;}
+  renderEstop();};
+// Another tab in this browser latching/resetting must reflect here;
+// re-read on focus/visibility too (storage events can be missed while
+// hidden). This still cannot see other browsers/devices.
+function syncLatch(){const v=store.get('patrol-estop-latched')==='1';
+  if(v!==latched){latched=v;resetArm=0;if(latched)dmSet(false);
+    log('ESTOP latch synced from another tab: '+(latched?'latched':'reset')+' (mock)');
+    renderEstop();}}
+window.addEventListener('storage',e=>{
+  if(e.key==='patrol-estop-latched')syncLatch()});
+window.addEventListener('focus',syncLatch);
+const dm=document.getElementById('deadman');
+let dmHeld=false;
+const dmSet=held=>{held=held&&!latched;
+  if(held===dmHeld)return;dmHeld=held;
+  dm.classList.toggle('held',held);
+  document.getElementById('g-deadman').textContent=held?'held':'released';
+  log('dead-man '+(held?'held':'released')+' (mock)');};
+dm.addEventListener('pointerdown',e=>{e.preventDefault();
+  try{dm.setPointerCapture(e.pointerId)}catch(_){}dmSet(true)});
+['pointerup','pointerleave','pointercancel','lostpointercapture',
+ 'contextmenu'].forEach(ev=>
+  dm.addEventListener(ev,()=>dmSet(false)));
+// Alt-tab / screen lock / tab hide / navigation must release, never
+// leave held. (Mock only: release here sends nothing anywhere.)
+window.addEventListener('blur',()=>dmSet(false));
+window.addEventListener('pagehide',()=>dmSet(false));
+document.addEventListener('visibilitychange',
+  ()=>{if(document.hidden)dmSet(false);else syncLatch()});
+
+// --- Planner (mock): plot route + mock geofence, local math only ---
+function parseRoute(){
+  try{const r=JSON.parse(document.getElementById('route').value);
+  const ok=Array.isArray(r)&&r.length>0&&r.length<=200&&r.every(w=>
+    Array.isArray(w)&&w.length===2&&w.every(v=>
+      typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=50));
+  return ok?r:null;}catch(e){return null;}}
+function drawPlan(){
+  const cv=document.getElementById('plan'),c=cv.getContext('2d');
+  const W=cv.width,H=cv.height;c.fillStyle='#000';c.fillRect(0,0,W,H);
+  const r=parseRoute();
+  // Mock geofence: fixed 8x6 m rectangle around dock, for layout only.
+  const pts=(r||[[0,0]]).concat([[-4,-3],[4,3]]);
+  let minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
+  pts.forEach(p=>{minX=Math.min(minX,p[0]);maxX=Math.max(maxX,p[0]);
+    minY=Math.min(minY,p[1]);maxY=Math.max(maxY,p[1]);});
+  const pad=1.2;minX-=pad;maxX+=pad;minY-=pad;maxY+=pad;
+  const sx=W/(maxX-minX),sy=H/(maxY-minY),s=Math.min(sx,sy);
+  const X=x=>(x-minX)*s+(W-(maxX-minX)*s)/2;
+  const Y=y=>H-((y-minY)*s+(H-(maxY-minY)*s)/2);
+  c.strokeStyle='#1c1c1c';c.lineWidth=1;
+  for(let gx=Math.ceil(minX);gx<=maxX;gx++){c.beginPath();
+    c.moveTo(X(gx),0);c.lineTo(X(gx),H);c.stroke();}
+  for(let gy=Math.ceil(minY);gy<=maxY;gy++){c.beginPath();
+    c.moveTo(0,Y(gy));c.lineTo(W,Y(gy));c.stroke();}
+  c.strokeStyle='#ffb300';c.setLineDash([6,5]);c.lineWidth=2;
+  c.strokeRect(X(-4),Y(3),8*s,6*s);c.setLineDash([]);
+  c.fillStyle='#ffb300';c.font='12px monospace';
+  c.fillText('MOCK geofence 8x6 m (layout only)',X(-4)+6,Y(3)+16);
+  // Dock at origin.
+  c.fillStyle='#7dd3fc';c.fillRect(X(0)-5,Y(0)-5,10,10);
+  c.fillText('dock (0,0)',X(0)+9,Y(0)+4);
+  if(!r){c.fillStyle='#f87171';
+    c.fillText('invalid route JSON — need [[x,y],...]',16,24);
+    document.getElementById('plan-len').textContent='invalid';
+    document.getElementById('plan-time').textContent='--';return;}
+  c.strokeStyle='#4ade80';c.lineWidth=2.5;c.beginPath();
+  c.moveTo(X(0),Y(0));
+  r.forEach(p=>c.lineTo(X(p[0]),Y(p[1])));
+  c.stroke();
+  let len=0,prev=[0,0];
+  r.forEach((p,i)=>{len+=Math.hypot(p[0]-prev[0],p[1]-prev[1]);prev=p;
+    c.fillStyle='#4ade80';c.beginPath();
+    c.arc(X(p[0]),Y(p[1]),5,0,6.29);c.fill();
+    c.fillStyle='#fff';c.fillText(String(i+1),X(p[0])+8,Y(p[1])-6);});
+  document.getElementById('plan-len').textContent=
+    r.length+' wp · '+len.toFixed(1)+' m (mock)';
+  document.getElementById('plan-time').textContent=
+    '~'+Math.ceil(len/0.6)+' s (mock)';}
+document.getElementById('route').addEventListener('input',drawPlan);
+document.getElementById('save').onclick=()=>{
+  const r=parseRoute();
+  if(r){store.set('patrol-route',JSON.stringify(r));
+  document.getElementById('saved').textContent='saved '+r.length+' waypoints (mock, unchecked vs geofence)';
+  log('route saved '+r.length+' wp');}
+  else{document.getElementById('saved').textContent=
+    'invalid route: need [[x,y],...] finite, |coord|<=50 m';}
+  drawPlan();};
+document.getElementById('clear-route').onclick=()=>{
+  // Route waypoints are home-layout data in localStorage with no
+  // expiry (SECURITY-REVIEW s8): give the operator a real delete.
+  store.del('patrol-route');
+  document.getElementById('saved').textContent='saved route cleared';
+  log('saved route cleared (local)');};
+const savedRoute=store.get('patrol-route');
+if(savedRoute){document.getElementById('route').value=savedRoute;
+  document.getElementById('saved').textContent='loaded saved route (mock, unchecked vs geofence)';}
+
+// --- Detection feed (mock, invented locally) ---
+const DETECT=[['person',0.82,'front-left, ~4 m','alert (mock)'],
+  ['vehicle',0.91,'driveway edge, ~9 m','log only (mock)'],
+  ['animal',0.64,'fence line, ~3 m','slow (mock)'],
+  ['person',0.58,'sidewalk, ~7 m','alert (mock)'],
+  ['vehicle',0.77,'street, ~12 m','log only (mock)']];
+document.getElementById('detect-feed').innerHTML=DETECT.map((d,i)=>
+  '<div><span class="t">mock -'+(i*7+3)+' min</span> '
+  +'<span class="pill '+d[0]+'">'+d[0]+'</span> conf <b>'+d[1].toFixed(2)
+  +'</b> · '+d[2]+' · '+d[3]+'</div>').join('');
+
+// --- Timeline (mock, invented locally) ---
+const TIMELINE=[['06:00','undock, perimeter A start (mock)'],
+  ['06:04','waypoint 2 reached (mock)'],
+  ['06:07','person alert, paused, resumed (mock)'],
+  ['06:12','loop complete, return to dock (mock)'],
+  ['06:14','docked, charging (mock)'],
+  ['12:00','next window armed, supervised only (mock)']];
+document.getElementById('timeline').innerHTML=TIMELINE.map(e=>
+  '<div><span class="t">'+e[0]+' mock</span> · '+e[1]+'</div>').join('');
+
+// --- Weather gate (mock rules on manual entry only) ---
+function evalWx(){
+  const temp=parseFloat(document.getElementById('wx-temp').value);
+  const wind=parseFloat(document.getElementById('wx-wind').value);
+  const rain=parseFloat(document.getElementById('wx-rain').value);
+  const out=document.getElementById('wx-out');
+  if(![temp,wind,rain].every(Number.isFinite)){
+    out.innerHTML='verdict <b class="bad">invalid input</b> (mock)';return;}
+  let v,cls;
+  if(rain>2){v='NO-GO — rain (mock rule)';cls='bad';}
+  else if(wind>40){v='NO-GO — wind (mock rule)';cls='bad';}
+  else if(temp<0||temp>38){v='NO-GO — temp (mock rule)';cls='bad';}
+  else{v='GO — supervised only (mock rule)';cls='ok';}
+  out.innerHTML='verdict <b class="'+cls+'">'+v+'</b> · entered '
+    +temp+' °C, '+wind+' km/h, '+rain+' mm/h (manual, not live)';
+  log('weather gate evaluated (mock, manual entry): '+v);}
+document.getElementById('wx-eval').onclick=evalWx;
+evalWx();
+
+// --- Battery (mock simulated discharge curve) ---
+function drawBatt(pct){
+  const cv=document.getElementById('batt'),c=cv.getContext('2d');
+  const W=cv.width,H=cv.height;c.fillStyle='#000';c.fillRect(0,0,W,H);
+  const X=i=>30+i*(W-50)/100, Y=p=>H-24-(p/100)*(H-48);
+  c.strokeStyle='#262626';c.lineWidth=1;
+  [100,75,50,40,30,15,0].forEach(p=>{c.beginPath();
+    c.moveTo(30,Y(p));c.lineTo(W-20,Y(p));c.stroke();
+    c.fillStyle=(p===40||p===30||p===15)?'#f87171':'#737373';
+    c.font='11px monospace';c.fillText(p+'%',2,Y(p)+4);});
+  c.fillStyle='#f87171';
+  c.fillText('return ≤40%',40,Y(40)-5);
+  c.fillText('governor floor 30%',150,Y(30)-5);
+  c.fillText('sit ≤15%',40,Y(15)-5);
+  // Mock discharge: gentle then steep (invented shape, labeled mock).
+  c.strokeStyle='#f59e0b';c.lineWidth=2.5;c.beginPath();
+  for(let i=0;i<=100;i++){const p=100-85*Math.pow(i/100,1.35);
+    i===0?c.moveTo(X(i),Y(p)):c.lineTo(X(i),Y(p));}
+  c.stroke();
+  const nowI=Math.pow((100-pct)/85,1/1.35)*100;
+  c.fillStyle='#fff';c.beginPath();c.arc(X(nowI),Y(pct),5,0,6.29);c.fill();
+  c.fillStyle='#ffb300';c.font='12px monospace';
+  c.fillText('MOCK discharge curve — no telemetry',36,18);
+  document.getElementById('batt-pct').textContent=Math.round(pct)+'%';
+  document.getElementById('batt-bar').style.width=pct+'%';}
+
+// --- Drone team (SIM only): deterministic time-compressed loop ---
+// scout -> detect -> dog confirm -> operator alert -> RTH -> landed.
+// Every number is invented locally; no drone/link/GPS/camera exists.
+const DRONE_LOOP=56, PIN=[13,7], HOVER=[9.5,9.6], PAD=[7,-8],
+  DOCK=[4,-8], CONFIRM=[8.6,2.6];
+const droneT0=performance.now();
+let droneDomAt=0, droneFeedN=-1;
+const clamp01=v=>Math.max(0,Math.min(1,v));
+const seg=(lt,a,b)=>clamp01((lt-a)/(b-a));
+const smooth=v=>v*v*(3-2*v);
+const lerp=(a,b,k)=>a+(b-a)*k;
+const lerpPt=(p,q,k)=>[lerp(p[0],q[0],k),lerp(p[1],q[1],k)];
+function dronePhase(lt){
+  return lt<10?'SCOUT':lt<16?'DETECT':lt<26?'HANDOFF':
+    lt<32?'ALERT':lt<44?'RTH':'LANDED';}
+function scoutPos(lt){ // rectangle perimeter 48 m, 10 s lap = 4.8 m/s (mock, under cap)
+  const c=[[-8,4],[8,4],[8,-4],[-8,-4]];
+  const per=[16,8,16,8], total=48;
+  let d=(lt/10)*total;
+  for(let i=0;i<4;i++){if(d<=per[i])
+    return lerpPt(c[i],c[(i+1)%4],d/per[i]);d-=per[i];}
+  return c[0];}
+function droneSim(lt){
+  const ph=dronePhase(lt);
+  let pos, alt, speed, dog, dogState, handoff, rth;
+  const orbit=[HOVER[0]+1.2*Math.cos(lt*0.7),
+               HOVER[1]+1.2*Math.sin(lt*0.7)];
+  if(ph==='SCOUT'){pos=scoutPos(lt);alt=18;speed=4.8;
+    dog=DOCK;dogState='docked (mock)';handoff='none (mock)';
+    rth='armed, not triggered (mock)';}
+  else if(ph==='DETECT'){
+    pos=lerpPt(scoutPos(10),orbit,smooth(seg(lt,10,13)));
+    alt=lerp(18,12,seg(lt,10,16));speed=1.5;
+    dog=DOCK;dogState='docked, handoff pending (mock)';
+    handoff='drone tracking pin, awaiting confirm dispatch (mock)';
+    rth='armed, not triggered (mock)';}
+  else if(ph==='HANDOFF'||ph==='ALERT'){
+    pos=orbit;alt=lerp(12,15,seg(lt,16,20));speed=0.6;
+    const k=smooth(seg(lt,16,24));
+    dog=lerpPt(DOCK,CONFIRM,k);
+    dogState=k<1?'en route to confirm, standoff (mock)'
+      :'person confirmed from standoff (mock)';
+    handoff=ph==='HANDOFF'
+      ?'drone pin -> dog dispatched via governor intent (mock)'
+      :'confirmed -> operator alert queued, nothing sent (mock)';
+    rth='armed, not triggered (mock)';}
+  else if(ph==='RTH'){
+    pos=lerpPt(orbit,PAD,smooth(seg(lt,32,42)));
+    alt=15*(1-smooth(seg(lt,40,44)));
+    speed=lerp(3.5,0,seg(lt,40,44));
+    dog=lerpPt(CONFIRM,DOCK,smooth(seg(lt,32,40)));
+    dogState='returning to dock (mock)';
+    handoff='closed, alert stands (mock)';
+    rth=lt<42?'RETURNING — battery ≤35% (mock)':'landing on pad (mock)';}
+  else{pos=PAD;alt=0;speed=0;dog=DOCK;
+    dogState='docked (mock)';handoff='closed (mock)';
+    rth='landed, charging (mock, time-compressed)';}
+  const batt=lt<44?Math.max(20,92-1.78*lt)
+    :lerp(92-1.78*44,92,seg(lt,44,56));
+  const distPi=Math.hypot(pos[0]-DOCK[0],pos[1]-DOCK[1]);
+  const link=ph==='LANDED'?-48
+    :Math.round(-54-0.35*distPi+2*Math.sin(lt*1.3));
+  return {ph,pos,alt,speed,dog,dogState,handoff,rth,batt,link};}
+const HANDOFF_FEED=[[3,'scout leg started, yard loop (mock)'],
+  [10,'drone: person conf 0.81 at fence NE (mock) — no face recognition'],
+  [16,'handoff: dog dispatched to confirm (intent via governor, mock)'],
+  [24,'dog: person confirmed from standoff, no pursuit (mock)'],
+  [26,'operator alert queued (mock — nothing sent)'],
+  [32,'RTH: battery ≤35% (mock limit)'],
+  [44,'landed on pad, charging (mock, time-compressed)']];
+function drawScout(s,lt){
+  const cv=document.getElementById('scout'),c=cv.getContext('2d');
+  const W=cv.width,H=cv.height;
+  c.fillStyle='#000';c.fillRect(0,0,W,H);
+  const X=x=>40+(x+20)/40*(W-110), Y=y=>H-30-(y+14)/28*(H-60);
+  c.strokeStyle='#141414';c.lineWidth=1;
+  for(let gx=-20;gx<=20;gx+=5){c.beginPath();
+    c.moveTo(X(gx),Y(-14));c.lineTo(X(gx),Y(14));c.stroke();}
+  for(let gy=-10;gy<=10;gy+=5){c.beginPath();
+    c.moveTo(X(-20),Y(gy));c.lineTo(X(20),Y(gy));c.stroke();}
+  // House + driveway schematic.
+  c.fillStyle='#101010';c.strokeStyle='#3a3a3a';c.lineWidth=1.5;
+  c.fillRect(X(-17),Y(7),X(-10)-X(-17),Y(0)-Y(7));
+  c.strokeRect(X(-17),Y(7),X(-10)-X(-17),Y(0)-Y(7));
+  c.fillStyle='#737373';c.font='12px monospace';
+  c.fillText('house (schematic)',X(-16.4),Y(6));
+  c.fillStyle='#0a0a0a';
+  c.fillRect(X(9),Y(-5),X(17)-X(9),Y(-13)-Y(-5));
+  c.fillStyle='#737373';c.fillText('driveway',X(10),Y(-6.2));
+  [[-15,-8],[-13,12],[17,12]].forEach(tr=>{
+    c.strokeStyle='#14532d';c.beginPath();
+    c.arc(X(tr[0]),Y(tr[1]),13,0,6.29);c.stroke();});
+  // Mock geofence + scout route.
+  c.strokeStyle='#ffb300';c.setLineDash([7,6]);c.lineWidth=2;
+  c.strokeRect(X(-18),Y(12),X(18)-X(-18),Y(-12)-Y(12));
+  c.setLineDash([]);c.fillStyle='#ffb300';
+  c.fillText('MOCK geofence (yard)',X(-17.6),Y(12)+16);
+  c.strokeStyle='#155e75';c.setLineDash([2,5]);c.lineWidth=2;
+  c.strokeRect(X(-8),Y(4),X(8)-X(-8),Y(-4)-Y(4));c.setLineDash([]);
+  c.fillStyle='#7dd3fc';c.fillText('scout loop',X(-7.6),Y(4)+15);
+  // Comms links to Pi brain at dock (schematic).
+  c.strokeStyle='#334155';c.setLineDash([4,4]);c.lineWidth=1.5;
+  c.beginPath();c.moveTo(X(DOCK[0]),Y(DOCK[1]));
+  c.lineTo(X(s.pos[0]),Y(s.pos[1]));c.stroke();
+  c.strokeStyle='#14532d';c.beginPath();
+  c.moveTo(X(DOCK[0]),Y(DOCK[1]));
+  c.lineTo(X(s.dog[0]),Y(s.dog[1]));c.stroke();c.setLineDash([]);
+  // Detection pin.
+  if(lt>=10&&lt<44){
+    const pr=10+4*Math.sin(lt*4);
+    c.strokeStyle='#f87171';c.lineWidth=2;c.beginPath();
+    c.arc(X(PIN[0]),Y(PIN[1]),pr,0,6.29);c.stroke();
+    c.fillStyle='#f87171';c.beginPath();
+    c.arc(X(PIN[0]),Y(PIN[1]),4,0,6.29);c.fill();
+    c.fillText('person pin 0.81 (mock)',X(PIN[0])-118,Y(PIN[1])-16);}
+  // Pad + dock/Pi.
+  c.strokeStyle='#7dd3fc';c.lineWidth=2;c.beginPath();
+  c.arc(X(PAD[0]),Y(PAD[1]),13,0,6.29);c.stroke();
+  c.fillStyle='#7dd3fc';c.fillText('H',X(PAD[0])-4,Y(PAD[1])+4);
+  c.fillText('pad',X(PAD[0])-10,Y(PAD[1])+27);
+  c.fillRect(X(DOCK[0])-6,Y(DOCK[1])-6,12,12);
+  c.fillText('dock + Pi brain',X(DOCK[0])-112,Y(DOCK[1])+24);
+  // Dog marker.
+  c.fillStyle='#4ade80';c.fillRect(X(s.dog[0])-6,Y(s.dog[1])-6,12,12);
+  c.fillText('DOG (mock)',X(s.dog[0])+10,Y(s.dog[1])+4);
+  // Drone marker (quad X + ring).
+  const dx=X(s.pos[0]),dy=Y(s.pos[1]);
+  c.strokeStyle='#ffb300';c.lineWidth=2.5;c.beginPath();
+  c.arc(dx,dy,15,0,6.29);c.stroke();
+  c.beginPath();c.moveTo(dx-9,dy-9);c.lineTo(dx+9,dy+9);
+  c.moveTo(dx+9,dy-9);c.lineTo(dx-9,dy+9);c.stroke();
+  c.fillStyle='#ffb300';
+  c.fillText('DRONE '+s.alt.toFixed(0)+' m (mock)',
+    dx>W-240?dx-150:dx+20,dy-12);
+  // North + scale + title.
+  c.fillStyle='#a3a3a3';c.fillText('N ^',W-96,24);
+  c.strokeStyle='#a3a3a3';c.lineWidth=2;c.beginPath();
+  c.moveTo(40,H-14);c.lineTo(X(-10),H-14);c.stroke();
+  c.fillText('10 m (schematic)',44,H-20);
+  c.fillStyle='#ffb300';c.font='13px monospace';
+  c.fillText('MOCK scout map — schematic, no GPS, not surveyed',40,24);
+  // Altitude gauge vs 60 m mock cap (governor default).
+  const gx=W-72,gt=44,gb=H-44;
+  c.strokeStyle='#262626';c.lineWidth=1;
+  c.strokeRect(gx,gt,16,gb-gt);
+  const ah=(s.alt/60)*(gb-gt);
+  c.fillStyle='#ffb300';c.fillRect(gx,gb-ah,16,ah);
+  c.strokeStyle='#f87171';c.beginPath();
+  c.moveTo(gx-5,gt);c.lineTo(gx+21,gt);c.stroke();
+  c.fillStyle='#f87171';c.font='11px monospace';
+  c.fillText('cap 60 m',gx-16,gt-7);
+  c.fillStyle='#a3a3a3';c.fillText('alt',gx,gb+16);}
+function updateDrone(now){
+  const lt=((now-droneT0)/1000)%DRONE_LOOP;
+  const s=droneSim(lt);
+  drawScout(s,lt);
+  if(now-droneDomAt<150)return;
+  droneDomAt=now;
+  const set=(id,v)=>document.getElementById(id).textContent=v;
+  set('drone-phase',s.ph);
+  set('drone-state',s.ph+' (mock)');
+  set('drone-alt',s.alt.toFixed(1)+' m AGL');
+  set('drone-batt',Math.round(s.batt)+'%');
+  set('drone-link',s.link+' dBm'+(s.link<=-80?' WEAK':''));
+  set('drone-speed',s.speed.toFixed(1)+' m/s');
+  set('drone-pos','x '+s.pos[0].toFixed(1)+', y '+s.pos[1].toFixed(1)+' m');
+  set('drone-rth',s.rth);
+  set('dog-state',s.dogState);
+  set('handoff-state',s.handoff);
+  document.getElementById('drone-batt-bar').style.width=s.batt+'%';
+  document.querySelectorAll('#drone-phases .pill').forEach(p=>
+    p.classList.toggle('on',p.dataset.phase===s.ph));
+  const feed=HANDOFF_FEED.filter(e=>lt>=e[0]);
+  if(feed.length!==droneFeedN){droneFeedN=feed.length;
+    document.getElementById('handoff-feed').innerHTML=feed.map(e=>
+      '<div><span class="t">mock T+'+String(e[0]).padStart(2,'0')
+      +'s</span> · '+e[1]+'</div>').join('')
+      ||'<div><span class="t">mock</span> · no handoff alerts yet</div>';}}
+
+renderEstop();drawPlan();
+let fpsFrames=0,fpsAt=0;
+function draw(ts){t+=0.05;
+  updateDrone(performance.now());
+  // FPS from rAF timestamps (the frame clock), so the readout is
+  // the real render rate in a live browser and stays sane under
+  // headless virtual-time screenshots.
+  if(ts){if(!fpsAt)fpsAt=ts;fpsFrames++;
+    if(ts-fpsAt>=500){
+      document.getElementById('drone-fps').textContent=
+        Math.round(fpsFrames*1000/(ts-fpsAt))+' fps';
+      fpsFrames=0;fpsAt=ts;}}
+  const c=document.getElementById('cam').getContext('2d');
+  c.fillStyle='#000';c.fillRect(0,0,640,360);c.strokeStyle='#0f0';
+  c.strokeRect(240+40*Math.sin(t),90,160,220);c.fillStyle='#0f0';
+  c.font='13px monospace';
+  c.fillText('MOCK person box — no real camera',20,24);
+  const l=document.getElementById('lidar').getContext('2d');
+  l.fillStyle='#000';l.fillRect(0,0,640,360);l.fillStyle='#0ff';
+  for(let i=0;i<300;i++){const a=i/300*6.28,r=90+60*Math.sin(a*3+t);
+    l.fillRect(320+r*Math.cos(a),180+r*Math.sin(a),2,2);}
+  l.fillStyle='#fff';l.fillRect(318,178,4,4);
+  l.font='13px monospace';
+  l.fillText('MOCK voxels — no real LiDAR',20,24);
+  // Mock battery drains slowly and loops for layout preview only.
+  drawBatt(88-((t*0.9)%70));
+  requestAnimationFrame(draw);}
+draw();log('dashboard v2 loaded (mock data only, source=MOCK)');
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>

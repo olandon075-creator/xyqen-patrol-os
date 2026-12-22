@@ -1,0 +1,38 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XYQEN Patrol OS — Go2 Air Backpack Brain</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#000;color:#eee;font-family:system-ui,sans-serif;padding:24px}
+h1{font-size:42px;margin:0}h1 span{color:#22d3ee}.sub{color:#999;margin:6px 0 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.card{background:#0a0a0a;border:1px solid #222;border-radius:16px;padding:18px}
+.card h2{margin:0 0 10px;font-size:18px;color:#22d3ee}
+.dog{grid-column:1/-1;text-align:center;padding:28px}
+.body{display:inline-block;border:2px solid #22d3ee;border-radius:24px;padding:18px 28px;position:relative}
+.pack{border:2px dashed #f59e0b;border-radius:14px;padding:12px;margin-bottom:14px;color:#fbbf24}
+.leg{display:inline-block;width:14px;height:70px;background:#333;border-radius:7px;margin:10px 26px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px;border-bottom:1px solid #222;text-align:left}
+.bar{height:10px;background:#222;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#22d3ee,#a78bfa)}
+small{color:#888}</style></head><body>
+<h1>XYQEN <span>Patrol OS</span></h1><p class="sub">Go2 Air onboard AI — backpack brain · draft v0.1 · Dec 20, 2026 · no purchases yet</p>
+<div class="grid">
+<div class="card dog"><h2>The setup</h2><div class="body"><div class="pack">🎒 BACKPACK BRAIN<br><b>Pi 5 + Hailo</b> · power bank · mic/speaker · GPS<br><small>~1.05 kg · own power · never taps dog battery</small></div>
+<b>UNITREE Go2 AIR</b><br><small>stock firmware · balance/motors · 4D LiDAR clear · camera clear</small><br>
+<span class="leg"></span><span class="leg"></span><span class="leg"></span><span class="leg"></span></div>
+<p><small>Wi-Fi WebRTC · AP 192.168.12.1 → STA-L isolated · dog blocked from internet · app closed</small></p></div>
+<div class="card"><h2>Brain A — Pi 5 + Hailo ⭐</h2><table>
+<tr><td>Compute</td><td>Pi 5 8GB + Hailo 13–26 TOPS</td></tr><tr><td>Detect</td><td>YOLO person, real-time claimed</td></tr>
+<tr><td>Power</td><td>~8W · bank 2.5–3.5h</td></tr><tr><td>Cost</td><td>$390 lean · $675 rec · $845 full</td></tr></table></div>
+<div class="card"><h2>Brain B — Jetson Orin Nano</h2><table>
+<tr><td>Compute</td><td>67 TOPS, TensorRT headroom</td></tr><tr><td>Power</td><td>7–25W, PD trigger needed</td></tr>
+<tr><td>Weight</td><td>500–700g + heat</td></tr><tr><td>Verdict</td><td>Only if Hailo outgrown</td></tr></table></div>
+<div class="card"><h2>Budgets</h2><p>Weight 1.05kg / 7kg payload</p><div class="bar"><i style="width:15%"></i></div>
+<p>Power bank vs dog runtime</p><div class="bar"><i style="width:85%"></i></div>
+<p><small>Thermal: active cooler mandatory · PETG mount, never PLA · target &lt;80°C</small></p></div>
+<div class="card"><h2>Wiring</h2><pre style="white-space:pre-wrap;font-size:13px">Bank USB-C ──► Pi 5
+Pi ──► Hailo HAT+
+Pi ──► mic / speaker / GPS
+Pi Wi-Fi ──► Go2 (WebRTC)
+✕ NO dog-battery tap. Ever.</pre></div>
+<div class="card"><h2>Software</h2><p>bodyd governor (sole motion) · brain FSM · perceptd YOLO/voice · dashboard · alerts · systemd boot-to-patrol · watchdog · audit log</p></div>
+<div class="card"><h2>Before dog arrives</h2><p>24h mock soak · fault injection · YOLO bench · brownout test · thermal soak · e-stop latency · AprilTags printed</p></div>
+<div class="card"><h2>First boot</h2><p>Bind own account → record firmware → <b>decline updates</b> → AES key if ≥1.1.15 → block internet → T0–T11 tests → backpack on after stand/stop passes</p></div>
+</div></body></html>

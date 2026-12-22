@@ -1,0 +1,3 @@
+# Day-One Readiness run log
+Start Mon Dec 21, 2026 06:11 EST. Checkpoint/close 06:53 EST (early finish, done criteria met, no padding).
+WS1 provenance D-005; WS2 count authority 900 (root797 tools53 hardware28 bench22), 44 uncollected found/wrapped, mutation obstacle 46.7->56.7 nav2 59.2->67.5 perception 51.7->63.3 governor not comparable mid-run edit, root 20/20 flake-free; WS3 schema+analyzer propose-only synthetic tested; WS4 cards+trees; WS5 6 decision packages fresh prices; WS6 security review+fixes+SBOM; WS7 INDEX/STATUS/README. Reviewer broke P1 scrub/analyzer/guided/count/runbook; closing fixed +11 tests. Caps 0.6/0.8, adapter refuses, nothing purchased.

@@ -1,0 +1,38 @@
+__pycache__/
+*.pyc
+# Secrets (WS6): never commit keys/tokens/certs. secret.env.example
+# is the only tracked template (it contains no values).
+secret.env
+*.env
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+# Audit evidence + checkpoints (contain pose/alert history)
+*.db
+*.db-wal
+*.db-shm
+*audit-checkpoint*.json
+# Model weights (pickle-shaped, hash-pinned locally, never vendored)
+*.pt
+*.onnx
+# Recordings / captures (privacy: home video/audio never in git)
+recordings/
+*.mp4
+*.mov
+*.wav
+*.mp3
+# Real first-boot logs (serial hash / IP / home measurements);
+# synthetic fixtures under tools/fixtures/ stay tracked-able.
+first-boot-*.jsonl
+*.local.jsonl
+# Android companion signing material + build output (Lane D)
+android/*.keystore
+android/keystore-password.txt
+android/build/
+android/tools/

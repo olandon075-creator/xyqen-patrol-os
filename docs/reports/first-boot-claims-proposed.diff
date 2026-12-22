@@ -1,0 +1,12 @@
+# PROPOSED CLAIMS.md changes -- DO NOT AUTO-APPLY
+# Source log: first_boot_synthetic_good.jsonl  [SYNTHETIC -- proves nothing, apply NOTHING]
+# Review each cited log line, then edit docs/CLAIMS.md by hand.
+
+# No CLAIMED -> PROVEN moves are eligible from this log.
+# stays CLAIMED/UNKNOWN: AP IP is 192.168.12.1 (T2 pass, observed_ip=192.168.12.1, would cite line 3)
+# stays CLAIMED/UNKNOWN: Unofficial WebRTC route can reach this Air (read-only) (T2 connect + T3 sportmodestate stream pass, would cite line 4)
+# stays CLAIMED/UNKNOWN: AES key required on fw >=1.1.15 and stored 0600 (T1 pass, aes_path=aes_key_stored_0600, fw=SYNTHETIC-1.1.15, would cite line 2)
+# stays CLAIMED/UNKNOWN: Camera is 720p15 (measured 1280x720 @ 15.00 fps (samples), would cite line 5)
+# stays CLAIMED/UNKNOWN: LiDAR/voxel rate ~7 Hz (measured voxel rate 7.00 Hz , would cite line 6)
+# stays CLAIMED/UNKNOWN: WebRTC forwards compressed voxel map, not raw rt/utlidar/cloud (voxel topic=rt/utlidar/voxel_map, raw cloud samples=absent, would cite line 6)
+# stays CLAIMED/UNKNOWN: Lidar pose rt/utlidar/robot_pose + sport odometry exist (pose topics sampled: ['rt/sportmodestate', 'rt/utlidar/robot_pose'], would cite line 11)
