@@ -1,0 +1,54 @@
+name: Extract PNGs
+on:
+  push:
+    paths:
+      - 'xyqen-patrol-os-pngs.zip'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Extract and commit PNGs
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import zipfile, pathlib, collections
+          z = zipfile.ZipFile('xyqen-patrol-os-pngs.zip')
+          names = [n for n in z.namelist() if not n.endswith('/') and '__MACOSX' not in n]
+          print('\n'.join(names))
+          parts = [pathlib.PurePosixPath(n).parts for n in names]
+          strip = 0
+          if parts and all(len(p) > 1 for p in parts) and len({p[0] for p in parts}) == 1 and parts[0][0] not in {'android', 'dashboard', 'hardware'} and {p[1] for p in parts} <= {'android', 'dashboard', 'hardware'}:
+              strip = 1
+          rels = ['/'.join(p[strip:]) for p in parts]
+          assert len(rels) == 34, f'expected 34 files, got {len(rels)}: {rels}'
+          assert all(r.lower().endswith('.png') for r in rels), rels
+          assert all(r.split('/')[0] in {'android', 'dashboard', 'hardware'} for r in rels), rels
+          counts = collections.Counter(r.split('/')[0] for r in rels)
+          print(counts)
+          assert counts == {'android': 26, 'dashboard': 6, 'hardware': 2}, counts
+          icons = [r for r in rels if '/mipmap-' in r]
+          print(f'icon files: {len(icons)}')
+          assert len(icons) == 20, icons
+          for n, r in zip(names, rels):
+              dest = pathlib.Path(r)
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              dest.write_bytes(z.read(n))
+          PY
+          rm xyqen-patrol-os-pngs.zip
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f -A -- android dashboard hardware xyqen-patrol-os-pngs.zip
+          git status --short
+          staged=$(git diff --cached --name-only --diff-filter=A | grep -ci '\.png$' || true)
+          echo "staged new PNGs: $staged"
+          test "$staged" = '34'
+          git commit -m 'Add 34 PNGs'
+          echo "total tracked files: $(git ls-files | wc -l)"
+          git ls-files | grep -i '\.png$' | sort
+          git push origin HEAD:main
