@@ -35,7 +35,7 @@
 - SC §16-17-470 peeping tom / voyeurism / aggravated voyeurism applies to video/audio equipment invading privacy; penalties up to felony for repeat/aggravated (distribution).
 - SC audio: one-party consent, §17-30-30(C) — a party may record; non-party interception is the risk. Federal 18 U.S.C. §2511(2)(d) parallel, with criminal/tortious-purpose limit.
 - SC trespass after notice §16-11-600; entering after warning §16-11-620; enclosed property at night §16-11-640 (ground-entry statutes; drone-overflight application is fact-specific — see Unknown).
-- SC contract security business = providing private patrol/watchman/guard/security/bodyguard service **for a fee** (§40-18-20); contract license via SLED (§40-18-50: principal qualifications incl. 2 years supervisor/admin industrial-security or sworn LE experience, $10,000 bond); proprietary license (§40-18-60) for employers using armed/uniformed/arrest-authority staff on own premises; officer registration §40-18-80.
+- SC contract security business = providing private patrol/watchman/guard/security/bodyguard service **for a fee** (§40-18-20); contract license via SLED (§40-18-50: principal qualifications incl. 2 years supervisor/admin industrial-security or sworn LE experience, $10,000 bond); proprietary license (§40-18-60) for organizations using armed/uniformed/arrest-authority staff on own premises; officer registration §40-18-80.
 
 ### CLAIMED (secondary sources, consistent but re-verify before relying)
 
