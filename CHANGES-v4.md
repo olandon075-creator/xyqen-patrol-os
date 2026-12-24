@@ -56,3 +56,9 @@
   on connect, color re-sent every 4 min (robot color is timed). Lights need
   a validated link, not ARM.
 - Not tested on a robot: VUI ids/params from community WebRTC drivers.
+
+## 4.4
+- Twin Relay is now a prominent card on Home and Autopilot (was buried in
+  Settings as "Remote assistant link"): tap Start Twin Relay, big 6-digit
+  code to send Twin, status + Stop on the same card. Settings card renamed
+  Twin Relay. Header shows "Twin Relay ON <code>".

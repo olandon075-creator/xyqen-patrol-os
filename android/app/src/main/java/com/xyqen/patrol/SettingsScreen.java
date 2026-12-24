@@ -48,7 +48,7 @@ final class SettingsScreen extends Screen {
             }
         });
 
-        LinearLayout r = Ui.card(body, "Remote assistant link");
+        LinearLayout r = Ui.card(body, "Twin Relay");
         Ui.note(r, "Lets whoever has the code arm, drive and start autopilot over the "
                 + "internet through go.xyqen.com. Leave it off unless you need it.");
         relayCode = Ui.add(r, Ui.bold(app, "", 34, Ui.TEXT), 10);
@@ -109,6 +109,6 @@ final class SettingsScreen extends Screen {
         relayCode.setVisibility(on ? android.view.View.VISIBLE : android.view.View.GONE);
         relayCode.setText(app.relay.code);
         relayStatus.setText("Status: " + app.relay.status);
-        relayButton.setText(on ? "Turn remote link off" : "Turn remote link on");
+        relayButton.setText(on ? "Stop Twin Relay" : "Start Twin Relay");
     }
 }

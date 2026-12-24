@@ -9,6 +9,7 @@ import java.util.Locale;
 final class HomeScreen extends Screen {
     private final TextView headline, detail, connect, battery, lidar, nearest, night;
     private final LinearLayout setupCard;
+    private final RelayCard relayCard;
 
     HomeScreen(final MainActivity app) {
         super(app);
@@ -27,6 +28,8 @@ final class HomeScreen extends Screen {
                 else robot.connect();
             }
         });
+
+        relayCard = new RelayCard(app, body);
 
         setupCard = Ui.card(body, "Finish setting up");
         Ui.note(setupCard, "Add your robot's key and address once, then connect with one tap.");
@@ -99,6 +102,7 @@ final class HomeScreen extends Screen {
                 ? String.valueOf(Math.round(robot.lidarFps())) : "—");
         nearest.setText(robot.lidarFresh() && robot.nearestM != null
                 ? String.format(Locale.US, "%.1f m", robot.nearestM) : "—");
+        relayCard.refresh();
         night.setText("Night: " + robot.nightMode);
         setupCard.setVisibility(!robot.connected && !robot.hasAesKey()
                 ? android.view.View.VISIBLE : android.view.View.GONE);

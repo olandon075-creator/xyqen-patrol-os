@@ -23,6 +23,7 @@ final class AutoScreen extends Screen {
     private final TextView say, why, start, about;
     private final LinearLayout simTools;
     private final TextView learned;
+    private final RelayCard relayCard;
     private int mode;
     private boolean simulate = true;
 
@@ -64,6 +65,8 @@ final class AutoScreen extends Screen {
         start = Ui.button(body, "Start", Ui.PRIMARY, new Runnable() {
             @Override public void run() { toggle(); }
         });
+
+        relayCard = new RelayCard(app, body);
 
         simTools = Ui.row(app);
         chip(simTools, "Add person", new Runnable() {
@@ -183,6 +186,7 @@ final class AutoScreen extends Screen {
                 + String.format(Locale.US, "%s", simulate ? " (simulated)" : ""));
         start.setBackground(Ui.ripple(app, app.pilot.running ? Ui.RED : Ui.ACCENT, 0, 14));
         start.setTextColor(app.pilot.running ? 0xFFFFFFFF : Ui.ON_ACCENT);
+        relayCard.refresh();
         simTools.setVisibility(simulate ? View.VISIBLE : View.GONE);
         int[] g = app.pilot.brain.grid.stats();
         double cell = app.pilot.brain.grid.cellSize();

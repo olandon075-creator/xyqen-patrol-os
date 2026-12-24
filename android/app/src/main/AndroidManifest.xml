@@ -7,8 +7,8 @@
      updates across certs). Java classes stay in com.xyqen.patrol. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.xyqen.go"
-    android:versionCode="43"
-    android:versionName="4.3">
+    android:versionCode="44"
+    android:versionName="4.4">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN"

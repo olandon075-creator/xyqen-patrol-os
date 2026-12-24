@@ -32,7 +32,7 @@ import java.util.Locale;
  * RelayClient.
  */
 public class MainActivity extends Activity implements RobotSession.Listener {
-    static final String VERSION = "4.3";
+    static final String VERSION = "4.4";
     static final int HOME = 0, DRIVE = 1, SEE = 2, AUTO = 3, MORE = 4, SETUP = 5,
             ASSISTANT = 6, SETTINGS = 7, SAFETY = 8, LOG = 9, ABOUT = 10;
     private static final int REQUEST_SAVE = 50;
@@ -207,7 +207,7 @@ public class MainActivity extends Activity implements RobotSession.Listener {
         String text = robot.latched ? "Emergency stop on" : robot.armed ? "Armed"
                 : robot.connected ? "Connected" : robot.connecting ? "Connecting…" : "Offline";
         if (pilot.running) text += pilot.sim ? " · simulating" : " · autopilot";
-        if (relay.isRunning()) text += " · remote link on";
+        if (relay.isRunning()) text += " · Twin Relay ON " + relay.code;
         status.setText("● " + text);
         status.setTextColor(robot.latched ? Ui.RED : robot.armed ? Ui.AMBER
                 : robot.connected ? Ui.GREEN : Ui.DIM);
@@ -215,6 +215,22 @@ public class MainActivity extends Activity implements RobotSession.Listener {
         stop.setBackground(Ui.ripple(this, robot.latched ? Ui.RAISED : Ui.RED,
                 robot.latched ? Ui.RED : 0, 14));
         screens[current].refresh();
+    }
+
+    /** Start/stop Twin Relay from Home, Autopilot or Settings (v4.4). */
+    void toggleRelay() {
+        if (relay.isRunning()) { relay.stop("Off"); refresh(); return; }
+        new AlertDialog.Builder(this)
+                .setTitle("Start Twin Relay?")
+                .setMessage("Twin can join with the 6-digit code, see video + LiDAR, "
+                        + "arm the robot and explore while the relay is on. "
+                        + "Only share the code with Twin, and stay next to the robot.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Start Twin Relay", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) {
+                        relay.start(); refresh();
+                    }
+                }).show();
     }
 
     void autoTick() {
