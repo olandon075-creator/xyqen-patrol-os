@@ -48,6 +48,16 @@ public final class RobotSession {
     String status = "";
     String nightMode;
     double nightGain;
+    int headlight;           // 0=off .. 10=max (VUI brightness)
+    String ledColor;         // "" = none, else white/red/yellow/green/cyan/blue/purple
+    boolean ledFlash;
+    private final Runnable ledKeepalive = new Runnable() {
+        @Override public void run() {
+            if (!connected || ledColor.length() == 0) return;
+            sendLed();
+            ui.postDelayed(this, 240000);
+        }
+    };
     double capV, capW;
 
     Integer battery, lidarBytes;
@@ -90,6 +100,9 @@ public final class RobotSession {
         capW = cap(prefs.getFloat("cap-w", 0.5f), Governor.CAP_W);
         nightMode = prefs.getString("night-mode", "off");
         nightGain = prefs.getFloat("night-gain", 1.6f);
+        headlight = Math.max(0, Math.min(10, prefs.getInt("headlight", 0)));
+        ledColor = prefs.getString("led-color", "");
+        ledFlash = prefs.getBoolean("led-flash", false);
     }
 
     private static double cap(double v, double max) {
@@ -169,6 +182,7 @@ public final class RobotSession {
         js("disconnectRobot()");
         connected = false;
         connecting = false;
+        ui.removeCallbacks(ledKeepalive);
         resetTelemetry();
         status = why;
         log(why);
@@ -288,6 +302,44 @@ public final class RobotSession {
     }
 
     void snapshot() { js("snapshot()"); }
+
+    // ---------- headlight / face LED (VUI; lights are not motion, no ARM) ----------
+    void setHeadlight(int level) {
+        headlight = Math.max(0, Math.min(10, level));
+        prefs.edit().putInt("headlight", headlight).apply();
+        if (connected) js("headlight(" + headlight + ")");
+        log("headlight " + (headlight == 0 ? "off" : headlight + "/10"));
+        changed();
+    }
+
+    void setLedColor(String color, boolean flash) {
+        ledColor = color == null ? "" : color;
+        ledFlash = flash && ledColor.length() > 0;
+        prefs.edit().putString("led-color", ledColor)
+                .putBoolean("led-flash", ledFlash).apply();
+        ui.removeCallbacks(ledKeepalive);
+        if (connected && ledColor.length() > 0) {
+            sendLed();
+            ui.postDelayed(ledKeepalive, 240000);
+        }
+        log("LED " + (ledColor.length() == 0 ? "default" : ledColor
+                + (ledFlash ? " flashing" : "")));
+        changed();
+    }
+
+    private void sendLed() {
+        js("ledColor(" + JSONObject.quote(ledColor) + "," + ledFlash + ")");
+    }
+
+    /** Re-apply saved light settings after a fresh validated link. */
+    private void applyLights() {
+        if (headlight > 0) js("headlight(" + headlight + ")");
+        ui.removeCallbacks(ledKeepalive);
+        if (ledColor.length() > 0) {
+            sendLed();
+            ui.postDelayed(ledKeepalive, 240000);
+        }
+    }
 
     private void js(String code) {
         if (web != null) web.evaluateJavascript(code, null);
@@ -490,6 +542,7 @@ public final class RobotSession {
             log("link validated");
             app.assistant.journal("link", "Connected to robot");
             applyNightVision();
+            applyLights();
         } else if (k.equals("stall")) {
             disarm("unstable link");
             status = "Link unstable. Movement stopped.";

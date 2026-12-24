@@ -1,4 +1,4 @@
-// XYQEN Go v4.2 phone-relay backend.
+// XYQEN Go v4.3 phone-relay backend.
 //
 // Single global session (one dog). The phone (on the dog's Wi-Fi) registers a
 // 6-digit code and polls for commands while posting telemetry; an operator
@@ -119,7 +119,7 @@ export class RelayRoom {
 
     if (path === "/relay" || path === "/relay/health") {
       if (request.method !== "GET") return err(405, "method_not_allowed", "GET only");
-      return json(200, { ok: true, service: "xyqen-go-relay", version: "4.2" });
+      return json(200, { ok: true, service: "xyqen-go-relay", version: "4.3" });
     }
 
     const routes = {

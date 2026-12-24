@@ -47,3 +47,12 @@
   stops if lost or ambiguous. No backing up, no detours, up to 0.5 m/s. Test: `android/tests/FollowTest.java`.
 - Not tested on a robot or phone. Android UI files were not compiled (no Android SDK here).
   Unverified: whether the Go2 voxel map leaves trails behind moving people.
+
+## 4.3
+- New: headlight on/off + brightness (Off/Low/Med/High/Max, slider 0-10) and
+  face LED colors (white/red/yellow/green/cyan/blue/purple) + flash, via the
+  VUI service (`rt/api/vui/request`, api 1005 brightness, 1007 LED color).
+  View tab card in the APK, same controls in the web app. Saved, re-applied
+  on connect, color re-sent every 4 min (robot color is timed). Lights need
+  a validated link, not ARM.
+- Not tested on a robot: VUI ids/params from community WebRTC drivers.

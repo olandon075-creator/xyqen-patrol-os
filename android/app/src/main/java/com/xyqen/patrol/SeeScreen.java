@@ -17,7 +17,8 @@ final class SeeScreen extends Screen {
 
     private final LinearLayout camera, lidar;
     private final LidarView cloud;
-    private final TextView stats, demoButton, nightNote;
+    private final TextView stats, demoButton, nightNote, lightNote;
+    private final Ui.Segments headSeg;
     private final Ui.Segments night;
     boolean showingCamera = true;
     private LidarMap.Frame demo;
@@ -59,6 +60,45 @@ final class SeeScreen extends Screen {
                     }
                 });
         nightNote = Ui.note(nv, "A display filter, not infrared: total darkness stays dark.");
+        LinearLayout light = Ui.card(camera, "Headlight");
+        headSeg = new Ui.Segments(app, new String[]{"Off", "Low", "Med", "High", "Max"},
+                headIndex(), new Ui.Pick() {
+                    @Override public void on(int i) {
+                        robot.setHeadlight(new int[]{0, 3, 6, 8, 10}[i]);
+                    }
+                });
+        Ui.add(light, headSeg.view, 10);
+        Ui.slider(light, "Brightness", 0, 10, robot.headlight,
+                new Ui.Format() {
+                    @Override public String format(int v) {
+                        return v == 0 ? "off" : v + "/10";
+                    }
+                }, new Ui.Value() {
+                    @Override public void on(int v) { robot.setHeadlight(v); }
+                });
+        Ui.note(light, "Face LED color (tap again for default):");
+        LinearLayout row1 = Ui.row(app), row2 = Ui.row(app);
+        Ui.add(light, row1, 8);
+        Ui.add(light, row2, 8);
+        String[] colors = {"white", "red", "yellow", "green", "cyan", "blue", "purple"};
+        for (int i = 0; i < colors.length; i++) {
+            final String c = colors[i];
+            Ui.button(i < 4 ? row1 : row2,
+                    c.substring(0, 1).toUpperCase(java.util.Locale.US) + c.substring(1),
+                    Ui.SECONDARY, new Runnable() {
+                        @Override public void run() {
+                            robot.setLedColor(c.equals(robot.ledColor) ? "" : c,
+                                    robot.ledFlash);
+                        }
+                    });
+        }
+        Ui.button(light, "Flash on/off", Ui.SECONDARY, new Runnable() {
+            @Override public void run() {
+                if (robot.ledColor.length() == 0) robot.setLedColor("white", true);
+                else robot.setLedColor(robot.ledColor, !robot.ledFlash);
+            }
+        });
+        lightNote = Ui.note(light, "");
 
         lidar = Ui.column(app);
         Ui.add(body, lidar, 12);
@@ -76,6 +116,11 @@ final class SeeScreen extends Screen {
         Ui.button(lidar, "Save point cloud (.ply)", Ui.SECONDARY, new Runnable() {
             @Override public void run() { export(); }
         });
+    }
+
+    private int headIndex() {
+        return robot.headlight == 0 ? 0 : robot.headlight <= 3 ? 1
+                : robot.headlight <= 6 ? 2 : robot.headlight <= 8 ? 3 : 4;
     }
 
     private int nightIndex() {
@@ -124,12 +169,20 @@ final class SeeScreen extends Screen {
 
     @Override String title() { return "View"; }
 
-    @Override void onShow() { night.select(nightIndex()); }
+    @Override void onShow() { night.select(nightIndex()); headSeg.select(headIndex()); }
 
     @Override void refresh() {
         camera.setVisibility(showingCamera ? View.VISIBLE : View.GONE);
         lidar.setVisibility(showingCamera ? View.GONE : View.VISIBLE);
-        if (showingCamera) return;
+        if (showingCamera) {
+            lightNote.setText(robot.connected
+                    ? "Headlight " + (robot.headlight == 0 ? "off"
+                            : robot.headlight + "/10")
+                            + " · LED " + (robot.ledColor.length() == 0 ? "default"
+                            : robot.ledColor + (robot.ledFlash ? " flashing" : ""))
+                    : "Connect to the robot to use the headlight. Settings are saved.");
+            return;
+        }
         boolean live = usingLive();
         cloud.setFrame(live ? robot.frame : demo, live, live && !robot.lidarFresh());
         demoButton.setVisibility(live ? View.GONE : View.VISIBLE);

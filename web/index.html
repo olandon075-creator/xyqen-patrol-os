@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>XYQEN Go Web v4.2 — LiDAR camera angle, night vision, ARM, autonomous explore</title>
+<title>XYQEN Go Web v4.3 — LiDAR camera angle, night vision, ARM, autonomous explore</title>
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
@@ -49,7 +49,7 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
 h1{font-size:20px;display:inline-block;margin-right:10px}
 </style></head><body><main>
 <h1>XYQEN Go <span>Web</span></h1>
-<p class="sub">v4.2 · LiDAR as another live camera angle (binary voxel frames decoded), night vision, big ARM/DISARM (no dead-man), autonomous explore when ARMED + Twin connected. fw V1.1.15, same Wi-Fi, LAN robot control; cloud calls only when you start Twin Relay, tap the Unitree key fetch, or tap Recognize objects below. Real-dog behavior untested until your supervised test. <a href="/" style="color:#ffb300">Android APK</a></p>
+<p class="sub">v4.3 · LiDAR as another live camera angle (binary voxel frames decoded), night vision, big ARM/DISARM (no dead-man), autonomous explore when ARMED + Twin connected. fw V1.1.15, same Wi-Fi, LAN robot control; cloud calls only when you start Twin Relay, tap the Unitree key fetch, or tap Recognize objects below. Real-dog behavior untested until your supervised test. <a href="/" style="color:#ffb300">Android APK</a></p>
 <p><span class="pill" id="pill">disconnected</span> <span class="pill" id="pill2">DISARMED</span></p>
 <p><button id="armbtn">○ DISARMED — tap to ARM</button></p>
 
@@ -105,6 +105,12 @@ Connect sends nothing but signaling + validation + subscriptions until you ARM.<
 <label>Night-vision gain <span id="nightgainv">1.6</span> (camera filter only — no IR light, total darkness stays dark)</label>
 <input type="range" id="nightgain" min="50" max="300" value="160">
 <p class="sub" id="nightstate">Night vision off. Auto turns on when the scene is dark.</p>
+<div class="chips"><button id="headbtn">Headlight: OFF (tap: off → low → med → high → max)</button></div>
+<label>Headlight brightness <span id="headv">off</span></label>
+<input type="range" id="headlight" min="0" max="10" value="0">
+<div class="chips" id="ledcolors"></div>
+<div class="chips"><button id="ledflash">LED flash: OFF</button></div>
+<p class="sub" id="lightstate">Headlight off · LED default. Lights need a validated link, not ARM.</p>
 <div class="grid" style="margin-top:12px">
 <div class="stat"><span>Battery</span><b id="batt">—</b></div>
 <div class="stat"><span>Mode / gait</span><b id="mode">—</b></div>
@@ -281,6 +287,17 @@ function startHeartbeat(){clearInterval(hb);const beat=()=>{const now=new Date()
 function answerValidation(){if(!valKey)return;send({type:'validation',topic:'',data:XGCrypto.md5B64('UnitreeGo2_'+valKey)});log('Validation response sent — waiting for Validation Ok…');}
 function req(topic,api,param){send({type:'req',topic,data:{header:{identity:{id:Date.now(),api_id:api}},parameter:JSON.stringify(param||{})}});}
 const sport=(api,param)=>req('rt/api/sport/request',api,param);
+// Headlight / face LED via VUI: 1005 brightness 0..10, 1007 color.
+let headLevel=0,ledColor='',ledFlash=false,ledTimer=null;
+function lightState(){$('headv').textContent=headLevel===0?'off':headLevel+'/10';
+ $('headbtn').textContent='Headlight: '+(headLevel===0?'OFF':headLevel+'/10')+' (tap: off → low → med → high → max)';
+ $('ledflash').textContent='LED flash: '+(ledFlash?'ON':'OFF');
+ $('lightstate').textContent='Headlight '+(headLevel===0?'off':headLevel+'/10')+' · LED '+(ledColor||'default')+(ledFlash?' flashing':'')+'.';}
+function setHeadlight(n){headLevel=Math.max(0,Math.min(10,Math.round(n||0)));$('headlight').value=headLevel;
+ req('rt/api/vui/request',1005,{brightness:headLevel});lightState();log('Headlight '+(headLevel===0?'off':headLevel+'/10')+'.');}
+function sendLed(){const p={color:ledColor,time:600};if(ledFlash)p.flash_cycle=500;req('rt/api/vui/request',1007,p);}
+function setLed(color,flash){ledColor=color||'';ledFlash=!!flash&&!!ledColor;clearInterval(ledTimer);ledTimer=null;
+ if(ledColor){sendLed();ledTimer=setInterval(sendLed,240000);}lightState();log('LED '+(ledColor||'default')+(ledFlash?' flashing':'')+'.');}
 function stopMove(){sport(1008,{x:0,y:0,z:0});sport(1003,{});}
 function showTopic(topic,data){
   if(topic.includes('lowstate')&&data){const b=data.bms_state&&(data.bms_state.soc??data.bms_state.battery);
@@ -393,6 +410,11 @@ $('nightbtn').onclick=()=>{nightMode=nightMode==='off'?'auto':nightMode==='auto'
  else nightApply(null);log('Night vision '+nightMode+'.');};
 $('nightgain').oninput=()=>{$('nightgainv').textContent=(Number($('nightgain').value)/100).toFixed(1);
  if(nightMode!=='off')nightApply(null);};
+$('headlight').oninput=()=>setHeadlight(Number($('headlight').value));
+$('headbtn').onclick=()=>setHeadlight(headLevel===0?3:headLevel<=3?6:headLevel<=6?8:headLevel<=8?10:0);
+['white','red','yellow','green','cyan','blue','purple'].forEach(c=>{const b=document.createElement('button');
+ b.textContent=c[0].toUpperCase()+c.slice(1);b.onclick=()=>setLed(c===ledColor?'':c,ledFlash);$('ledcolors').appendChild(b);});
+$('ledflash').onclick=()=>setLed(ledColor||'white',!ledFlash);
 let moveTimer=null;
 document.querySelectorAll('[data-mv]').forEach(b=>{
   const [x,y,z]=b.dataset.mv.split(',').map(Number);
@@ -915,7 +937,7 @@ $('fetchkey').onclick=async()=>{
   }finally{$('fetchkey').disabled=false;}
 };
 $('copylog').onclick=async()=>{try{await navigator.clipboard.writeText($('log').textContent);log('Log copied — paste to Twin (contains no key).');}catch(e){log('Copy failed: select log manually.');}};
-log('Ready v4.2. Dog 192.168.12.56 fw V1.1.15: Fetch key from Unitree above (or APK Pair step 4 if CORS blocks), same Wi-Fi, official app closed, Connect. Twin Relay card up top.');
+log('Ready v4.3. Dog 192.168.12.56 fw V1.1.15: Fetch key from Unitree above (or APK Pair step 4 if CORS blocks), same Wi-Fi, official app closed, Connect. Twin Relay card up top.');
 </script><script>
 (()=>{const $=id=>document.getElementById(id),main=document.querySelector('main');
 const names=['Connect','Drive','Vision','Twin','More'];

@@ -25,7 +25,7 @@ async function call(method, path, body, headers = {}) {
 
 let r = await call("GET", "/health");
 assert.equal(r.json.ok, true);
-assert.equal(r.json.version, "4.2");
+assert.equal(r.json.version, "4.3");
 assert.equal(r.headers.get("access-control-allow-origin"), "*");
 
 // No session yet.

@@ -67,6 +67,10 @@ function startHeartbeat(){clearInterval(hb);const beat=()=>{const now=new Date()
 function answerValidation(){if(!valKey)return;const h=Android.md5('UnitreeGo2_'+valKey);send({type:'validation',topic:'',data:h});S('Validation response sent — waiting for Validation Ok…');}
 function req(topic,api,param){send({type:'req',topic,data:{header:{identity:{id:Date.now(),api_id:api}},parameter:JSON.stringify(param||{})}});}
 window.sport=(api,param)=>req('rt/api/sport/request',api,param);
+// Headlight / face LED via VUI service (rt/api/vui/request):
+// 1005 set brightness 0=off..10=max, 1007 LED color {color,time,flash_cycle}.
+window.headlight=level=>req('rt/api/vui/request',1005,{brightness:Math.max(0,Math.min(10,Math.round(level||0)))});
+window.ledColor=(color,flash)=>{const p={color:String(color),time:600};if(flash)p.flash_cycle=500;req('rt/api/vui/request',1007,p);};
 window.move=(x,y,z)=>req('rt/api/sport/request',1008,{x,y,z});
 window.stopMove=()=>{req('rt/api/sport/request',1008,{x:0,y:0,z:0});req('rt/api/sport/request',1003,{});};
 window.disconnectRobot=()=>{sendQ=[];clearInterval(hb);clearTimeout(watchdog);clearTimeout(valRetry);valKey=null;document.getElementById('ov').style.display='flex';document.getElementById('ov').textContent='Camera offline';try{dc&&dc.close()}catch(e){}try{pc&&pc.close()}catch(e){}validated=false;S('Disconnected.');};
