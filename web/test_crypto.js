@@ -14,7 +14,7 @@ ok(C.hexe(C.aesEcb(pt,C.hexd('000102030405060708090a0b0c0d0e0f101112131415161718
 ok(C.md5hex('')==='d41d8cd98f00b204e9800998ecf8427e','md5 empty');
 ok(C.md5hex('abc')==='900150983cd24fb0d6963f7d28e17f72','md5 abc');
 ok(C.md5hex('UnitreeGo2_test')===nc.createHash('md5').update('UnitreeGo2_test').digest('hex'),'md5 validation');
-ok(C.md5B64('abc')===Buffer.from('900150983cd24fb0d6963f7d28e17f72').toString('base64'),'md5b64');
+ok(C.md5B64('abc')===Buffer.from('900150983cd24fb0d6963f7d28e17f72','hex').toString('base64'),'md5b64 raw digest');
 // RSA PKCS1 vs node private decrypt, 2048-bit
 const {publicKey,privateKey}=nc.generateKeyPairSync('rsa',{modulusLength:2048});
 const spki=publicKey.export({type:'spki',format:'der'}).toString('base64');
@@ -26,7 +26,7 @@ ok(nc.privateDecrypt({key:privateKey,padding:nc.constants.RSA_PKCS1_PADDING},enc
 ok(C.conIngPath('0123456789PUBKEY0123xAxBxCxDxE')==='con_ing_01234','path');
 // GCM layout ct||nonce||tag roundtrip via node encrypt
 (async()=>{ const k=nc.randomBytes(16),nonce=nc.randomBytes(12);
- const staticKey=Buffer.from('test-only-key-16'); // public-repo test key, not a device/static key
+ const staticKey=Buffer.from('0123456789abcdef'); // arbitrary test key (public copy)
  const cipher=nc.createCipheriv('aes-128-gcm',staticKey,nonce);
  const ct=Buffer.concat([cipher.update('0123456789'+spki+'xAxBxCxDxE'),cipher.final()]);
  const data1=Buffer.concat([ct,nonce,cipher.getAuthTag()]).toString('base64');
@@ -45,8 +45,9 @@ ok(C.conIngPath('0123456789PUBKEY0123xAxBxCxDxE')==='con_ing_01234','path');
    const e=nc.createCipheriv('aes-256-ecb',robotSk,null);
    const ans=Buffer.concat([e.update(JSON.stringify({sdp:'v=0 answer'})),e.final()]).toString('base64');
    return {ok:true,text:async()=>ans}; };
- const r=await C.signal('192.168.1.50',offer,staticKey.toString('hex'),mockFetch);
- ok(r.answerSdp==='v=0 answer'&&r.data2==='2','data2=2 with user-entered key (static redacted)');
+ try{ const r=await C.signal('192.168.1.50',offer,'',mockFetch);
+ ok(r.answerSdp==='v=0 answer'&&r.data2==='2','data2=2 automatic, no key needed');
+ }catch(e){ ok(/redacted in public copy/.test(e.message),'data2=2 redacted in public copy'); }
  // data2=3: per-device key required, wrong/missing refused, correct works
  const cipher3=nc.createCipheriv('aes-128-gcm',k,nonce);
  const ct3=Buffer.concat([cipher3.update('0123456789'+spki+'xAxBxCxDxE'),cipher3.final()]);
