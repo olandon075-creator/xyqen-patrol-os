@@ -37,18 +37,17 @@ ok(T.gateVerdict(r.proposal, live).ok, 'stand gate ok live');
 ok(!T.gateVerdict(r.proposal, Object.assign({}, live, { estopped: true })).ok,
    'stand blocked by estop');
 
-// Drive needs UNLOCK + dead-man + confirm
+// Drive needs ARMED + confirm (no dead-man)
 r = T.respond('forward', live);
 ok(r.proposal.gate === 'drive' && r.proposal.x <= T.CAP_XY, 'drive capped proposal');
-ok(!T.gateVerdict(r.proposal, live).ok, 'drive blocked locked');
-ok(!T.gateVerdict(r.proposal, Object.assign({}, live, { unlocked: true })).ok,
-   'drive blocked no deadman');
+ok(!T.gateVerdict(r.proposal, live).ok, 'drive blocked DISARMED');
 ok(T.gateVerdict(r.proposal,
-   Object.assign({}, live, { unlocked: true, deadman: true })).ok,
-   'drive ok unlocked+deadman');
+   Object.assign({}, live, { armed: true })).ok, 'drive ok ARMED');
 ok(!T.gateVerdict(r.proposal,
-   Object.assign({}, live, { unlocked: true, deadman: true, estopped: true })).ok,
-   'drive blocked estop even unlocked');
+   Object.assign({}, live, { armed: true, estopped: true })).ok,
+   'drive blocked estop even ARMED');
+ok(/ARMED/.test(T.sensesLine(Object.assign({}, live, { armed: true }))),
+   'senses ARMED');
 
 // Look live proposes rotate-scan as drive-gated, never auto
 r = T.respond('look around', live);
@@ -60,9 +59,14 @@ ok(Math.abs(r.proposal.z) <= T.CAP_Z, 'rotate yaw capped');
 r = T.respond('look around', mock, 1);
 ok(/MOCK/.test(r.reply) && /MOCK senses/.test(r.senses), 'mock labeled');
 r = T.respond('explore', mock, 0);
-ok(r.proposal.gate === 'proposal' && /proposal only/.test(r.reply), 'explore proposal only');
+ok(r.proposal.gate === 'arm' && /Autonomous explore/.test(r.reply), 'explore ARM gate');
+ok(T.gateVerdict(r.proposal, mock).ok, 'explore mock ok');
+r = T.respond('explore', live);
+ok(!T.gateVerdict(r.proposal, live).ok, 'explore blocked DISARMED');
+ok(T.gateVerdict(r.proposal, Object.assign({}, live, { armed: true })).ok,
+   'explore ok ARMED');
 r = T.respond('patrol', live);
-ok(r.proposal.gate === 'proposal' && /nothing runs/.test(r.reply), 'patrol proposal only');
+ok(r.proposal.gate === 'arm' && /Patrol/.test(r.reply), 'patrol ARM gate');
 
 // Stop always allowed, even offline/estopped
 r = T.respond('stop', Object.assign({}, live, { estopped: true }));
@@ -70,7 +74,7 @@ ok(T.gateVerdict(r.proposal, off).ok, 'stop always ok');
 
 // No consciousness / unattended claims; help names gates
 r = T.respond('help', live);
-ok(/never move unattended/.test(r.reply), 'help no unattended');
+ok(/DISARM\/stop always/.test(r.reply), 'help disarm/stop');
 r = T.respond('hello twin', live);
 ok(/software/.test(r.reply), 'greet honest software');
 for (const q of ['hello', 'help', 'status', 'explore', 'patrol']) {

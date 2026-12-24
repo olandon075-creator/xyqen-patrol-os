@@ -1,9 +1,11 @@
 // Twin embodied mode: on-device agent persona + senses context + gated
 // tool router for XYQEN Go (app + web share this spec; TwinAgent.java mirrors
 // it). Twin here is software running on the phone/browser, using the robot's
-// telemetry/video/LiDAR as senses. No consciousness claim, no cloud brain,
-// no autonomous unattended motion: every motion tool is a proposal that the
-// governor gates (posture=confirm, drive=UNLOCK+dead-man+confirm).
+// telemetry/video/LiDAR as senses. No consciousness claim, no cloud brain.
+// v3.0 ARM/DISARM replaces the dead-man: posture=confirm, drive=ARMED+
+// confirm, explore/patrol=ARMED (starts the autonomy loop in a controlled
+// environment: geofence + time limit + LiDAR stop-bubble, hard
+// nonviolence). DISARM/stop always work and stop instantly.
 'use strict';
 const XGTwin = (() => {
   const CAP_XY = 0.6, CAP_Z = 0.8;
@@ -14,7 +16,7 @@ const XGTwin = (() => {
       battery: null, mode: null, gait: null,
       lidarFps: null, lidarBytes: null, videoLive: false,
       topics: 0, lastTopic: null, estopped: false,
-      unlocked: false, deadman: false,
+      armed: false, lidarNearestM: null, autonomyState: null,
     };
   }
 
@@ -49,15 +51,14 @@ const XGTwin = (() => {
     const vid = s.videoLive ? 'video live' : 'video off';
     const mode = s.mode == null ? 'mode ?' : 'mode ' + s.mode +
       (s.gait == null ? '' : '/' + s.gait);
-    const gate = s.estopped ? 'E-STOP LATCHED' :
-      (s.unlocked ? (s.deadman ? 'drive LIVE (dead-man held)' : 'unlocked, dead-man up')
-                  : 'drive locked');
+    const gate = s.estopped ? 'E-STOP LATCHED'
+      : s.armed ? 'ARMED — drive live' : 'DISARMED';
     return src + ' · ' + batt + ' · ' + mode + ' · ' + lidar + ' · ' + vid +
       ' · topics ' + s.topics + ' · ' + gate;
   }
 
   // Tool catalog. gate: read (auto) | confirm (posture) |
-  // drive (UNLOCK+dead-man+confirm) | proposal (never executes alone).
+  // drive (ARMED+confirm) | arm (ARMED, starts autonomy loop).
   const TOOLS = {
     status:      { gate: 'read',     label: 'Report senses/status' },
     look:        { gate: 'read',     label: 'Look around (senses scan; live rotation is a drive proposal)' },
@@ -68,8 +69,8 @@ const XGTwin = (() => {
     stop:        { gate: 'read',     label: 'Stop now (anyone can stop)', sport: 1003 },
     drive:       { gate: 'drive',    label: 'Drive step (capped)' },
     look_rotate: { gate: 'drive',    label: 'Rotate to look around (capped yaw)' },
-    patrol:      { gate: 'proposal', label: 'Propose patrol route (no execution)' },
-    explore:     { gate: 'proposal', label: 'Propose exploration plan (no execution)' },
+    patrol:      { gate: 'arm', label: 'Patrol (ARMED autonomy loop)' },
+    explore:     { gate: 'arm', label: 'Explore (ARMED autonomy loop)' },
   };
 
   function parseIntent(raw) {
@@ -120,15 +121,15 @@ const XGTwin = (() => {
           'patrol, explore, and report — that is it.';
         break;
       case 'autonomy':
-        reply = 'Autonomous mode is in the card below: perimeter watch, ' +
-          'patrol, or curiosity explore — my own decisions inside the ' +
-          'geofence, stop-bubble armed, hard nonviolence, supervised by ' +
-          'you. SIM runs now; real motion gated until T0-T5 + obstacle ' +
-          'perception. Pick a mode and I will take it from there.';
-        proposal = { tool: 'autonomy', gate: 'proposal', label: 'Autonomous mode (supervised)' };
+        reply = 'Autonomous explore: ARM me, then Confirm and I run my ' +
+          'own loop in this controlled environment — live LiDAR ' +
+          'stop-bubble + sectors, geofence, 10-minute limit, yield to ' +
+          'people, hard nonviolence. DISARM or say stop anytime and I ' +
+          'stop instantly. SIM rehearses it offline.';
+        proposal = { tool: 'explore', gate: 'arm', label: 'Autonomous explore (ARMED)' };
         break;
       case 'stop':
-        reply = 'Stopping. Move(0) + StopMove sent, drive locked. Anyone can stop me, anytime.';
+        reply = 'Stopping. Move(0) + StopMove sent, DISARMED. Anyone can stop me, anytime.';
         proposal = { tool: 'stop', gate: 'read', sport: 1003 };
         break;
       case 'greet':
@@ -137,10 +138,11 @@ const XGTwin = (() => {
         break;
       case 'help':
         reply = 'I can: report senses (status), look around (scan summary), ' +
-          'stand/sit/damp (you confirm), drive steps (UNLOCK + hold dead-man + confirm, ' +
-          'caps ' + CAP_XY + ' m/s / ' + CAP_Z + ' rad/s), propose a patrol route or ' +
-          'exploration plan (never runs itself), and keep an exploration journal. ' +
-          'I never move unattended and "stop" always works.';
+          'stand/sit/damp (you confirm), drive steps (ARM + confirm, ' +
+          'caps ' + CAP_XY + ' m/s / ' + CAP_Z + ' rad/s), autonomous explore/patrol ' +
+          'when ARMED (controlled environment, LiDAR avoidance, yield, ' +
+          'geofence + time limit), and keep an exploration journal. ' +
+          'DISARM/stop always work instantly.';
         break;
       case 'status':
         reply = offline
@@ -157,10 +159,12 @@ const XGTwin = (() => {
         } else {
           reply = 'Looking with what I have: ' + line + '. ' +
             (s.videoLive ? 'Camera feed is live on the Camera view. ' : 'No video track yet. ') +
-            (s.lidarFps ? 'LiDAR frames streaming (point decode still capture-only, so no fake map). ' : 'No LiDAR frames yet. ') +
-            'Want a slow 360° rotation scan? That is a drive move — UNLOCK, hold dead-man, confirm.';
+            (s.lidarFps ? 'LiDAR live' + (s.lidarNearestM != null
+              ? ', nearest obstacle ' + Number(s.lidarNearestM).toFixed(2) + ' m. '
+              : ', decoding voxel frames. ') : 'No LiDAR frames yet. ') +
+            'Want a slow 360° rotation scan? That is a drive move — ARM, then Confirm.';
           proposal = { tool: 'look_rotate', gate: 'drive', x: 0, y: 0, z: 0.4,
-                       label: 'rotate-scan (yaw 0.4 rad/s while dead-man held)' };
+                       label: 'rotate-scan (yaw 0.4 rad/s, ARMED)' };
         }
         break;
       case 'stand': case 'sit': case 'damp': {
@@ -180,32 +184,32 @@ const XGTwin = (() => {
         if (offline) {
           reply = 'No body to drive — connect and validate first, or Mock Explore.';
         } else if (s.estopped) {
-          reply = 'E-stop latched. No drive until reset + re-UNLOCK.';
+          reply = 'E-stop latched. No drive until reset + re-ARM.';
         } else {
           reply = 'Drive proposal: ' + intent.label + ' at capped speed. ' +
-            'To run it: type UNLOCK, hold the dead-man, then Confirm. Release = instant stop. ' +
-            'I do not drive unattended.';
+            'ARM, then Confirm. DISARM = instant stop.';
           proposal = { tool: 'drive', gate: 'drive', x: intent.x, y: intent.y,
                        z: intent.z, label: intent.label };
         }
         break;
       }
       case 'patrol':
-        reply = 'Patrol route proposal (proposal only, nothing runs): ' +
-          '1) Stand, scan 360°. 2) Forward leg at ≤' + CAP_XY + ' m/s inside geofence, ' +
-          'LiDAR stop-bubble armed. 3) Pause + scan each waypoint, anonymous detection only, no face ID. ' +
-          '4) Return + sit. Gates before any real run: T0–T5 pass, battery >50%, weather 5–35°C dry, ' +
-          'you present with dead-man. Say "explore" for a room plan.';
-        proposal = { tool: 'patrol', gate: 'proposal', label: 'Patrol route proposal' };
+        reply = 'Patrol: ARM + Confirm and I loop checkpoints inside the ' +
+          'geofence at ≤' + CAP_XY + ' m/s, LiDAR stop-bubble + sector ' +
+          'avoidance, anonymous detection only (no face ID), yield to ' +
+          'anyone, 10-minute limit. DISARM/stop ends it instantly.' +
+          (offline ? ' Connect the real body first, or Mock Explore for SIM.' : '');
+        proposal = { tool: 'patrol', gate: 'arm', label: 'Patrol (ARMED autonomy)' };
         break;
       case 'explore':
         reply = (s.mock ? MOCK_ROOM[(tick || 0) % MOCK_ROOM.length] + ' ' : '') +
-          'Exploration plan (proposal only): scan → note obstacles in journal → ' +
-          'short capped steps between scans, you confirm each drive step with dead-man held → ' +
-          'stop on stale LiDAR (>500 ms), low battery, or your word. ' +
-          (offline ? 'Turn on Mock Explore to rehearse offline, or connect the real body.' :
-                     'Say "look around" to start, then "forward" for a gated step.');
-        proposal = { tool: 'explore', gate: 'proposal', label: 'Exploration plan' };
+          'Autonomous explore: ARM + Confirm and I pick corners I have ' +
+          'not seen, steer by live LiDAR sectors, stop inside the 0.8 m ' +
+          'bubble, learn the occupancy map, yield to people, stay in ' +
+          'the geofence, 10-minute limit. Stop on stale LiDAR, low ' +
+          'battery, link loss, DISARM, or your word.' +
+          (offline ? ' Turn on Mock Explore to rehearse offline, or connect the real body.' : '');
+        proposal = { tool: 'explore', gate: 'arm', label: 'Explore (ARMED autonomy)' };
         break;
       case 'journal':
         reply = 'Journal is below — every scan, proposal, confirm, and stop gets logged with senses. Export it anytime.';
@@ -228,10 +232,9 @@ const XGTwin = (() => {
     if (s.estopped) return { ok: false, reason: 'e-stop latched' };
     if (!s.validated && !s.mock) return { ok: false, reason: 'no validated link' };
     if (proposal.gate === 'confirm') return { ok: true, reason: 'confirmed posture' };
-    if (proposal.gate === 'drive') {
-      if (!s.unlocked) return { ok: false, reason: 'type UNLOCK first' };
-      if (!s.deadman) return { ok: false, reason: 'hold dead-man' };
-      return { ok: true, reason: 'UNLOCK + dead-man + confirm' };
+    if (proposal.gate === 'drive' || proposal.gate === 'arm') {
+      if (!s.armed && !s.mock) return { ok: false, reason: 'DISARMED — tap ARM first' };
+      return { ok: true, reason: 'ARMED + confirm' };
     }
     return { ok: false, reason: 'unknown gate' };
   }
