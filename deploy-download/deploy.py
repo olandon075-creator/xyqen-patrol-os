@@ -4,7 +4,7 @@ Adapted from xyqen-website/deploy-pages.py (proven direct-upload flow).
 APK served with application/vnd.android.package-archive + attachment
 disposition via _headers so tapping the link launches the installer."""
 import base64, hashlib, json, mimetypes, os, shutil, subprocess, sys
-ACCOUNT_ID="REDACTED_ACCOUNT_ID"; PROJECT="xyqen-go"
+ACCOUNT_ID="REDACTED_CLOUDFLARE_ACCOUNT_ID"; PROJECT="xyqen-go"
 HERE=os.path.dirname(os.path.abspath(__file__)); DIST=os.path.join(HERE,"dist")
 JWT_FILE="/tmp/xyqen-go-pages-jwt"; API="https://api.cloudflare.com/client/v4"
 APK=os.path.expanduser("~/workspace/your_files/xyqen-go.apk")
@@ -13,31 +13,42 @@ def prepare():
     data=open(APK,"rb").read(); sha=hashlib.sha256(data).hexdigest()
     shutil.rmtree(DIST,ignore_errors=True); os.makedirs(DIST)
     shutil.copy(APK,os.path.join(DIST,"xyqen-go.apk"))
+    shutil.copy(APK,os.path.join(DIST,"xyqen-go-v40.apk"))
     web_src=os.path.join(os.path.dirname(HERE),"web")
     web_dst=os.path.join(DIST,"web"); os.makedirs(web_dst)
-    for f in ("index.html","crypto.js","governor.js","twin.js","autonomy.js","manifest.webmanifest","xyqen-go-web.html"):
+    for f in ("index.html","crypto.js","unitree.js","governor.js","relay.js","perception.js","twin.js","autonomy.js","manifest.webmanifest","xyqen-go-web.html"):
         shutil.copy(os.path.join(web_src,f),os.path.join(web_dst,f))
     page=f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>XYQEN Go v2.0 final - Android download</title>
+<title>XYQEN Go v4.0 - Android download</title>
 <style>body{{background:#000;color:#f5f5f5;font-family:system-ui,sans-serif;margin:0;padding:32px 20px}}
 main{{max-width:520px;margin:auto}}h1{{font-size:32px;margin:0 0 8px}}p{{color:#b5b5b5;line-height:1.5}}
 a.btn{{display:block;text-align:center;background:#ffb300;color:#000;font-weight:700;font-size:18px;
 padding:18px;border-radius:14px;text-decoration:none;margin:24px 0}}
 code{{word-break:break-all;color:#7dd3fc;font-size:12px}}.warn{{color:#ffb300}}</style></head>
-<body><main><h1>XYQEN Go</h1><p>Patrol OS companion for Go2 Air - v2.0 final (code 19) Autonomous Twin + articulated 3D Go2, supervised, hard nonviolence - uninstall old XYQEN Go first (signing key changed) - {len(data)} bytes</p>
-<a class="btn" href="/xyqen-go.apk">Download APK</a>\n<a class="btn" href="/web/" style="background:#1c1c1c;color:#ffb300;border:1px solid #ffb300">Open Web App (Twin + browser control)</a>
+<body><main><h1>XYQEN Go</h1><p>Patrol OS companion for Go2 Air - v4.0 (code 40) fw V1.1.15/data2=3 ready, dog IP 192.168.12.56 preset, Guided setup Fetch key from Unitree (type your Unitree login in the app, no laptop; password never stored/logged, key Keystore-saved masked only).</p>
+<p><b>ARM/DISARM:</b> one big toggle replaces the dead-man. ARM needs a validated robot link; DISARM (or E-STOP, or link loss) stops everything instantly. Drive tab: dual joysticks, speed presets, posture buttons, STOP on every screen, capped 0.6 m/s / 0.8 rad/s.</p>
+<p><b>Twin Relay:</b> start the relay in the app or web app, then <b>Tell Twin this code</b> - Twin sees live telemetry (armed, LiDAR nearest/sectors/fps, autonomy state) and can send arm/disarm/explore/stop/move (motion needs ARMED; arm starts autonomous explore). Relay alone never moves the dog.</p>
+<p><b>LiDAR camera + night vision:</b> live binary voxel frames decoded into a depth-colored camera angle (chase / dog POV / orbit / top-down, near hot far cool; fps/points/nearest; SIM labeled when no live frames), night-vision video filter (auto/on + gain, green IR-style - camera filter only, no IR light). v4.0 adds photo capture, point-cloud (.ply) export, autopilot map with tap-to-add route, simulator with people/animals, saved preferences. Web app (not redesigned in v4.0) keeps owner-only face match + object recognition from a loaded model.</p>
+<p><b>Autonomous explore:</b> ARMED + Twin relay connected (or local Explore) explores a controlled area with live LiDAR collision avoidance (stop bubble, turn to open sector, occupancy learning), hard nonviolence (yield/retreat, never chase or contact), geofence + 10-min limit, battery/link-loss stop. Untested on the real dog - supervise the first run, clear area. - {len(data)} bytes</p>
+<a class="btn" href="/xyqen-go-v40.apk">Download APK v4.0</a>\n<a class="btn" href="/web/" style="background:#1c1c1c;color:#ffb300;border:1px solid #ffb300">Open Web App (Twin Relay + perception + browser control)</a>
 <p>Tap download, then open the file. Allow "install unknown apps" for your browser
-if asked. Play Protect: More details -&gt; Install anyway. If it says conflict,
-uninstall the old XYQEN Go first.</p>
-<p class="warn">Pairing/drive/LiDAR unproven until T0-T5 on the real Air, owner present.
-Real WebRTC gated motion. LAN only, same Wi-Fi as dog, close official app., no cloud/OTA.</p>
+if asked. Play Protect: More details -&gt; Install anyway. v4.0 installs
+side-by-side with old versions - no uninstall needed. Delete old XYQEN Go
+icons after, keep the one that says v4.0.</p>
+<p class="warn">Live LiDAR decode, drive and autonomous explore unproven on the real Air until a supervised test, owner present.
+Real WebRTC gated motion. Same Wi-Fi as dog, close official app. Cloud calls only when you start Twin Relay, tap the Unitree key fetch, or tap Recognize objects in the web app (model download). No OTA.</p>
 <p>SHA-256<br><code>{sha}</code></p></main></body></html>"""
     open(os.path.join(DIST,"index.html"),"w").write(page)
     open(os.path.join(DIST,"_headers"),"w").write(
         "/xyqen-go.apk\n"
         "  Content-Type: application/vnd.android.package-archive\n"
         "  Content-Disposition: attachment; filename=\"xyqen-go.apk\"\n"
+        "  Cache-Control: no-store\n"
+        "  X-Content-Type-Options: nosniff\n"
+        "/xyqen-go-v40.apk\n"
+        "  Content-Type: application/vnd.android.package-archive\n"
+        "  Content-Disposition: attachment; filename=\"xyqen-go-v40.apk\"\n"
         "  Cache-Control: no-store\n"
         "  X-Content-Type-Options: nosniff\n"
         "/\n  Cache-Control: no-store\n"

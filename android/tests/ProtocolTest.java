@@ -208,13 +208,13 @@ public class ProtocolTest {
                 && Governor.clampW(Double.NEGATIVE_INFINITY) == -0.8, "infinity clamps");
         check(Governor.verdict(true, true, true).equals("REFUSED e-stop latched"), "verdict latched");
         check(Governor.verdict(true, false, false).equals("REFUSED e-stop latched"),
-                "verdict latch wins over deadman/link");
-        check(Governor.verdict(false, false, true).equals("REFUSED dead-man not held"), "verdict deadman");
-        check(Governor.verdict(false, false, false).equals("REFUSED dead-man not held"),
-                "verdict deadman wins over link");
-        check(Governor.verdict(false, true, false).equals("REFUSED no link (stub down)"), "verdict link");
+                "verdict latch wins over armed/link");
+        check(Governor.verdict(false, false, true).equals("REFUSED disarmed — tap ARM"), "verdict disarmed");
+        check(Governor.verdict(false, false, false).equals("REFUSED disarmed — tap ARM"),
+                "verdict disarmed wins over link");
+        check(Governor.verdict(false, true, false).equals("REFUSED no link (robot not connected)"), "verdict link");
         check(Governor.verdict(false, true, true)
-                .equals("ACCEPTED by mock governor \u2192 discarded (no egress)"), "verdict accepted");
+                .equals("ACCEPTED by governor (ARMED, caps 0.6/0.8)"), "verdict accepted");
         check(Governor.allowed(false, true, true) && !Governor.allowed(true, true, true)
                 && !Governor.allowed(false, false, true) && !Governor.allowed(false, true, false),
                 "allowed()");

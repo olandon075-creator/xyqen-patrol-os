@@ -61,16 +61,16 @@ public final class BlePairing {
         this.listener = listener;
     }
 
-    private void status(String m) { ui.post(() -> listener.onStatus(m)); }
+    private void status(final String m) { ui.post(new Runnable() { @Override public void run() { listener.onStatus(m); } }); }
 
-    private void done(boolean ok, String m) {
+    private void done(final boolean ok, final String m) {
         if (finished) return;
         finished = true;
         ui.removeCallbacksAndMessages(null);
         try { if (gatt != null) { gatt.disconnect(); gatt.close(); } }
         catch (Exception ignored) {}
         gatt = null;
-        ui.post(() -> listener.onDone(ok, m));
+        ui.post(new Runnable() { @Override public void run() { listener.onDone(ok, m); } });
     }
 
     public void cancel() { done(false, "Pairing cancelled."); }
@@ -101,9 +101,7 @@ public final class BlePairing {
         gatt = device.connectGatt(ctx, false, callback,
                 BluetoothDevice.TRANSPORT_LE);
         if (gatt == null) done(false, "connectGatt returned null — Bluetooth off?");
-        ui.postDelayed(() -> done(false,
-                "Pairing timed out (45s). Robot unchanged or partially "
-                + "provisioned — check its Wi-Fi, retry supervised."), 45000);
+        ui.postDelayed(new Runnable() { @Override public void run() { done(false, "Pairing timed out (45s). Robot unchanged or partially provisioned — check its Wi-Fi, retry supervised."); } }, 45000);
     }
 
     private void addChunked(int inst, byte[] data, String label) {
@@ -140,15 +138,15 @@ public final class BlePairing {
         }
         if (s.validate) {
             final int expect = stepIdx;
-            ui.postDelayed(() -> {
+            ui.postDelayed(new Runnable() { @Override public void run() {
                 if (!finished && stepIdx == expect)
                     done(false, "No valid response to " + s.label
                             + " (10s). Firmware may differ — stop, "
                             + "record firmware, do not OTA.");
-            }, 10000);
+            } }, 10000);
         } else {
             // serial / non-final chunks: brief settle, then continue
-            ui.postDelayed(this::nextStep, s.inst == BleProtocol.INST_SERIAL ? 2000 : 150);
+            ui.postDelayed(new Runnable() { @Override public void run() { nextStep(); } }, s.inst == BleProtocol.INST_SERIAL ? 2000 : 150);
         }
     }
 
@@ -207,7 +205,7 @@ public final class BlePairing {
                 g.writeDescriptor(d);
             }
             status("GATT ready, settling 350ms…");
-            ui.postDelayed(BlePairing.this::nextStep, 350);
+            ui.postDelayed(new Runnable() { @Override public void run() { nextStep(); } }, 350);
         }
 
         @Override public void onCharacteristicChanged(BluetoothGatt g,
@@ -229,7 +227,7 @@ public final class BlePairing {
                             && p.payload.length >= 1 && p.payload[0] == 1) {
                         ui.removeCallbacksAndMessages(null);
                         // re-arm overall timeout
-                        ui.postDelayed(() -> done(false, "Pairing timed out (45s)."), 45000);
+                        ui.postDelayed(new Runnable() { @Override public void run() { done(false, "Pairing timed out (45s)."); } }, 45000);
                         nextStep();
                     }
                 }

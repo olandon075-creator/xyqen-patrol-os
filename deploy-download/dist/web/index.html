@@ -1,40 +1,68 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>XYQEN Go Web v1.4 — Twin embodied + Go2 Air browser control</title>
+<title>XYQEN Go Web v4.0 — LiDAR camera angle, night vision, ARM, autonomous explore</title>
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
-*{box-sizing:border-box}body{background:#000;color:#f5f5f5;font-family:system-ui,sans-serif;margin:0;padding:20px 16px 60px}
-main{max-width:860px;margin:auto}h1{font-size:30px;margin:0}h1 span{color:#ffb300}
-.sub{color:#b5b5b5;line-height:1.5}.warn{color:#ffb300}.bad{color:#ff5252}.ok{color:#69f0ae}
-.card{background:#0d0d0d;border:1px solid #222;border-radius:16px;padding:16px;margin:16px 0}
-label{display:block;color:#b5b5b5;font-size:13px;margin:10px 0 4px}
-input{width:100%;background:#000;border:1px solid #333;color:#fff;border-radius:10px;padding:12px;font-size:16px}
-button{background:#1c1c1c;color:#fff;border:1px solid #333;border-radius:12px;padding:13px 16px;font-size:15px;font-weight:600;cursor:pointer}
-button:active{background:#2a2a2a}button.primary{background:#ffb300;color:#000;border:0;width:100%;font-size:17px;padding:16px}
-button.estop{background:#c62828;color:#fff;border:0;width:100%;font-size:18px;padding:16px}
+:root{--bg:#000;--surface:#0a0a0b;--surface2:#141416;--border:#232326;--text:#f4f4f5;--muted:#a1a1aa;--amber:#ffb300;--cyan:#38bdf8;--green:#34d399;--red:#dc2626}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;margin:0;padding:20px 16px 60px}
+main{max-width:860px;margin:auto}h1{font-size:28px;margin:0;letter-spacing:-.02em}h1 span{color:var(--amber)}
+h2{font-size:19px;letter-spacing:-.01em}.sub{color:var(--muted);line-height:1.5}.warn{color:var(--amber)}.bad{color:#f87171}.ok{color:var(--green)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:18px;margin:14px 0}
+label{display:block;color:var(--muted);font-size:13px;margin:12px 0 5px;line-height:1.45}
+input{width:100%;background:var(--surface2);border:1px solid var(--border);color:#fff;border-radius:14px;padding:13px;font-size:16px}
+input:focus{outline:2px solid #fff;outline-offset:1px}
+button{background:var(--surface2);color:#fff;border:1px solid var(--border);border-radius:14px;padding:13px 16px;font-size:15px;font-weight:600;cursor:pointer;min-height:50px}
+button:active{transform:scale(.99)}button.primary{background:#fff;color:#000;border:0;width:100%;font-size:17px;padding:16px}
+button.estop{background:var(--red);color:#fff;border:0;width:100%;font-size:18px;padding:16px}
 button:disabled{opacity:.35}
-video{width:100%;background:#050505;aspect-ratio:16/9;object-fit:contain;border-radius:12px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.stat{background:#000;border:1px solid #1e1e1e;border-radius:12px;padding:12px}.stat b{display:block;font-size:20px}
-.stat span{color:#888;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
-#log{background:#000;border:1px solid #1e1e1e;border-radius:12px;padding:12px;height:180px;overflow:auto;
-font-family:ui-monospace,monospace;font-size:12px;color:#7dd3fc;white-space:pre-wrap;word-break:break-all}
+video{width:100%;background:#000;aspect-ratio:16/9;object-fit:contain;border-radius:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{background:var(--surface2);border-radius:14px;padding:12px}.stat b{display:block;font-size:20px}
+.stat span{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.07em}
+#log{background:#000;border:1px solid var(--border);border-radius:14px;padding:12px;height:170px;overflow:auto;font-family:ui-monospace,monospace;font-size:12px;color:var(--cyan);white-space:pre-wrap;word-break:break-all}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:340px;margin:auto}
 .pad button{padding:20px 0;font-size:20px;touch-action:none;user-select:none;-webkit-user-select:none}
-#deadman{width:100%;padding:22px;font-size:17px;touch-action:none;user-select:none;-webkit-user-select:none}
-#deadman.held{background:#ffb300;color:#000}
-ol{line-height:1.7;color:#d8d8d8}code{color:#7dd3fc;word-break:break-all}
+#armbtn{width:100%;padding:22px;font-size:19px;font-weight:800}
+#armbtn.armed{background:#b45309;color:#fff;border-color:var(--amber)}
+video.night{filter:brightness(1.84) contrast(1.35) grayscale(1) sepia(1) hue-rotate(62deg) saturate(3.2)}
+input[type=range]{padding:0}
+ol{line-height:1.7;color:#d8d8d8}code{color:var(--cyan);word-break:break-all}
 details summary{cursor:pointer;font-weight:700;padding:6px 0}
-#twinchat{background:#000;border:1px solid #1e1e1e;border-radius:12px;padding:12px;height:260px;overflow:auto;white-space:pre-wrap;line-height:1.55}
-#twinjournal{background:#000;border:1px solid #1e1e1e;border-radius:12px;padding:12px;height:140px;overflow:auto;font-family:ui-monospace,monospace;font-size:11px;color:#b5b5b5;white-space:pre-wrap;word-break:break-word}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.chips button{padding:10px 14px}
-.pill{display:inline-block;border:1px solid #333;border-radius:999px;padding:3px 10px;font-size:12px;color:#b5b5b5}
+#twinchat{background:#000;border:1px solid var(--border);border-radius:14px;padding:12px;height:260px;overflow:auto;white-space:pre-wrap;line-height:1.55}
+#twinjournal{background:#000;border:1px solid var(--border);border-radius:14px;padding:12px;height:140px;overflow:auto;font-family:ui-monospace,monospace;font-size:11px;color:var(--muted);white-space:pre-wrap;word-break:break-word}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.chips button{padding:10px 14px;min-height:44px;border-radius:999px}
+.pill{display:inline-block;border:1px solid var(--border);background:var(--surface2);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:600;color:var(--muted)}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+</style><style>
+.pad button{padding:8px 0}body{padding:0 14px calc(96px + env(safe-area-inset-bottom,0px))}
+#bar{position:sticky;top:0;z-index:20;background:var(--bg);margin:0 -14px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;border-bottom:4px solid var(--border)}
+#bar.armed{border-image:repeating-linear-gradient(135deg,#f59e0b 0 12px,#000 12px 24px) 4}
+#bar .row{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-top:8px}
+#bar #armbtn,#bar #estop{width:100%;height:60px;margin:0;padding:6px;font-size:17px}
+#tabs{position:fixed;bottom:0;left:0;right:0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom,0px)}
+#tabs button{border:0;border-radius:0;background:none;color:var(--muted);min-height:64px;padding:8px 2px;border-top:3px solid transparent}
+#tabs button[aria-selected=true]{color:var(--text);border-top-color:var(--cyan)}
+.panel[hidden]{display:none}
+#v{max-height:22vh}.pad{max-width:420px}#tabs~* {} .panel .pad button{padding:8px 0;min-height:62px;font-size:26px}
+#stopbtn{background:var(--red);border:0}
+h1{font-size:20px;display:inline-block;margin-right:10px}
 </style></head><body><main>
 <h1>XYQEN Go <span>Web</span></h1>
-<p class="sub">v1.4 Autonomous Twin + browser control for your Go2 Air — same Wi-Fi, LAN only, no cloud.
-Chat/voice with Twin, autonomous perimeter/patrol/curiosity explore (supervised, hard nonviolence), senses, journal, video, telemetry, LiDAR frames, gated drive. <a href="/" style="color:#ffb300">Android APK</a></p>
-<p><span class="pill" id="pill">disconnected</span> <span class="pill" id="pill2">drive locked</span></p>
+<p class="sub">v4.0 · LiDAR as another live camera angle (binary voxel frames decoded), night vision, big ARM/DISARM (no dead-man), autonomous explore when ARMED + Twin connected. fw V1.1.15, same Wi-Fi, LAN robot control; cloud calls only when you start Twin Relay, tap the Unitree key fetch, or tap Recognize objects below. Real-dog behavior untested until your supervised test. <a href="/" style="color:#ffb300">Android APK</a></p>
+<p><span class="pill" id="pill">disconnected</span> <span class="pill" id="pill2">DISARMED</span></p>
+<p><button id="armbtn">○ DISARMED — tap to ARM</button></p>
+
+<div class="card" id="relaycard">
+<h2 style="margin-top:0">Twin Relay</h2>
+<p class="sub">Start the relay, then <b>Tell Twin this code</b> — Twin outside this page
+sees live telemetry (armed, LiDAR nearest/sectors/fps, autonomy state) and
+can ARM + autonomous-explore, move/stand/sit when ARMED (capped 0.6/0.8).
+Disarm/stop always work instantly.</p>
+<p style="text-align:center;margin:12px 0"><span id="relaycode" style="font-size:44px;font-weight:800;letter-spacing:.25em">------</span></p>
+<p><button id="relaytoggle" style="width:100%">Start Twin Relay</button></p>
+<p class="sub" id="relaystatus">Relay off. Tell Twin this code after you start it.</p>
+</div>
 
 <div class="card" id="mixed" hidden>
 <b class="warn">HTTPS → robot HTTP warning</b>
@@ -51,17 +79,32 @@ and open it from Files (file:// pages can reach the robot).</p>
 
 <div class="card">
 <label>Robot LAN IP (router app / official app device info; dog AP is usually 192.168.12.1)</label>
-<input id="ip" inputmode="decimal" placeholder="192.168.1.50" autocomplete="off">
-<label>AES key — 32 hex (data2=2 static key redacted in public repo / data2=3 per-device fw≥1.1.15). Stays in this page: never sent anywhere except used locally to decrypt, never logged, not saved unless you tick below.</label>
-<input id="key" type="password" placeholder="32 hex characters" autocomplete="off">
+<input id="ip" inputmode="decimal" value="192.168.12.56" placeholder="192.168.12.56" autocomplete="off">
+<p class="sub">Your dog now: <b>192.168.12.56 · fw V1.1.15 · LiDAR hw 1.0.3/sw 1.0.0.38</b>. Same Wi-Fi, official app closed.</p>
+<label><b class="warn">AES key REQUIRED — fw V1.1.15 = data2=3.</b> No laptop needed: type your own Unitree email + password, tap Fetch. Password goes only to Unitree over HTTPS (MD5, like their app), never stored/logged. Key fills in below, shown masked only — never share the full key in chat/screenshots. <b>Browser may CORS-block this fetch; if so, use the APK</b> (Pair tab step 4, same fetch, no CORS).</label>
+<label>Unitree email</label>
+<input id="uemail" type="email" placeholder="Unitree account email" autocomplete="username">
+<label>Unitree password</label>
+<input id="upass" type="password" placeholder="Unitree password (never stored)" autocomplete="current-password">
+<p><button id="fetchkey" type="button" style="width:100%">Fetch key from Unitree</button></p>
+<p class="sub" id="fetchstate">Not fetched yet.</p>
+<div class="chips" id="fetchchoices"></div>
+<label>…or paste the 32-hex dev.key manually. Stays in this page, used locally only, never logged.</label>
+<input id="key" type="password" placeholder="paste 32-hex dev.key" autocomplete="off">
+<p class="sub" id="keystate">Key: not entered — Connect will fail on fw V1.1.15 without it.</p>
+<div class="chips"><button id="copylog" type="button">Copy log for Twin</button></div>
 <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="remember" style="width:auto"> Remember IP + key on this device only (localStorage)</label>
 <p><button class="primary" id="connect">Connect (read-only first)</button></p>
 <p><button id="disconnect" style="width:100%">Disconnect</button></p>
 <p class="sub">Close the official Unitree app first — one WebRTC client at a time.
-Connect sends nothing but signaling + validation + subscriptions until you unlock drive.</p>
+Connect sends nothing but signaling + validation + subscriptions until you ARM.</p>
 </div>
 
 <div class="card"><video id="v" autoplay playsinline muted></video>
+<div class="chips"><button id="nightbtn">Night vision: OFF (tap: off → auto → on)</button></div>
+<label>Night-vision gain <span id="nightgainv">1.6</span> (camera filter only — no IR light, total darkness stays dark)</label>
+<input type="range" id="nightgain" min="50" max="300" value="160">
+<p class="sub" id="nightstate">Night vision off. Auto turns on when the scene is dark.</p>
 <div class="grid" style="margin-top:12px">
 <div class="stat"><span>Battery</span><b id="batt">—</b></div>
 <div class="stat"><span>Mode / gait</span><b id="mode">—</b></div>
@@ -70,15 +113,63 @@ Connect sends nothing but signaling + validation + subscriptions until you unloc
 <div class="stat"><span>Video</span><b id="vid">—</b></div>
 <div class="stat"><span>Topics seen</span><b id="topics">0</b></div>
 </div>
-<p class="sub">LiDAR is frame/byte rate only in v1 — voxel point decode is capture-only, no fake map.</p>
+<p class="sub">LiDAR camera angle is in the Perception card below — live binary voxel frames decoded in realtime, depth-colored like a second camera (chase / dog POV / orbit / top-down). Unparseable frames still just count, no fake map; SIM labeled.</p>
 <div id="log"></div></div>
+
+<div class="card" id="perccard">
+<h2 style="margin-top:0">LiDAR camera — another angle · owner face · objects</h2>
+<p class="sub">Live binary <code>rt/utlidar/voxel_map_compressed</code> frames
+(uint16 header + JSON + LZ4 voxel grid — the framing your dog actually sends,
+~8 fps) decode into this depth-colored camera view in realtime: near = hot,
+far = cool. Chase angle by default; dog POV, orbit and top-down too.
+Frames that don't parse still count as LiDAR bytes above; nothing is invented.
+Nearest obstacle (z 0.1–1.5 m band) feeds the autonomy stop-bubble.
+Drag to look around / orbit.</p>
+<canvas id="perccanvas" width="960" height="540" style="width:100%;aspect-ratio:16/9;background:#050505;border:1px solid #1e1e1e;border-radius:12px;touch-action:none" aria-label="Live LiDAR camera angle, drag to look around"></canvas>
+<div class="chips">
+<button id="perccam">📷 LiDAR camera (chase)</button>
+<button id="percpov">Dog POV</button>
+<button id="perc3d2">Orbit 3D</button>
+<button id="perctop2">Top-down</button>
+</div>
+<div class="grid" style="margin-top:12px">
+<div class="stat"><span>Points</span><b id="percpoints">0</b></div>
+<div class="stat"><span>Nearest obstacle</span><b id="percnearest">—</b></div>
+<div class="stat"><span>Bounds (x×y×z m)</span><b id="percbounds">—</b></div>
+<div class="stat"><span>Source</span><b id="percsource" style="font-size:14px">no LiDAR points</b></div>
+<div class="stat"><span>Live decode fps</span><b id="percfps">—</b></div>
+</div>
+
+<p class="sub" id="percstatus">No scan yet. Connect for live voxel frames, or run the labeled SIM scan.</p>
+<div class="chips">
+<button id="percsim">SIM scan (synthetic room, not LiDAR)</button>
+<button id="percclear">Clear scan</button>
+</div>
+<h3>Owner face — experimental, consent-gated</h3>
+<p class="sub">One enrolled template: <b>you, the owner, only</b>, held in memory in this
+page, never uploaded, no stranger database. Everyone who doesn't match is just
+"unknown person" — never identified. Crude grayscale match, not security-grade;
+expect false accepts/rejects with lighting/angle.</p>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="percconsent" style="width:auto"> I am the owner and I consent to enrolling my face from the video snapshot above</label>
+<div class="chips">
+<button id="percenroll" disabled>Enroll owner face</button>
+<button id="percrecognize">Recognize</button>
+<button id="percdeleteface">Delete enrollment</button>
+</div>
+<p class="sub" id="percface">No owner enrolled.</p>
+<h3>Objects</h3>
+<p class="sub">Real labels only from a loaded COCO-SSD model (downloads from CDN when
+you tap — needs internet). Offline or blocked = "model not loaded", no guessed labels.</p>
+<div class="chips"><button id="percobjects">Recognize objects</button></div>
+<p class="sub" id="percobj">Model not loaded.</p>
+</div>
 
 
 <div class="card" id="twincard">
 <h2 style="margin-top:0">Twin — embodied mode</h2>
 <p class="sub">Twin loaded into the robot body as in-page software: telemetry/video/LiDAR are my
-senses, tools are gated, journal remembers. No consciousness claim, no cloud brain,
-never moves unattended. "Stop" always works.</p>
+senses, journal remembers. No consciousness claim, no cloud brain.
+ARM + Confirm explore and I run the autonomy loop; DISARM/stop stop instantly.</p>
 <p><span class="pill" id="twinsenses">no live senses</span></p>
 <p><button id="twinmock" style="width:100%">Mock Explore: OFF (offline rehearsal)</button></p>
 <div id="twinchat"></div>
@@ -96,8 +187,7 @@ never moves unattended. "Stop" always works.</p>
 </div>
 <p class="sub" id="twinproposal">No pending tool proposal.</p>
 <p><button id="twinconfirm" style="width:100%" disabled>Confirm tool</button></p>
-<p class="sub">Posture (stand/sit/damp): confirm only. Drive: type UNLOCK below + hold dead-man
-+ confirm, caps 0.6/0.8. Patrol/explore: proposals, never auto-run.</p>
+<p class="sub">Posture (stand/sit/damp): confirm only. Drive + explore/patrol: ARM + confirm, caps 0.6/0.8.</p>
 <h3>Exploration journal (this device)</h3>
 <div id="twinjournal"></div>
 <div class="chips"><button id="twinjournalexport">Export journal</button>
@@ -107,13 +197,13 @@ never moves unattended. "Stop" always works.</p>
 
 <div class="card" id="autocard">
 <h2 style="margin-top:0">Autonomous Twin — supervised</h2>
-<p class="sub">I make my own decisions in a controlled environment: watch the perimeter,
-patrol checkpoints, or explore out of curiosity — inside the geofence, stop-bubble armed
-(FreeAvoid is off on Air), battery/weather gates, journal of my choices.
-<b>Hard nonviolence:</b> never chase, ram, or contact people/animals; I yield, retreat,
-de-escalate. Supervised only — you present, heartbeat fresh, UNLOCK + dead-man for real
-motion. Real autonomous motion stays gated until T0–T5 pass and nearest-obstacle
-perception exists; SIM runs the full loop now. No unattended guard duty.</p>
+<p class="sub">I make my own decisions in a controlled environment: perimeter,
+patrol, or curiosity explore — live LiDAR stop-bubble + sectors (FreeAvoid
+off on Air), occupancy learning, geofence + 10-minute limit, battery/link
+gates. <b>Hard nonviolence:</b> never chase/ram/contact people/animals; yield,
+retreat, de-escalate. Real explore: ARMED + live LiDAR (+ Twin relay counts
+as supervisor). SIM runs the full loop labeled. DISARM stops instantly.
+No unattended guard duty.</p>
 <p><span class="pill" id="autostate">idle</span> <span class="pill" id="autosim">SIM world</span></p>
 <canvas id="automap" width="520" height="340" style="width:100%;background:#050505;border:1px solid #1e1e1e;border-radius:12px"></canvas>
 <p class="sub" id="autosay">Twin: Idle. Pick a mode — I'll take it from there.</p>
@@ -132,22 +222,22 @@ perception exists; SIM runs the full loop now. No unattended guard duty.</p>
 </div>
 
 <div class="card">
-<h2 style="margin-top:0">Drive — gated</h2>
-<p class="sub">Caps x/y 0.6, turn 0.8. Release anything = Move(0)+StopMove.
-E-stop latches until reset. Clear 3×3 m, spotter present, battery &gt;50%.</p>
-<label>Type UNLOCK (only works after VALIDATED)</label>
-<input id="unlockword" placeholder="UNLOCK" autocomplete="off">
-<p><button id="unlock" style="width:100%">Unlock drive</button></p>
+<h2 style="margin-top:0">Drive — ARM and go</h2>
+<p class="sub">Big ARM toggle up top (no dead-man). Pad drives while ARMED,
+caps 0.6/0.8. Release pad = stop. DISARM/E-STOP stop instantly.
+Clear controlled area, you present.</p>
+<label>Speed limit <span id="speedv">0.60</span> m/s (turn scales, hard caps 0.60/0.80)</label>
+<input type="range" id="speed" min="5" max="60" value="60">
 <div class="pad">
 <span></span><button data-mv="0.35,0,0">▲</button><span></span>
 <button data-mv="0,0,0.5">⟲</button><button id="stopbtn">■</button><button data-mv="0,0,-0.5">⟳</button>
-<span></span><button data-mv="-0.35,0,0">▼</button><span></span>
+<button data-mv="0,0.3,0">◀ strafe</button><button data-mv="-0.35,0,0">▼</button><button data-mv="0,-0.3,0">strafe ▶</button>
 </div>
-<p><button id="deadman">HOLD — dead-man switch</button></p>
 <div class="grid">
 <button data-sport="1004">Stand</button><button data-sport="1005">Sit</button>
 <button data-sport="1001">Damp</button><button id="resetestop">Reset e-stop</button>
 </div>
+<p><button id="explorebtn" style="width:100%">Explore (autonomous, ARMED)</button></p>
 <p style="margin-top:14px"><button class="estop" id="estop">E-STOP</button></p>
 </div>
 
@@ -158,26 +248,37 @@ E-stop latches until reset. Clear 3×3 m, spotter present, battery &gt;50%.</p>
 <li><b>T2</b> This page sole client, same Wi-Fi: Connect, send nothing, hold 2 min. Expect VALIDATED.</li>
 <li><b>T3</b> Telemetry streaming 2 min, battery/mode plausible, 0 disconnects.</li>
 <li><b>T4</b> Video 2 min, note real resolution/fps, latency &lt;1 s.</li>
-<li><b>T5</b> LiDAR frames/s steady, dog stationary. Only then UNLOCK + dead-man, gentle pad, clear area.</li>
+<li><b>T5</b> LiDAR live decode steady (fps/points/nearest), dog stationary. Then ARM, gentle pad / explore, clear controlled area, DISARM ready.</li>
 </ol>
 <p class="warn">Any fail = stop. No root/flash, no safety disable, decline every firmware update.</p>
 </details></div>
 <p class="sub">Real-dog connection unproven until your T0–T5 test — this page cannot reach your LAN from the internet, by design.</p>
 </main>
-<script src="crypto.js"></script><script src="governor.js"></script><script src="twin.js"></script><script src="autonomy.js"></script>
+<script src="crypto.js"></script><script src="unitree.js"></script><script src="governor.js"></script><script src="relay.js"></script><script src="perception.js"></script><script src="twin.js"></script><script src="autonomy.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const gov=XGGovernor.create();
-let pc,dc,hb,validated=false,topicCount=0,lastTopic={};
+let pc,dc,hb,validated=false,topicCount=0,lastTopic={},valKey=null,valRetry=null;
 let lidarN=0,lidarBytes=0,lidarT=Date.now();
 let twinBatt=null,twinMode=null,twinGait=null,twinLidarFps=null,twinLidarBytes=null,twinVideo=false;
 const log=m=>{const el=$('log');el.textContent+=new Date().toLocaleTimeString()+' '+m+'\n';el.scrollTop=el.scrollHeight;};
 const pill=(t,c)=>{$('pill').textContent=t;$('pill').className='pill '+(c||'');};
-function drivePill(){const s=gov.state;$('pill2').textContent=s.estopped?'E-STOPPED':s.canDrive?'DRIVE LIVE':s.unlocked?'unlocked — hold dead-man':'drive locked';}
+function drivePill(){const s=gov.state;$('pill2').textContent=s.estopped?'E-STOPPED':s.armed?'● ARMED':'DISARMED';
+ const b=$('armbtn');b.textContent=s.armed?'● ARMED — tap to DISARM':'○ DISARMED — tap to ARM';
+ b.classList.toggle('armed',!!s.armed);}
+// DISARM stops instantly: autonomy off + StopMove.
+function disarmAll(why){gov.disarm();stopAutonomy(why||'disarmed');try{stopMove();}catch(e){}
+ drivePill();twinSensesRefresh();}
+function armAll(){const ok=gov.arm();
+ log(ok?'ARMED — caps 0.6/0.8, DISARM stops instantly.':'ARM refused (need VALIDATED link, no e-stop).');
+ drivePill();twinSensesRefresh();return ok;}
 if(location.protocol==='https:')$('mixed').hidden=false;
 try{const saved=JSON.parse(localStorage.getItem('xgweb')||'null');
- if(saved){$('ip').value=saved.ip||'';$('key').value=saved.key||'';$('remember').checked=true;}}catch(e){}
-function send(o){if(dc&&dc.readyState==='open')dc.send(JSON.stringify(o));}
+ if(saved){$('ip').value=(saved.ip&&saved.ip!=='192.168.12.1')?saved.ip:'192.168.12.56';$('key').value=saved.key||'';$('remember').checked=true;}}catch(e){}
+let sendQ=[];function send(o){if(dc&&dc.readyState==='open')dc.send(JSON.stringify(o));else sendQ.push(o);}
+function fmtTime(d){const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());}
+function startHeartbeat(){clearInterval(hb);const beat=()=>{const now=new Date();send({type:'heartbeat',topic:'',data:{timeInStr:fmtTime(now),timeInNum:Math.floor(now.getTime()/1000)}});};beat();hb=setInterval(beat,2000);}
+function answerValidation(){if(!valKey)return;send({type:'validation',topic:'',data:XGCrypto.md5B64('UnitreeGo2_'+valKey)});log('Validation response sent — waiting for Validation Ok…');}
 function req(topic,api,param){send({type:'req',topic,data:{header:{identity:{id:Date.now(),api_id:api}},parameter:JSON.stringify(param||{})}});}
 const sport=(api,param)=>req('rt/api/sport/request',api,param);
 function stopMove(){sport(1008,{x:0,y:0,z:0});sport(1003,{});}
@@ -193,80 +294,364 @@ function showTopic(topic,data){
 async function connect(){
   const ip=$('ip').value.trim();
   if(!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)){log('Enter robot LAN IP first.');return;}
-  if($('remember').checked)localStorage.setItem('xgweb',JSON.stringify({ip,key:$('key').value.trim()}));
+  if($('remember').checked)localStorage.setItem('xgweb',JSON.stringify({ip,key:cleanKey()}));
   else localStorage.removeItem('xgweb');
+  if(cleanKey().length!==32)log('WARNING: AES key is '+cleanKey().length+'/32 hex. fw V1.1.15 data2=3 will refuse without the full per-device key.');
   disconnect(true);
   try{
     pill('signaling…');log('Creating WebRTC offer (LAN only)…');
     pc=new RTCPeerConnection({iceServers:[]});
     dc=pc.createDataChannel('data');dc.binaryType='arraybuffer';
     pc.addTransceiver('video',{direction:'recvonly'});
-    try{pc.addTransceiver('audio',{direction:'sendrecv'});}catch(e){}
+    try{pc.addTransceiver('audio',{direction:'recvonly'});}catch(e){}
     pc.ontrack=e=>{$('v').srcObject=e.streams[0];$('vid').textContent='live';twinVideo=true;log('Video track live.');twinSensesRefresh();};
-    pc.oniceconnectionstatechange=()=>log('ICE '+pc.iceConnectionState);
-    dc.onopen=()=>log('Data channel open, awaiting validation…');
+    pc.oniceconnectionstatechange=()=>{log('ICE '+pc.iceConnectionState);if(!validated)pill('ICE '+pc.iceConnectionState+'…');};
+    const peer=pc;const lost=()=>{if(peer!==pc)return;validated=false;clearInterval(hb);clearInterval(moveTimer);gov.setValidated(false);stopAutonomy('link lost');pill('link lost');drivePill();twinSensesRefresh();};
+    peer.onconnectionstatechange=()=>{if(peer!==pc)return;const c=peer.connectionState;log('Peer '+c);
+      if(c==='disconnected')disarmAll('link unstable');if(c==='failed'||c==='closed')lost();};
+    const ch=dc;ch.onclose=()=>{log('Data channel closed.');if(ch===dc)lost();};dc.onerror=e=>log('Data channel error.');
+    dc.onopen=()=>{log('Data channel open — awaiting validation challenge…');pill('validating…');sendQ.splice(0).forEach(o=>dc.send(JSON.stringify(o)));};
     dc.onmessage=e=>{
       if(typeof e.data!=='string'){const b=new Uint8Array(e.data);lidarN++;lidarBytes+=b.length;
+        percHandleBinary(b); // voxel frame if it parses; counting above either way
         const now=Date.now();if(now-lidarT>=1000){$('lidar').textContent=lidarN;$('lidarb').textContent=lidarBytes;
           twinLidarFps=lidarN;twinLidarBytes=lidarBytes;twinSensesRefresh();
           lidarN=0;lidarBytes=0;lidarT=now;}return;}
       let m;try{m=JSON.parse(e.data);}catch(x){return;}
-      if(m.type==='validation'||(m.type==='err'&&String(m.data).includes('Validation'))){
-        const key=(m.data&&m.data.key)||m.data;
-        send({type:'validation',data:XGCrypto.md5B64('UnitreeGo2_'+key)});log('Validation response sent.');return;}
-      if(String(m.data).includes('Validation Ok')&&!validated){
-        validated=true;gov.setValidated(true);pill('VALIDATED','ok');drivePill();twinJournal('link','VALIDATED live link');twinSensesRefresh();
-        log('VALIDATED — subscribing telemetry/LiDAR (read-only).');
-        ['rt/lf/lowstate','rt/lf/sportmodestate','rt/utlidar/voxel_map_compressed','rt/utlidar/lidar_state']
-          .forEach(t=>send({type:'subscribe',topic:t}));
-        send({type:'msg',topic:'rt/utlidar/switch',data:'on'});
-        hb=setInterval(()=>send({type:'heartbeat',data:{time:Math.floor(Date.now()/1000)}}),2000);
-        return;}
-      if(m.topic){topicCount++;$('topics').textContent=topicCount;showTopic(m.topic,m.data);
-        const now=Date.now();if(now-(lastTopic[m.topic]||0)>2000){lastTopic[m.topic]=now;
+      if(m.type==='heartbeat')return;
+      if(m.type==='validation'){
+        if(m.data==='Validation Ok.'){
+          if(!validated){validated=true;clearTimeout(valRetry);gov.setValidated(true);pill('VALIDATED','ok');drivePill();twinJournal('link','VALIDATED live link');twinSensesRefresh();
+            log('VALIDATED — live link. Subscribing telemetry/LiDAR.');startHeartbeat();
+            ['rt/lf/lowstate','rt/lf/sportmodestate','rt/utlidar/voxel_map_compressed','rt/utlidar/lidar_state']
+              .forEach(tp=>send({type:'subscribe',topic:tp}));
+            send({type:'vid',topic:'',data:'on'});send({type:'aud',topic:'',data:'on'});send({type:'msg',topic:'rt/utlidar/switch',data:'on'});}
+          return;}
+        if(typeof m.data==='string'&&m.data){valKey=m.data;answerValidation();
+          clearTimeout(valRetry);valRetry=setTimeout(()=>{if(!validated){log('No Validation Ok yet — resending validation…');answerValidation();}},4000);
+          return;}
+        log('Validation challenge shape: keys='+Object.keys(m).join(',')+' data='+(typeof m.data));return;}
+      if(m.type==='err'){log('Robot err: '+(m.info||m.data||'unknown'));
+        if(m.info==='Validation Needed.'&&valKey)answerValidation();return;}
+      if(m.type==='rtc_inner_req'&&m.info){send({type:'rtc_inner_req',topic:'',data:m.info});return;}
+      if(m.topic){topicCount++;$('topics').textContent=topicCount;
+        const isVoxel=/voxel_map/.test(m.topic);
+        if(isVoxel)percHandleVoxelMessage(m);
+        showTopic(m.topic,m.data);
+        const now=Date.now();if(!isVoxel&&now-(lastTopic[m.topic]||0)>2000){lastTopic[m.topic]=now;
           log(m.topic+' '+JSON.stringify(m.data).slice(0,240));}}
     };
     const offer=await pc.createOffer();await pc.setLocalDescription(offer);
     await new Promise(r=>{if(pc.iceGatheringState==='complete')r();
       else{pc.onicegatheringstatechange=()=>pc.iceGatheringState==='complete'&&r();setTimeout(r,2500);}});
+    const offerSdp=XGCrypto.mungeOffer(pc.localDescription.sdp,null);
+    log('Offer candidates: '+XGCrypto.candidateSummary(offerSdp));
     log('Signaling http://'+ip+':9991/con_notify …');
     const r=await XGCrypto.signal(ip,JSON.stringify({id:'STA_localNetwork',
-      sdp:pc.localDescription.sdp,type:pc.localDescription.type,token:''}),$('key').value.trim());
+      sdp:offerSdp,type:pc.localDescription.type,token:''}),cleanKey());
     log('Signaling OK data2='+r.data2+' path='+r.path);
-    await pc.setRemoteDescription({type:'answer',sdp:r.answerSdp});
+    log('Answer candidates: '+XGCrypto.candidateSummary(r.answerSdp));
+    await pc.setRemoteDescription({type:'answer',sdp:XGCrypto.mungeAnswer(r.answerSdp,ip)});
+    setTimeout(async()=>{ if(validated||!pc)return;
+      let pairs=''; try{const st=await pc.getStats();st.forEach(v=>{
+        if(v.type==='candidate-pair')pairs+=v.state+' req='+v.requestsSent+' resp='+v.responsesReceived+'; ';});}catch(e){}
+      log('Not validated after 15s: ice='+pc.iceConnectionState+' peer='+pc.connectionState+' pairs: '+(pairs||'none')+
+        ' Likely: phone not on same Wi-Fi as dog, router AP/client isolation, VPN on, or official app still holding the one client slot. Disconnect, wait 20s, retry.');
+      pill('ICE stuck: '+pc.iceConnectionState,'bad'); },15000);
     pill('connecting ICE/DTLS…');
   }catch(e){pill('failed','bad');log('Connect error: '+e.message);
     if(/failed to fetch|mixed|network/i.test(e.message))
       log('Likely mixed-content/CORS/LAN reachability. Same Wi-Fi? Official app closed? Try local http serve or single-file build above.');}
 }
-function disconnect(quiet){clearInterval(hb);validated=false;twinVideo=false;gov.setValidated(false);drivePill();twinSensesRefresh();
+function disconnect(quiet){clearInterval(hb);clearTimeout(valRetry);valKey=null;validated=false;twinVideo=false;gov.setValidated(false);stopAutonomy('link lost');drivePill();twinSensesRefresh();
   try{dc&&dc.close();}catch(e){} try{pc&&pc.close();}catch(e){}
   if(!quiet){pill('disconnected');log('Disconnected.');}}
 $('connect').onclick=connect;
 $('disconnect').onclick=()=>disconnect(false);
-$('unlock').onclick=()=>{const ok=gov.unlock($('unlockword').value.trim());
-  log(ok?'Drive unlocked. Hold dead-man + pad.':'Unlock refused (need VALIDATED + UNLOCK, no e-stop).');drivePill();};
-const dm=$('deadman');
-const dmOn=e=>{e.preventDefault();dm.classList.add('held');gov.setDeadman(true);drivePill();};
-const dmOff=()=>{dm.classList.remove('held');if(gov.state.deadman)stopMove();gov.setDeadman(false);drivePill();};
-dm.addEventListener('pointerdown',dmOn);dm.addEventListener('pointerup',dmOff);
-dm.addEventListener('pointerleave',dmOff);dm.addEventListener('pointercancel',dmOff);
+$('armbtn').onclick=()=>{if(gov.state.armed){disarmAll('disarmed');log('DISARMED — stopped instantly.');}else armAll();};
+$('speed').oninput=()=>{const v=gov.setSpeedCap(Number($('speed').value)/100);
+ $('speedv').textContent=v.toFixed(2);log('Speed limit '+v.toFixed(2)+' m/s.');};
+// Night vision: filter + gain + auto luminance sampling.
+let nightMode='off',nightTimer=null;
+function nightApply(luma){const r=XGPerception.nightVision(nightMode,
+  Number($('nightgain').value)/100,luma);
+ const v=$('v');v.style.filter=r.filter;
+ $('nightstate').textContent='Night vision '+nightMode+(r.active?' ACTIVE (green gain)':' off')
+  +(luma!=null?' · scene luma '+Math.round(luma):'')
+  +' — camera filter only, no IR light.';
+ return r;}
+function nightSample(){const v=$('v');if(!v.videoWidth){nightApply(null);return;}
+ try{const c=document.createElement('canvas');c.width=32;c.height=18;
+  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,32,18);
+  const d=x.getImageData(0,0,32,18).data,gray=[];
+  for(let i=0;i<d.length;i+=4)gray.push(d[i]*0.299+d[i+1]*0.587+d[i+2]*0.114);
+  nightApply(XGPerception.meanLuma(gray));}catch(e){nightApply(null);}}
+$('nightbtn').onclick=()=>{nightMode=nightMode==='off'?'auto':nightMode==='auto'?'on':'off';
+ $('nightbtn').textContent='Night vision: '+nightMode.toUpperCase()+' (tap: off → auto → on)';
+ clearInterval(nightTimer);nightTimer=null;
+ if(nightMode==='auto'){nightSample();nightTimer=setInterval(nightSample,1000);}
+ else nightApply(null);log('Night vision '+nightMode+'.');};
+$('nightgain').oninput=()=>{$('nightgainv').textContent=(Number($('nightgain').value)/100).toFixed(1);
+ if(nightMode!=='off')nightApply(null);};
 let moveTimer=null;
 document.querySelectorAll('[data-mv]').forEach(b=>{
   const [x,y,z]=b.dataset.mv.split(',').map(Number);
-  const start=e=>{e.preventDefault();const tick=()=>{const m=gov.move(x,y,z);
+  const start=e=>{e.preventDefault();clearInterval(moveTimer);stopAutonomy('manual pad');const tick=()=>{const m=gov.move(x,y,z);
       if(m)sport(1008,m);else log('Move blocked by governor.');};
     tick();moveTimer=setInterval(tick,200);};
   const end=()=>{clearInterval(moveTimer);if(gov.state.canDrive)stopMove();};
   b.addEventListener('pointerdown',start);b.addEventListener('pointerup',end);
   b.addEventListener('pointerleave',end);b.addEventListener('pointercancel',end);});
-$('stopbtn').onclick=()=>{stopMove();log('StopMove sent.');};
+$('stopbtn').onclick=()=>{stopAutonomy('manual stop');stopMove();log('StopMove sent (still '+(gov.state.armed?'ARMED':'DISARMED')+').');};
 document.querySelectorAll('[data-sport]').forEach(b=>b.onclick=()=>{
-  if(!gov.state.unlocked){log('Sport command blocked: unlock first.');return;}
+  if(!gov.state.armed){log('Sport command blocked: ARM first.');return;}
+  stopAutonomy('manual posture');
   sport(Number(b.dataset.sport),{});log('Sport '+b.dataset.sport+' sent.');});
-$('estop').onclick=()=>{gov.estop();stopMove();drivePill();log('E-STOP latched. StopMove sent.');};
-$('resetestop').onclick=()=>{gov.resetEstop();drivePill();log('E-stop reset. Re-type UNLOCK to drive.');};
+$('estop').onclick=()=>{gov.estop();stopAutonomy('e-stop');stopMove();drivePill();twinSensesRefresh();log('E-STOP latched + DISARMED. StopMove sent.');};
+$('resetestop').onclick=()=>{gov.resetEstop();drivePill();log('E-stop reset. Re-ARM to drive.');};
+// Backgrounded page: stop the held-pad repeat, autonomy and motion.
+const haltHidden=()=>{clearInterval(moveTimer);stopAutonomy('page hidden');if(gov.state.canDrive)stopMove();};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)haltHidden();});
+window.addEventListener('pagehide',haltHidden);
 window.addEventListener('beforeunload',()=>{try{stopMove();}catch(e){}});
+
+// ---- Twin Relay (go.xyqen.com/relay; logic + gates in relay.js) ----
+let relayCode=XGRelay.generateCode(),relayClient=null;
+$('relaycode').textContent=relayCode;
+const relayExecutor=XGRelay.createExecutor({gov,sport,stopMove,
+  getValidated:()=>validated,
+  // Twin connected + ARMED = autonomous explore.
+  onArm:()=>{drivePill();twinSensesRefresh();
+    return 'executed:arm ARMED + explore: '+startAutonomyMode('explore',false);},
+  onDisarm:()=>{stopAutonomy('relay disarm');drivePill();twinSensesRefresh();},
+  onAutonomy:mode=>'executed:'+mode+': '+startAutonomyMode(mode,false),
+  onChange:()=>{drivePill();twinSensesRefresh();}});
+function relayNewCode(){$('relaycode').textContent=relayCode=XGRelay.generateCode();}
+$('relaytoggle').onclick=async()=>{
+  const btn=$('relaytoggle');
+  if(relayClient&&relayClient.running){
+    relayClient.stop();relayClient=null;
+    relayExecutor.cancelBurst();
+    relayNewCode();btn.textContent='Start Twin Relay';
+    $('relaystatus').textContent='Relay stopped. New code shown — Tell Twin this code when you start again.';
+    log('Twin Relay stopped.');return;
+  }
+  btn.disabled=true;$('relaystatus').textContent='Starting relay…';
+  relayClient=XGRelay.createClient({code:relayCode,
+    fetchFn:(url,opts)=>fetch(url,opts),
+    getTelemetry:()=>{const s=gov.state,perc=percAutonomy();
+      return{validated,battery:twinBatt,
+      mode:twinMode,gait:twinGait,lidarFps:perc.fps||twinLidarFps,
+      lidarBytes:twinLidarBytes,video:twinVideo,armed:s.armed,
+      estopped:s.estopped,lidarNearestM:perc.nearest,
+      lidarSectors:perc.sectors,autonomyState:auto.state,
+      autonomyMode:auto.mode,nightVision:nightMode};},
+    executeCommand:cmd=>{const r=relayExecutor.execute(cmd);
+      log('Relay command '+cmd.type+' -> '+r);drivePill();twinSensesRefresh();
+      return r;},
+    onStatus:t=>{$('relaystatus').textContent=t;}});
+  try{
+    await relayClient.start();
+    btn.textContent='Stop Twin Relay';
+    log('Twin Relay started — Tell Twin the code on the Relay card.');
+    if(gov.state.armed&&validated&&!auto.running)
+      log('Relay connected while ARMED — autonomous explore: '
+        +startAutonomyMode('explore',false));
+  }catch(e){
+    relayClient=null;relayNewCode();
+    $('relaystatus').textContent='Relay failed: '+e.message+
+      ' New code shown — tap Start Twin Relay to retry, then Tell Twin this code.';
+    log('Twin Relay start failed: '+e.message);
+  }finally{btn.disabled=false;}
+};
+
+// ---- Perception (perception.js): 3D scan, owner face, objects ----
+const percCloud=new XGPerception.PointCloud();
+const percOwner=new XGPerception.OwnerFace();
+const percObjects=new XGPerception.ObjectRecognizer();
+let percYaw=-0.6,percPitch=0.6,percMode='chase',percLookYaw=0,percLookPitch=0,percLiveMs=null,percLiveFrames=0,percVoxelFails=0,percRenderT=0,percFrameTimes=[];
+function percStats(){return percCloud.stats({minZ:0.1,maxZ:1.5,ignoreRadius:0.25});}
+function percRender(){
+  const cv=$('perccanvas');if(!cv)return;
+  let view=percCloud;
+  if(percCloud.count>25000){view=new XGPerception.PointCloud();
+    view.addPoints(percCloud.voxelDownsample(0.1),{sim:percCloud.sim,replace:true});}
+  const ctx=cv.getContext('2d');
+  if(percMode==='chase'||percMode==='pov')
+    view.drawCamera(ctx,cv.width,cv.height,{mode:percMode,lookYaw:percLookYaw,lookPitch:percLookPitch});
+  else view.draw(ctx,cv.width,cv.height,{yaw:percYaw,pitch:percPitch});
+  const st=percStats();
+  $('percpoints').textContent=st.count;
+  $('percnearest').textContent=st.nearest
+    ?st.nearest.distance.toFixed(2)+' m @ '+Math.round(st.nearest.bearingDeg)+'°'
+    :'— unknown';
+  $('percbounds').textContent=st.bounds
+    ?[0,1,2].map(a=>(st.bounds.max[a]-st.bounds.min[a]).toFixed(1)).join('×'):'—';
+  if(st.bounds)$('percbounds').title='min '+st.bounds.min.map(v=>v.toFixed(2)).join(', ')
+    +' · max '+st.bounds.max.map(v=>v.toFixed(2)).join(', ');
+  $('percsource').textContent=st.label;
+  const now=Date.now();percFrameTimes=percFrameTimes.filter(t=>now-t<2000);
+  $('percfps').textContent=percLiveMs?(percFrameTimes.length/2).toFixed(1):'—';
+}
+function percRenderThrottled(){const now=Date.now();
+  if(now-percRenderT>=50){percRenderT=now;percRender();}}
+// One parsed voxel frame replaces the scan (it's a snapshot grid, not a
+// trail). Empty frame = nearest unknown, never "all clear".
+function percHandleVoxelMessage(m,preParsed){
+  try{
+    const r=preParsed||XGPerception.parseVoxelMapCompressed(m);
+    percCloud.addPoints(r.points,{replace:true,sim:false});
+    percLiveMs=Date.now();percLiveFrames++;percFrameTimes.push(percLiveMs);
+    if(percLiveFrames===1||percLiveFrames%50===0)
+      log('LiDAR frame decoded: '+percCloud.count+' pts ('+r.label+')');
+    const st=percStats();
+    $('percstatus').textContent='LIVE LiDAR decoded: '+percLiveFrames
+      +' frames · '+percCloud.count+' pts · nearest '
+      +(st.nearest?st.nearest.distance.toFixed(2)+' m':'unknown')
+      +' · LiDAR camera live, sectors feed autonomy avoidance.';
+    percRenderThrottled();
+    return true;
+  }catch(e){
+    percVoxelFails++;
+    if(percVoxelFails===1||percVoxelFails%50===0)
+      log('Voxel frame did not parse ('+percVoxelFails+'): '+e.message
+        +' — still counting LiDAR bytes, no fake points.');
+    $('percstatus').textContent='Voxel frames not parsing yet ('+percVoxelFails
+      +' failed: '+e.message+'). Still counting LiDAR bytes above; scan stays '
+      +(percCloud.count?'as-is.':'empty — no fake map.');
+    return false;
+  }
+}
+// Binary dc frames (v3.1): the dog's real LiDAR framing is
+// [uint16-LE headerLen][2 reserved][JSON header][LZ4 voxel payload]
+// (or Air SLAM uint16-mm). Decode it — this is the live camera feed.
+function percHandleBinary(b){
+  try{
+    const r=XGPerception.parseBinaryLidarFrame(b);
+    return percHandleVoxelMessage(null,r);
+  }catch(e){
+    percVoxelFails++;
+    if(percVoxelFails===1||percVoxelFails%50===0)
+      log('Binary LiDAR frame did not decode ('+percVoxelFails+'): '
+        +e.message+' — counting bytes, no fake points.');
+    return false;
+  }
+}
+// Autonomy stop-bubble feed: only fresh-decoded real frames count.
+// SIM points never feed real autonomy; stale age blocks in autonomy.js.
+function percAutonomy(){
+  const now=Date.now();
+  const fps=percFrameTimes.filter(t=>now-t<2000).length/2;
+  if(percCloud.sim||percLiveMs===null)
+    return {known:false,nearest:null,bearing:0,ageMs:null,sectors:null,fps:0};
+  const st=percStats();
+  return {known:true,ageMs:now-percLiveMs,fps,
+    nearest:st.nearest?st.nearest.distance:null,
+    bearing:st.nearest?st.nearest.bearingDeg*Math.PI/180:0,
+    sectors:percCloud.sectors()};
+}
+$('percsim').onclick=()=>{
+  const sim=XGPerception.simRoomPoints();
+  percCloud.addPoints(sim.points,{replace:true,sim:true});
+  percLiveMs=null; // SIM is not live perception, never feeds autonomy
+  $('percstatus').textContent=sim.label+' · '+percCloud.count
+    +' pts. Drag to orbit. Live voxel frames will replace this.';
+  percRender();log('Perception SIM scan (synthetic, labeled SIM).');
+};
+$('percclear').onclick=()=>{percCloud.clear();percLiveMs=null;
+  $('percstatus').textContent='Scan cleared. No points — nearest unknown, not all-clear.';
+  percRender();};
+(()=>{const cv=$('perccanvas');let drag=null;
+  cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};
+    cv.setPointerCapture(e.pointerId);});
+  cv.addEventListener('pointermove',e=>{if(!drag)return;
+    if(percMode==='chase'||percMode==='pov'){
+      percLookYaw=Math.max(-1.2,Math.min(1.2,percLookYaw-(e.clientX-drag.x)*0.005));
+      percLookPitch=Math.max(-0.5,Math.min(0.5,percLookPitch+(e.clientY-drag.y)*0.003));
+    }else{
+      percYaw+=(e.clientX-drag.x)*0.01;
+      percPitch=Math.max(-0.2,Math.min(1.45,percPitch+(e.clientY-drag.y)*0.01));
+    }
+    drag={x:e.clientX,y:e.clientY};percRender();});
+  const end=()=>{drag=null;};
+  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+})();
+// Owner face: snapshot from the live video element.
+async function percFaceVector(){
+  const v=$('v');
+  if(!v.videoWidth)throw new Error('no live video frame — Connect first; '
+    +'the snapshot comes from the video above');
+  let box=null,how='';
+  const d=await XGPerception.detectFacesWeb(v);
+  if(d.available&&d.faces.length){
+    box=d.faces.slice().sort((a,b)=>b.width*b.height-a.width*a.height)[0];
+    how='face box detected';
+  }else{
+    how=(d.available?'no face detected':'no FaceDetector in this browser')
+      +' — center crop used, face the camera centered';
+    const w=v.videoWidth,h=v.videoHeight,s=Math.min(w,h)*0.6;
+    box={x:(w-s)/2,y:(h-s)/2,width:s,height:s};
+  }
+  return {vec:XGPerception.faceVectorFromImage(v,box),how};
+}
+$('percconsent').onchange=()=>{$('percenroll').disabled=!$('percconsent').checked;};
+$('percenroll').onclick=async()=>{
+  if(!$('percconsent').checked){
+    $('percface').textContent='Enrollment refused: tick the owner-consent box first.';return;}
+  $('percface').textContent='Snapshotting video…';
+  try{
+    const {vec,how}=await percFaceVector();
+    percOwner.enroll(vec,{consent:true});
+    $('percface').textContent='Owner enrolled (in memory only, '+how+'). '
+      +'Tap Recognize to test. Delete enrollment wipes it.';
+    log('Owner face enrolled (experimental, in-memory only).');
+  }catch(e){$('percface').textContent='Enroll failed: '+e.message;}
+};
+$('percrecognize').onclick=async()=>{
+  if(!percOwner.isEnrolled){
+    $('percface').textContent='unknown person — no owner enrolled, so nobody '
+      +'can match. Non-owners are never identified.';return;}
+  $('percface').textContent='Snapshotting video…';
+  try{
+    const {vec,how}=await percFaceVector();
+    const m=percOwner.match(vec);
+    $('percface').textContent=m.label+' · score '
+      +(m.score===null?'—':m.score.toFixed(2))+' (threshold '+m.threshold
+      +', '+how+'). '+m.note+'.';
+  }catch(e){$('percface').textContent='Recognize failed: '+e.message
+    +' — result: unknown person.';}
+};
+$('percdeleteface').onclick=()=>{percOwner.deleteEnrollment();
+  $('percface').textContent='Enrollment deleted. No owner enrolled — '
+    +'everyone is "unknown person" now.';
+  log('Owner face enrollment deleted.');};
+$('percobjects').onclick=async()=>{
+  const v=$('v');
+  if(!v.videoWidth){$('percobj').textContent='No live video frame — Connect '
+    +'first. Model not loaded, no labels guessed.';return;}
+  $('percobjects').disabled=true;
+  try{
+    if(!percObjects.isLoaded){
+      $('percobj').textContent='Loading COCO-SSD model (CDN, needs internet)…';
+      const st=await percObjects.load();
+      if(!percObjects.isLoaded){
+        $('percobj').textContent='Model not loaded/offline — '+st
+          +'. No object labels guessed.';return;}
+    }
+    const r=await percObjects.detect(v,0.5);
+    $('percobj').textContent=r.detections.length
+      ?r.status+': '+r.detections.map(d=>d.label+' '
+        +Math.round(d.score*100)+'%').join(', ')
+      :r.status+': no objects above 50% in this frame.';
+  }catch(e){$('percobj').textContent='Object recognition failed: '+e.message
+    +' — model not loaded/offline, no labels guessed.';}
+  finally{$('percobjects').disabled=false;}
+};
+percRender();
+$('perccam').onclick=()=>{percMode='chase';percLookYaw=0;percLookPitch=0;percRender();log('LiDAR camera: chase angle.');};
+$('percpov').onclick=()=>{percMode='pov';percLookYaw=0;percLookPitch=0;percRender();log('LiDAR camera: dog POV.');};
+$('perctop2').onclick=()=>{percMode='top';percPitch=1.45;percYaw=0;percRender();log('LiDAR top-down view.');};
+$('perc3d2').onclick=()=>{percMode='orbit';percPitch=0.6;percYaw=-0.6;percRender();log('LiDAR orbit 3D.');};
 
 // ---- Twin embodied mode ----
 let twinMock=false,twinTick=0,twinPending=null,twinSpeak=false,twinMockTimer=null;
@@ -277,7 +662,9 @@ function twinSenses(){
     battery:twinBatt,mode:twinMode,gait:twinGait,lidarFps:twinLidarFps,
     lidarBytes:twinLidarBytes,videoLive:twinVideo,topics:topicCount,
     lastTopic:Object.keys(lastTopic).pop()||null});}
-  const g=gov.state;s.estopped=g.estopped;s.unlocked=g.unlocked;s.deadman=g.deadman;
+  const g=gov.state;s.estopped=g.estopped;s.armed=g.armed;
+  s.lidarNearestM=percAutonomy().nearest;
+  try{s.autonomyState=auto.state;}catch(e){s.autonomyState=null;}
   return s;
 }
 function twinSensesRefresh(){$('twinsenses').textContent=XGTwin.sensesLine(twinSenses());}
@@ -305,9 +692,10 @@ function twinSay(text){
   twinPending=r.proposal;
   $('twinproposal').textContent=twinPending
     ?'Pending: '+twinPending.label+' [gate: '+twinPending.gate+']'+
-     (twinPending.gate==='drive'?' — UNLOCK below, hold dead-man, then Confirm.'
+     ((twinPending.gate==='drive'||twinPending.gate==='arm')
+      ?' — ARM, then Confirm.'
       :twinPending.gate==='confirm'?' — tap Confirm to send.'
-      :' — proposal/read only, Confirm just logs it.')
+      :' — read only, Confirm just logs it.')
     :'No pending tool proposal.';
   $('twinconfirm').disabled=!twinPending;
   if(twinPending&&twinPending.tool==='stop')twinExecute();
@@ -325,12 +713,16 @@ function twinExecute(){
   twinPending=null;$('twinconfirm').disabled=true;
   $('twinproposal').textContent='Executed/logged: '+prop.label;
   twinJournal('execute',prop.label+(twinMock?' (MOCK)':''));
-  if(prop.tool==='stop'){gov.lock();stopMove();drivePill();
-    twinAppend('Twin','Stopped and locked.');twinSensesRefresh();return;}
+  if(prop.tool==='stop'){disarmAll('twin stop');
+    twinAppend('Twin','Stopped and DISARMED.');twinSensesRefresh();return;}
+  if(prop.gate==='arm'){
+    const r=startAutonomyMode(prop.tool,twinMock);
+    twinAppend('Twin','Autonomy: '+r);twinSensesRefresh();return;}
   if(twinMock){twinAppend('Twin','MOCK executed: '+prop.label+'. Nothing real moved.');return;}
   if(prop.sport){sport(prop.sport,{});log('Twin sport '+prop.sport+' sent.');
     twinAppend('Twin','Sent: '+prop.label+'. Watch the body.');}
   else if(prop.gate==='drive'){
+    stopAutonomy('twin drive step');
     const end=Date.now()+1200;
     const step=()=>{
       if(!gov.state.canDrive||Date.now()>end){stopMove();
@@ -339,7 +731,7 @@ function twinExecute(){
       const m=gov.move(prop.x,prop.y,prop.z);if(m)sport(1008,m);
       setTimeout(step,150);};
     step();
-  }else{twinAppend('Twin','Logged proposal: '+prop.label+'. Nothing moves on a proposal.');}
+  }else{twinAppend('Twin','Logged: '+prop.label+'.');}
   twinSensesRefresh();
 }
 $('twinsend').onclick=()=>{const t=$('twininput').value;$('twininput').value='';twinSay(t);};
@@ -391,12 +783,22 @@ function autoPerception(){
   let nearest=9,nb=0;
   for(const o of autoObstacles){const d=Math.hypot(o.x-autoPose.x,o.y-autoPose.y)-o.r;
     if(d<nearest){nearest=d;nb=bear(o);}}
-  const g=gov.state;
+  const g=gov.state,perc=percAutonomy();
+  let sectors=perc.sectors;
+  if(sim){sectors=[];for(let i=0;i<16;i++){
+    const ang=autoPose.heading+i*2*Math.PI/16;let best=4;
+    for(const o of autoObstacles){const dx=o.x-autoPose.x,dy=o.y-autoPose.y;
+      const t=dx*Math.cos(ang)+dy*Math.sin(ang);if(t<=0)continue;
+      const perp=Math.abs(-dx*Math.sin(ang)+dy*Math.cos(ang));
+      if(perp<o.r)best=Math.min(best,Math.max(0,t-Math.sqrt(o.r*o.r-perp*perp)));}
+    sectors.push(best);}}
   return Object.assign(XGAutonomy.defaultPerception(),{
-    mock:sim,validated:sim?true:validated,t0t5Pass:false,
-    obstacleKnown:sim,battery:sim?Math.round(autoBatt):twinBatt,
-    lidarAgeMs:sim?50:(twinLidarFps?100:null),videoLive:sim?true:twinVideo,
-    nearestObstacleM:sim?nearest:null,obstacleBearing:nb,
+    mock:sim,validated:sim?true:validated,
+    obstacleKnown:sim?true:perc.known,battery:sim?Math.round(autoBatt):twinBatt,
+    lidarAgeMs:sim?50:perc.ageMs,videoLive:sim?true:twinVideo,
+    nearestObstacleM:sim?nearest:perc.nearest,
+    obstacleBearing:sim?nb:autoPose.heading+perc.bearing,
+    sectorRangesM:sectors,
     personM:sim?near(autoPerson):null,personBearing:bear(autoPerson),
     animalM:sim?near(autoAnimal):null,animalBearing:bear(autoAnimal),
     motionDetected:!!(sim&&(autoPerson||autoAnimal)),
@@ -404,7 +806,8 @@ function autoPerception(){
     geofence:{cx:0,cy:0,r:Math.max(2,Number($('autogeo').value)||5)},
     heartbeatAgeMs:$('autosup').checked?100:99999,
     supervisorPresent:$('autosup').checked,
-    unlocked:g.unlocked,deadman:g.deadman,estopped:g.estopped});
+    twinConnected:!!(relayClient&&relayClient.running),
+    armed:g.armed,estopped:g.estopped,nowMs:Date.now()});
 }
 function autoDraw(){
   const cv=$('automap'),ctx=cv.getContext('2d'),R=Number($('autogeo').value)||5;
@@ -431,39 +834,117 @@ function autoShow(dec){
 }
 function autoStep(){
   const dec=auto.step(autoPerception());
-  if($('autosimmode').checked){
-    const dt=0.25,c=Math.cos(autoPose.heading),s=Math.sin(autoPose.heading);
-    autoPose.x+=(dec.velocity.x*c-dec.velocity.y*s)*dt;
-    autoPose.y+=(dec.velocity.x*s+dec.velocity.y*c)*dt;
-    autoPose.heading+=dec.velocity.z*dt;
+  const sim=$('autosimmode').checked;
+  const dt=0.25,c=Math.cos(autoPose.heading),s=Math.sin(autoPose.heading);
+  autoPose.x+=(dec.velocity.x*c-dec.velocity.y*s)*dt;
+  autoPose.y+=(dec.velocity.x*s+dec.velocity.y*c)*dt;
+  autoPose.heading+=dec.velocity.z*dt;
+  if(sim){
     autoBatt=Math.max(0,autoBatt-0.01);
     for(const b of [autoPerson,autoAnimal])if(b){b.x+=b.vx*dt;b.y+=b.vy*dt;
       if(Math.hypot(b.x,b.y)>6){if(b===autoPerson)autoPerson=null;else autoAnimal=null;}}
-  }else if(dec.velocity.x||dec.velocity.y||dec.velocity.z){
-    // Real path only reachable when every gate passes (T0-T5 + obstacle
-    // perception + UNLOCK + dead-man); governor re-checks caps/gates.
-    const m=gov.move(dec.velocity.x,dec.velocity.y,dec.velocity.z);
-    if(m)sport(1008,m);else stopMove();
+  }else{
+    if(dec.sport&&dec.sport!==1003&&gov.state.armed)sport(dec.sport,{});
+    else{const m=gov.move(dec.velocity.x,dec.velocity.y,dec.velocity.z);
+      if(m&&(m.x||m.y||m.z))sport(1008,m);else stopMove();}
   }
-  if(dec.sport&&!$('autosimmode').checked&&gov.state.unlocked)sport(dec.sport,{});
   autoShow(dec);
   if(dec.alert)twinJournal('perimeter-alert',dec.say);
-  if(!auto.running){clearInterval(autoTimer);autoTimer=null;}
+  if(!auto.running){clearInterval(autoTimer);autoTimer=null;
+    if(!sim)stopMove();
+    if(dec.state==='timeout'){gov.disarm();drivePill();
+      log('Autonomy time limit — DISARMED.');}
+    twinJournal('autonomy-stop',dec.state+': '+dec.reason);}
 }
-document.querySelectorAll('[data-auto]').forEach(b=>b.onclick=()=>{
-  const dec=auto.start(b.dataset.auto,autoPerception());
-  twinJournal('autonomy-start',b.dataset.auto+': '+dec.reason);
+function startAutonomyMode(mode,simOverride){
+  if(simOverride!==undefined)$('autosimmode').checked=!!simOverride;
+  $('autosim').textContent=$('autosimmode').checked?'SIM world':'REAL (ARMED)';
+  const dec=auto.start(mode,autoPerception());
+  twinJournal('autonomy-start',mode+': '+dec.reason
+    +($('autosimmode').checked?' (SIM)':' (REAL, ARMED)'));
   autoShow(dec);
   clearInterval(autoTimer);
   if(auto.running)autoTimer=setInterval(autoStep,250);
-});
-$('autopause').onclick=()=>{clearInterval(autoTimer);autoTimer=null;
+  return dec.state+': '+dec.reason;
+}
+function stopAutonomy(why){
+  if(autoTimer){clearInterval(autoTimer);autoTimer=null;}
+  if(auto.running)auto.pause(why||'stopped');
+}
+document.querySelectorAll('[data-auto]').forEach(b=>b.onclick=()=>{
+  log('Autonomy '+b.dataset.auto+': '+startAutonomyMode(b.dataset.auto));});
+$('explorebtn').onclick=()=>{
+  if(!gov.state.armed&&!armAll()){log('Explore needs ARMED + validated link.');return;}
+  log('Explore: '+startAutonomyMode('explore',false));};
+$('autopause').onclick=()=>{stopAutonomy('paused by operator');
   stopMove();autoShow(auto.pause('paused by operator'));};
 $('autoperson').onclick=()=>{autoPerson={x:4,y:0,vx:-0.45,vy:0.05};
   $('autosay').textContent='Twin: Someone is coming in — watch me yield, never chase.';autoDraw();};
 $('autoanimal').onclick=()=>{autoAnimal={x:-4,y:1,vx:0.4,vy:-0.05};autoDraw();};
-$('estop').addEventListener('click',()=>{clearInterval(autoTimer);autoTimer=null;});
 autoDraw();
 
-log('Ready. Same Wi-Fi as dog, official app closed, enter IP, Connect.');
-</script></body></html>
+
+const cleanKey=()=>$('key').value.replace(/[^0-9a-fA-F]/g,'').toLowerCase();
+function keyRefresh(){const k=cleanKey();$('keystate').textContent=k.length===32?'Key: 32 hex ready ✓ (not shown, not logged)':'Key: '+k.length+'/32 hex — fw V1.1.15 needs full 32.';$('keystate').className='sub '+(k.length===32?'ok':'warn');}
+$('key').addEventListener('input',keyRefresh);keyRefresh();
+function applyFetchedKey(c,total){
+  $('key').value=c.key;keyRefresh();
+  $('fetchchoices').innerHTML='';
+  $('fetchstate').textContent='Key fetched + saved in this page (masked …'+c.key.slice(-4)+') — '+c.alias+' · SN '+c.snMasked+(total>1?' · '+total+' devices found':'')+'. Same Wi-Fi, official app closed, Connect.';
+  $('fetchstate').className='sub ok';
+  log('AES key fetched (masked …'+c.key.slice(-4)+').');
+}
+$('fetchkey').onclick=async()=>{
+  const email=$('uemail').value.trim(),pass=$('upass').value;
+  $('upass').value=''; // clear before any network work
+  if(!email.includes('@')||!pass){$('fetchstate').textContent='Enter your Unitree email and password first.';$('fetchstate').className='sub warn';return;}
+  $('fetchkey').disabled=true;
+  $('fetchstate').textContent='Logging in to Unitree + fetching your dog\'s key…';$('fetchstate').className='sub';
+  $('fetchchoices').innerHTML='';
+  try{
+    const got=await XGUnitree.fetchKey(email,pass);
+    if(got.length===1)applyFetchedKey(got[0],1);
+    else{
+      $('fetchstate').textContent=got.length+' bound devices with keys — pick your dog (masked):';
+      got.forEach(c=>{const b=document.createElement('button');b.type='button';b.textContent=c.label;
+        b.onclick=()=>applyFetchedKey(c,got.length);$('fetchchoices').appendChild(b);});
+    }
+  }catch(e){
+    $('fetchstate').textContent='Fetch failed: '+e.message;$('fetchstate').className='sub bad';
+    log('Unitree key fetch failed (see fetch message above).');
+  }finally{$('fetchkey').disabled=false;}
+};
+$('copylog').onclick=async()=>{try{await navigator.clipboard.writeText($('log').textContent);log('Log copied — paste to Twin (contains no key).');}catch(e){log('Copy failed: select log manually.');}};
+log('Ready v4.0. Dog 192.168.12.56 fw V1.1.15: Fetch key from Unitree above (or APK Pair step 4 if CORS blocks), same Wi-Fi, official app closed, Connect. Twin Relay card up top.');
+</script><script>
+(()=>{const $=id=>document.getElementById(id),main=document.querySelector('main');
+const names=['Connect','Drive','Vision','Twin','More'];
+const pick=c=>c.id==='perccard'?2:c.querySelector('#connect')||c.id==='mixed'?0:c.querySelector('#v,[data-mv],.stat')?1:c.id==='perccard'?2:['twincard','autocard','relaycard'].includes(c.id)?3:4;
+const cards=[...main.children].filter(e=>e.classList.contains('card'));
+const bar=document.createElement('div');bar.id='bar';
+const row=document.createElement('div');row.className='row';row.append($('armbtn'),$('estop'));
+bar.append(main.querySelector('h1'),$('pill'),' ',$('pill2'),row);
+main.querySelector(':scope>.sub')?.remove();
+const panels=names.map(()=>{const d=document.createElement('div');d.className='panel';return d;});
+cards.forEach(c=>panels[pick(c)].append(c));
+[...main.children].forEach(e=>{if(e.tagName!=='SCRIPT'&&!(e.tagName==='P'&&!e.textContent.trim()))panels[4].append(e);});
+main.prepend(bar,...panels);
+// Drive: video, then controls; night vision and readouts go underneath.
+const vc=$('v').closest('.card'),extra=document.createElement('div');extra.className='card';
+[...vc.children].forEach(e=>{if(e.id!=='v')extra.append(e);});panels[1].append(extra);
+const dc0=document.querySelector('[data-mv]').closest('.card'),help=dc0.querySelector('.sub');if(help)dc0.append(help);
+const nav=document.createElement('nav');nav.id='tabs';nav.setAttribute('role','tablist');
+const show=i=>{panels.forEach((p,n)=>p.hidden=n!==i);[...nav.children].forEach((b,n)=>b.setAttribute('aria-selected',n===i));
+ try{localStorage.setItem('xg-tab',i)}catch(e){}scrollTo(0,0);};
+names.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('role','tab');b.onclick=()=>show(i);nav.append(b);});
+document.body.append(nav);
+let t=0;try{t=Number(localStorage.getItem('xg-tab'))||0}catch(e){}show(names[t]?t:0);
+const paint=()=>bar.classList.toggle('armed',$('armbtn').classList.contains('armed'));
+new MutationObserver(()=>{paint();navigator.vibrate?.(40);}).observe($('armbtn'),{attributes:true,attributeFilter:['class']});paint();
+const labels={'0,0,0.5':'Turn left','0,0,-0.5':'Turn right'};
+document.querySelectorAll('[data-mv]').forEach(b=>{const l=labels[b.dataset.mv];if(l)b.setAttribute('aria-label',l);});
+$('stopbtn').setAttribute('aria-label','Stop moving');
+addEventListener('keydown',e=>{if(e.key==='Escape')$('estop').click();});
+})();
+</script>
+</body></html>

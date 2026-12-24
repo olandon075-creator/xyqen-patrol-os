@@ -7,7 +7,7 @@ public class AutonomyTest {
         Autonomy.Perception p=new Autonomy.Perception();
         p.mock=true;p.validated=true;p.obstacleKnown=true;p.battery=90;
         p.lidarAgeMs=50L;p.nearestObstacleM=9.0;p.heartbeatAgeMs=100L;
-        p.supervisorPresent=true;p.unlocked=true;p.deadman=true;return p;
+        p.supervisorPresent=true;p.armed=true;p.nowMs=1000;return p;
     }
     public static void main(String[] a){
         // Explore sim: integrate pose, stays in geofence, visits places.
@@ -62,12 +62,35 @@ public class AutonomyTest {
         Autonomy a5=new Autonomy();Autonomy.Perception p5=base();
         a5.start("explore",p5);p5.heartbeatAgeMs=20000L;
         ok(a5.step(p5).action.equals("stop")&&!a5.running(),"heartbeat stop");
-        Autonomy.Perception real=base();real.mock=false;
-        ok(new Autonomy().gateBlock(real).contains("T0-T5"),"real T0-T5 gate");
-        real.t0t5Pass=true;real.obstacleKnown=false;
-        ok(new Autonomy().gateBlock(real).contains("obstacle"),"real obstacle gate");
+        Autonomy.Perception real=base();real.mock=false;real.obstacleKnown=false;
+        ok(new Autonomy().gateBlock(real).contains("LiDAR"),"real LiDAR gate");
         real.obstacleKnown=true;
-        ok(new Autonomy().gateBlock(real)==null,"real gates pass");
+        ok(new Autonomy().gateBlock(real)==null,"real gates pass ARMED+LiDAR");
+        real.armed=false;
+        ok(new Autonomy().gateBlock(real).contains("DISARMED"),"real needs ARMED");
+        real.armed=true;real.supervisorPresent=false;
+        ok(new Autonomy().gateBlock(real)!=null,"real needs supervisor/Twin");
+        real.twinConnected=true;
+        ok(new Autonomy().gateBlock(real)==null,"Twin relay = supervisor");
+        // DISARM / link loss / time limit stop real explore instantly.
+        Autonomy a6=new Autonomy();Autonomy.Perception p6=base();
+        p6.mock=false;p6.obstacleKnown=true;
+        a6.start("explore",p6);p6.armed=false;p6.nowMs=2000;
+        ok(a6.step(p6).reason.contains("DISARMED")&&!a6.running(),"disarm stops");
+        p6.armed=true;a6.start("explore",p6);p6.validated=false;
+        ok(a6.step(p6).reason.contains("link lost")&&!a6.running(),"link loss stops");
+        p6.validated=true;p6.nowMs=1000;p6.maxRunMs=60000;
+        a6.start("explore",p6);p6.nowMs=1000+61000;
+        ok(a6.step(p6).state.equals("timeout")&&!a6.running(),"time limit stops");
+        // Sector-only perception derives nearest + occupancy learning.
+        Autonomy a7=new Autonomy();Autonomy.Perception p7=base();
+        p7.mock=false;p7.obstacleKnown=true;p7.nearestObstacleM=null;
+        Double[] sec=new Double[16];
+        java.util.Arrays.fill(sec,4.0);sec[0]=0.5;
+        p7.sectorRangesM=sec;
+        a7.start("explore",p7);
+        ok(a7.step(p7).action.equals("avoid"),"sector stop-bubble avoid");
+        ok(a7.grid.stats()[0]>0,"sector occupancy learning");
         ok(Autonomy.violentIntent("chase him"),"violent chase");
         ok(!Autonomy.violentIntent("patrol the yard"),"patrol ok");
         System.out.println("autonomy java tests PASS "+n);

@@ -65,7 +65,7 @@ const XGCrypto = (() => {
         F=(F+A+K[i]+M[g])>>>0; A=D;D=C;C=B; B=(B+rot(F,Sh[i]))>>>0; }
       a0=(a0+A)>>>0;b0=(b0+B)>>>0;c0=(c0+C)>>>0;d0=(d0+D)>>>0; }
     return [a0,b0,c0,d0].map(v=>[0,8,16,24].map(s=>((v>>>s)&255).toString(16).padStart(2,'0')).join('')).join(''); }
-  const md5B64 = s => b64e(te.encode(md5hex(s)));
+  const md5B64 = s => b64e(hexd(md5hex(s))); // base64(raw MD5 digest bytes), NOT base64(hex text)
 
   // ---- RSA PKCS#1 v1.5 encrypt from SPKI base64 (BigInt modexp) ----
   function parseSpki(der){ let i=0; const rd=()=>{ if(der[i++]!==0x30)throw new Error('spki seq'); let l=der[i++];
@@ -116,9 +116,8 @@ const XGCrypto = (() => {
     if(!data1)throw new Error('con_notify no data1');
     let plain;
     if(data2==='1')plain=data1;
-    else if(data2==='2'){ // fw<1.1.15: static key REDACTED in public repo; enter it as the AES key
-      if(!aesKeyHex||!aesKeyHex.trim())throw new Error('data2=2 AES key required (32 hex; static key redacted in public repo, stays in this page)');
-      const key=hexd(aesKeyHex); if(key.length!==16)throw new Error('AES key must be 32 hex chars');
+    else if(data2==='2'){ // fw<1.1.15: static key built into official app / open-source drivers, handled automatically
+      throw new Error('data2=2 static key redacted in public copy'); // REDACTED
       plain=await gcmDecrypt(data1,key); }
     else if(data2==='3'){ if(!aesKeyHex||!aesKeyHex.trim())throw new Error('data2=3 per-device AES key required (32 hex dev.key, stays in this page)');
       const key=hexd(aesKeyHex); if(key.length!==16)throw new Error('AES key must be 16 bytes / 32 hex');
@@ -135,6 +134,44 @@ const XGCrypto = (() => {
     if(!sdp)throw new Error('empty SDP answer');
     if(sdp==='reject')throw new Error('robot busy: close official Unitree app, wait 20s, retry');
     return {answerSdp:sdp,data2,path}; }
-  return {b64e,b64d,hexd,hexe,aesEcb,md5hex,md5B64,rsaEncrypt,parseSpki,gcmDecrypt,conIngPath,signal};
+
+  // ---- SDP munging for Go2 KVS WebRTC (v2.4 ICE fix) ----
+  // Offer: strip transport-cc (KVS REMB-only; transport-cc kills video ~5s),
+  // keep sha-256 fingerprint only (extra fingerprints -> newer SCTP the
+  // robot picks but clients may not support), rewrite mDNS .local host
+  // candidates to the phone LAN IP (robot cannot resolve mDNS names).
+  function mungeOffer(sdp,localIp){
+    return sdp.split(/\r?\n/).filter(l=>
+      !/transport-cc/.test(l) &&
+      !(/^a=fingerprint:/.test(l) && !/^a=fingerprint:sha-256 /.test(l))
+    ).map(l=>{
+      if(localIp && /^a=candidate:/.test(l))
+        l=l.replace(/ (\S+\.local) /, ' '+localIp+' ');
+      return l;
+    }).join('\r\n')+'\r\n';
+  }
+  // Answer: clone each host candidate with the signaling IP added, in case
+  // the robot advertises its AP/other-interface address in STA mode.
+  function mungeAnswer(sdp,robotIp){
+    if(!robotIp) return sdp;
+    const out=[];
+    for(const l of sdp.split(/\r?\n/)){
+      out.push(l);
+      const m=l.match(/^a=candidate:(\S+) (\d+) (\S+) (\d+) (\S+) (\d+) typ host/);
+      if(m && m[5]!==robotIp)
+        out.push(l.replace(' '+m[5]+' ',' '+robotIp+' ')
+                  .replace(/^a=candidate:\S+/,'a=candidate:'+m[1]+'x'));
+    }
+    return out.join('\r\n');
+  }
+  function candidateSummary(sdp){
+    const seen=new Set(),out=[];
+    for(const l of sdp.split(/\r?\n/)){
+      const m=l.match(/^a=candidate:\S+ \d+ (\S+) \d+ (\S+) (\d+) typ (\S+)/);
+      if(m){const k=m[1]+' '+m[2]+':'+m[3]+' '+m[4]; if(!seen.has(k)){seen.add(k);out.push(k);}}
+    }
+    return out.join(', ')||'none';
+  }
+  return {b64e,b64d,hexd,hexe,aesEcb,md5hex,md5B64,rsaEncrypt,parseSpki,gcmDecrypt,conIngPath,signal,mungeOffer,mungeAnswer,candidateSummary};
 })();
 if (typeof module!=='undefined') module.exports=XGCrypto;

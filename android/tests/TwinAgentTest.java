@@ -29,12 +29,11 @@ public class TwinAgentTest {
 
         r = TwinAgent.respond("forward", live, 0);
         c(r.proposal.gate.equals("drive") && r.proposal.x <= TwinAgent.CAP_XY, "drive capped");
-        c(TwinAgent.gateBlockReason(r.proposal, live) != null, "drive locked blocked");
-        live.unlocked = true;
-        c(TwinAgent.gateBlockReason(r.proposal, live) != null, "drive no deadman blocked");
-        live.deadman = true;
-        c(TwinAgent.gateBlockReason(r.proposal, live) == null, "drive ok unlocked+deadman");
-        live.unlocked = live.deadman = false;
+        c(TwinAgent.gateBlockReason(r.proposal, live) != null, "drive DISARMED blocked");
+        live.armed = true;
+        c(TwinAgent.gateBlockReason(r.proposal, live) == null, "drive ok ARMED");
+        c(TwinAgent.sensesLine(live).contains("ARMED"), "senses ARMED");
+        live.armed = false;
 
         r = TwinAgent.respond("look around", live, 0);
         c(r.proposal.tool.equals("look_rotate") && r.proposal.gate.equals("drive"), "look rotate gated");
@@ -43,10 +42,17 @@ public class TwinAgentTest {
         r = TwinAgent.respond("look around", mock, 1);
         c(r.text.contains("MOCK") && r.sensesLine.contains("MOCK senses"), "mock labeled");
         r = TwinAgent.respond("patrol", live, 0);
-        c(r.proposal.gate.equals("proposal") && r.text.contains("nothing runs"), "patrol proposal");
+        c(r.proposal.gate.equals("arm"), "patrol ARM gate");
+        c(TwinAgent.gateBlockReason(r.proposal, live) != null, "patrol DISARMED blocked");
+        live.armed = true;
+        c(TwinAgent.gateBlockReason(r.proposal, live) == null, "patrol ARMED ok");
+        live.armed = false;
+        r = TwinAgent.respond("explore", live, 0);
+        c(r.proposal.gate.equals("arm") && r.text.contains("Autonomous explore"),
+          "explore ARM gate");
         r = TwinAgent.respond("stop", off, 0);
         c(TwinAgent.gateBlockReason(r.proposal, off) == null, "stop always ok");
-        c(TwinAgent.respond("help", live, 0).text.contains("never move unattended"), "help gates");
+        c(TwinAgent.respond("help", live, 0).text.contains("DISARM/stop always"), "help gates");
         c(TwinAgent.respond("hello twin", live, 0).text.contains("software"), "greet honest");
         c(TwinAgent.sensesLine(live).contains("battery 77%"), "senses line");
         c(TwinAgent.mockSenses(240).battery < TwinAgent.mockSenses(0).battery, "mock drains");

@@ -1,49 +1,181 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>body{background:#000;color:#f5f5f5;font-family:system-ui;margin:0}video{width:100%;background:#0a0a0a;aspect-ratio:16/9;object-fit:contain}
-#s{padding:10px;font-size:13px;color:#7dd3fc;white-space:pre-wrap}</style></head><body>
-<video id="v" autoplay playsinline muted></video><div id="s">WebRTC idle. Connect from Home tab.</div>
+<style>body{background:#000;overflow:hidden;color:#f5f5f5;font-family:system-ui;margin:0}#wrap{position:fixed;inset:0;background:#000}video{width:100%;height:100%;display:block;background:#000;object-fit:contain}#nv{position:absolute;top:8px;right:10px;color:#4ade80;font-size:12px;font-weight:700;text-shadow:0 1px 4px #000;display:none}#ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9fb3c8;font-size:14px;background:radial-gradient(circle at 50% 40%,#16202b,#05070a 70%)}#s{display:none;padding:10px 12px;font-size:12.5px;line-height:1.45;color:#7dd3fc;white-space:pre-wrap}</style></head><body>
+<div id="wrap"><video id="v" autoplay playsinline muted></video><div id="nv">NIGHT VISION</div><div id="ov">Camera offline</div></div><div id="s">Ready.</div>
 <script>
-let pc,dc,hb,validated=false,lidarN=0,lidarBytes=0,lidarT=0,lastTopic={};
+let pc,dc,hb,validated=false,lidarN=0,lidarBytes=0,lidarT=0,lastTopic={},watchdog=null,valKey=null,valRetry=null,hbLast=0;
 const S=m=>{document.getElementById('s').textContent=m;try{Android.onEvent(JSON.stringify({k:'status',m}))}catch(e){}};
 const ev=o=>{try{Android.onEvent(JSON.stringify(o))}catch(e){}};
-function send(o){if(dc&&dc.readyState==='open')dc.send(JSON.stringify(o));}
+let sendQ=[];// Motion requests are dropped, never queued: a stale command must not replay on reconnect.
+function send(o){if(dc&&dc.readyState==='open')dc.send(JSON.stringify(o));else if(o.type!=='req')sendQ.push(o);}
+// ---- Night vision (v3.0): display filter on the camera feed.
+// Brightness/contrast/green-phosphor IR style + gain; auto samples
+// frame luminance. No IR illuminator is controlled: total darkness
+// stays dark, this just amplifies what the camera sees.
+let nvMode='off',nvGain=1.6,nvTimer=null;
+function nvApply(luma){
+ const active=nvMode==='on'||(nvMode==='auto'&&luma!=null&&luma<70);
+ const v=document.getElementById('v');
+ v.style.filter=active?('brightness('+(1.15*nvGain).toFixed(2)+') contrast(1.35) grayscale(1) sepia(1) hue-rotate(62deg) saturate(3.2)'):'none';
+ document.getElementById('nv').style.display=active?'block':'none';
+ ev({k:'nightvision',mode:nvMode,active,gain:nvGain,luma:luma==null?null:Math.round(luma)});
+}
+function nvSample(){
+ const v=document.getElementById('v');if(!v.videoWidth){nvApply(null);return;}
+ try{const c=document.createElement('canvas');c.width=32;c.height=18;
+  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,32,18);
+  const d=x.getImageData(0,0,32,18).data;let sum=0,n=0;
+  for(let i=0;i<d.length;i+=4){sum+=d[i]*0.299+d[i+1]*0.587+d[i+2]*0.114;n++;}
+  nvApply(n?sum/n:null);}catch(e){nvApply(null);}
+}
+window.setNightVision=(mode,gain)=>{
+ nvMode=(mode==='on'||mode==='auto')?mode:'off';
+ if(isFinite(Number(gain)))nvGain=Math.max(0.5,Math.min(3,Number(gain)));
+ clearInterval(nvTimer);nvTimer=null;
+ if(nvMode==='auto'){nvSample();nvTimer=setInterval(nvSample,1000);}
+ else nvApply(null);
+};
+// ---- LiDAR forwarding (v3.1): the dog sends BINARY frames
+// [u16le headerLen][2 reserved][JSON header][LZ4 voxel payload]
+// ~8 fps. Binary frames bridge base64 to Java Perception
+// (parseBinaryLidarFrame) — the live LiDAR camera feed. JSON voxel
+// topic messages forward the same way. Throttled ~11/s, latest wins;
+// counting never throttles.
+let voxelLastSend=0;
+function forwardVoxel(topic,data){
+ const now=Date.now();if(now-voxelLastSend<90)return;voxelLastSend=now;
+ ev({k:'voxel',topic:topic||'rt/utlidar/voxel_map_compressed',data});
+}
+function b64encode(bytes){
+ let bin='';const CH=0x8000;
+ for(let i=0;i<bytes.length;i+=CH)
+  bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+CH));
+ return btoa(bin);
+}
+function handleBinary(b){
+ if(b.length&&b[0]===0x7b){ // '{' -> JSON voxel frame?
+  try{const m=JSON.parse(new TextDecoder().decode(b));
+   if(m&&(/voxel_map/.test(m.topic||'')||(m.data&&typeof m.data==='object'&&(m.data.src_size!==undefined||m.data.origin!==undefined))||m.src_size!==undefined||m.origin!==undefined)){
+    forwardVoxel(m.topic,m.data!==undefined?m.data:m);return;}
+  }catch(e){/* not JSON: fall through to base64 bridge */}
+ }
+ const now=Date.now();if(now-voxelLastSend<90)return;voxelLastSend=now;
+ if(b.length>1048576){ev({k:'lidarbinbig',bytes:b.length});return;}
+ try{Android.onLidarBinary(b64encode(b));}catch(e){}
+}
+function fmtTime(d){const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());}
+function startHeartbeat(){clearInterval(hb);const beat=()=>{const now=new Date();send({type:'heartbeat',topic:'',data:{timeInStr:fmtTime(now),timeInNum:Math.floor(now.getTime()/1000)}});};beat();hb=setInterval(beat,2000);}
+function answerValidation(){if(!valKey)return;const h=Android.md5('UnitreeGo2_'+valKey);send({type:'validation',topic:'',data:h});S('Validation response sent — waiting for Validation Ok…');}
 function req(topic,api,param){send({type:'req',topic,data:{header:{identity:{id:Date.now(),api_id:api}},parameter:JSON.stringify(param||{})}});}
 window.sport=(api,param)=>req('rt/api/sport/request',api,param);
 window.move=(x,y,z)=>req('rt/api/sport/request',1008,{x,y,z});
 window.stopMove=()=>{req('rt/api/sport/request',1008,{x:0,y:0,z:0});req('rt/api/sport/request',1003,{});};
-window.disconnectRobot=()=>{clearInterval(hb);try{dc&&dc.close()}catch(e){}try{pc&&pc.close()}catch(e){}validated=false;S('Disconnected.');};
-window.startConnect=async()=>{
+window.disconnectRobot=()=>{sendQ=[];clearInterval(hb);clearTimeout(watchdog);clearTimeout(valRetry);valKey=null;document.getElementById('ov').style.display='flex';document.getElementById('ov').textContent='Camera offline';try{dc&&dc.close()}catch(e){}try{pc&&pc.close()}catch(e){}validated=false;S('Disconnected.');};
+// SDP munging mirrored from web/crypto.js (v2.4 ICE fix): strip
+// transport-cc (KVS is REMB-only), sha-256 fingerprint only, rewrite
+// mDNS .local candidates to the phone LAN IP (robot can't resolve mDNS),
+// clone answer host candidates onto the signaling IP (STA/AP mismatch).
+function mungeOffer(sdp,localIp){
+  return sdp.split(/\r?\n/).filter(l=>
+    !/transport-cc/.test(l) &&
+    !(/^a=fingerprint:/.test(l) && !/^a=fingerprint:sha-256 /.test(l))
+  ).map(l=>{
+    if(localIp && /^a=candidate:/.test(l))
+      l=l.replace(/ (\S+\.local) /, ' '+localIp+' ');
+    return l;
+  }).join('\r\n')+'\r\n';
+}
+function mungeAnswer(sdp,robotIp){
+  if(!robotIp) return sdp;
+  const out=[];
+  for(const l of sdp.split(/\r?\n/)){
+    out.push(l);
+    const m=l.match(/^a=candidate:(\S+) (\d+) (\S+) (\d+) (\S+) (\d+) typ host/);
+    if(m && m[5]!==robotIp)
+      out.push(l.replace(' '+m[5]+' ',' '+robotIp+' ')
+                .replace(/^a=candidate:\S+/,'a=candidate:'+m[1]+'x'));
+  }
+  return out.join('\r\n');
+}
+function candidateSummary(sdp){
+  const seen=new Set(),out=[];
+  for(const l of sdp.split(/\r?\n/)){
+    const m=l.match(/^a=candidate:\S+ \d+ (\S+) \d+ (\S+) (\d+) typ (\S+)/);
+    if(m){const k=m[1]+' '+m[2]+':'+m[3]+' '+m[4]; if(!seen.has(k)){seen.add(k);out.push(k);}}
+  }
+  return out.join(', ')||'none';
+}
+window.startConnect=async(phoneIp,robotIp)=>{
  try{
+  if(pc){try{pc.close()}catch(e){}}
+  validated=false;
   pc=new RTCPeerConnection({iceServers:[]});
   dc=pc.createDataChannel('data');dc.binaryType='arraybuffer';
   pc.addTransceiver('video',{direction:'recvonly'});
-  try{pc.addTransceiver('audio',{direction:'sendrecv'});}catch(e){}
-  pc.ontrack=e=>{document.getElementById('v').srcObject=e.streams[0];S('Video track live.');ev({k:'video'});};
-  pc.oniceconnectionstatechange=()=>S('ICE '+pc.iceConnectionState);
-  dc.onopen=()=>S('Data channel open, awaiting validation…');
+  try{pc.addTransceiver('audio',{direction:'recvonly'});}catch(e){}
+  pc.ontrack=e=>{const v=document.getElementById('v');v.srcObject=e.streams[0];v.play().catch(()=>{});S('Video track live.');ev({k:'video'});};
+  document.getElementById('v').onplaying=()=>{document.getElementById('ov').style.display='none';};
+  pc.oniceconnectionstatechange=()=>S('ICE '+pc.iceConnectionState+(validated?'':' — waiting for data channel/validation…'));
+  const peer=pc;peer.onconnectionstatechange=()=>{if(peer!==pc)return;const c=peer.connectionState;S('Peer '+c+' · ICE '+peer.iceConnectionState);if(c==='disconnected')ev({k:'stall'});if(c==='failed'||c==='closed'){validated=false;clearInterval(hb);ev({k:'lost'});}};
+  dc.onopen=()=>{S('Data channel open — awaiting validation challenge…');sendQ.splice(0).forEach(o=>dc.send(JSON.stringify(o)));};
+  const ch=dc;ch.onclose=()=>{if(ch!==dc)return;validated=false;clearInterval(hb);S('Data channel closed.');ev({k:'lost'});};
+  dc.onerror=()=>S('Data channel error.');
   dc.onmessage=e=>{
-   if(typeof e.data!=='string'){ // binary: lidar / framed
+   if(typeof e.data!=='string'){
      const b=new Uint8Array(e.data);lidarN++;lidarBytes+=b.length;
+     handleBinary(b);
      const now=Date.now();if(now-lidarT>1000){ev({k:'lidar',frames:lidarN,bytes:lidarBytes});lidarN=0;lidarBytes=0;lidarT=now;}
      return;}
    let m;try{m=JSON.parse(e.data)}catch(x){return}
-   if(m.type==='validation'||(m.type==='err'&&String(m.data).includes('Validation'))){
-     const key=(m.data&&m.data.key)||m.data;
-     send({type:'validation',data:Android.md5('UnitreeGo2_'+key)});return;}
-   if(String(m.data).includes('Validation Ok')&&!validated){
-     validated=true;S('VALIDATED — subscribing telemetry/LiDAR (read-only).');ev({k:'validated'});
-     ['rt/lf/lowstate','rt/lf/sportmodestate','rt/utlidar/voxel_map_compressed','rt/utlidar/lidar_state'].forEach(t=>send({type:'subscribe',topic:t}));
-     send({type:'msg',topic:'rt/utlidar/switch',data:'on'});
-     hb=setInterval(()=>send({type:'heartbeat',data:{time:Math.floor(Date.now()/1000)}}),2000);
+   if(m.type==='heartbeat'){hbLast=Date.now();return;}
+   if(m.type==='validation'){
+     if(m.data==='Validation Ok.'){
+       if(!validated){validated=true;clearTimeout(watchdog);clearTimeout(valRetry);S('VALIDATED — live link. Subscribing telemetry/LiDAR.');ev({k:'validated'});
+         startHeartbeat();
+         ['rt/lf/lowstate','rt/lf/sportmodestate','rt/utlidar/voxel_map_compressed','rt/utlidar/lidar_state'].forEach(tp=>send({type:'subscribe',topic:tp}));
+         send({type:'vid',topic:'',data:'on'});send({type:'aud',topic:'',data:'on'});send({type:'msg',topic:'rt/utlidar/switch',data:'on'});}
+       return;}
+     if(typeof m.data==='string'&&m.data){valKey=m.data;answerValidation();
+       clearTimeout(valRetry);valRetry=setTimeout(()=>{if(!validated){S('No Validation Ok yet — resending validation…');answerValidation();}},4000);
+       return;}
+     S('Validation challenge shape: keys='+Object.keys(m).join(',')+' data='+(typeof m.data));return;}
+   if(m.type==='err'){
+     S('Robot err: '+(m.info||m.data||'unknown'));
+     if(m.info==='Validation Needed.'&&valKey)answerValidation();
      return;}
-   if(m.topic){const now=Date.now();if(now-(lastTopic[m.topic]||0)>500){lastTopic[m.topic]=now;
-     ev({k:'topic',topic:m.topic,data:JSON.stringify(m.data).slice(0,900)});}}
+   if(m.type==='rtc_inner_req'&&m.info){send({type:'rtc_inner_req',topic:'',data:m.info});return;}
+   if(m.topic){
+     if(/voxel_map/.test(m.topic)){forwardVoxel(m.topic,m.data);return;}
+     const now=Date.now();if(now-(lastTopic[m.topic]||0)>500){lastTopic[m.topic]=now;
+     const d=m.data||{},o={k:'topic',topic:m.topic};
+     if(d.bms_state&&d.bms_state.soc>=0)o.soc=d.bms_state.soc;else if(typeof d.battery==='number')o.soc=d.battery;
+     if(typeof d.mode==='number')o.mode=d.mode;if(typeof d.gait_type==='number')o.gait=d.gait_type;
+     ev(o);}}
   };
   const offer=await pc.createOffer();await pc.setLocalDescription(offer);
   await new Promise(r=>{if(pc.iceGatheringState==='complete')r();else pc.onicegatheringstatechange=()=>pc.iceGatheringState==='complete'&&r();setTimeout(r,2500);});
-  S('Signaling to robot LAN…');
-  Android.signal(JSON.stringify({id:'STA_localNetwork',sdp:pc.localDescription.sdp,type:pc.localDescription.type,token:''}));
+  const offerSdp=mungeOffer(pc.localDescription.sdp,phoneIp||null);
+  S('Offer candidates: '+candidateSummary(offerSdp)+'\nSignaling to robot LAN…');
+  Android.signal(JSON.stringify({id:'STA_localNetwork',sdp:offerSdp,type:pc.localDescription.type,token:''}));
+  clearTimeout(watchdog);
+  watchdog=setTimeout(async()=>{
+    if(validated||!pc)return;
+    let pairs='';
+    try{const st=await pc.getStats();st.forEach(v=>{
+      if(v.type==='candidate-pair')pairs+=v.state+' req='+v.requestsSent+' resp='+v.responsesReceived+'; ';});}catch(e){}
+    S('Not validated after 15s: ice='+pc.iceConnectionState+' peer='+pc.connectionState+' dc='+(dc?dc.readyState:'none')+' pairs: '+(pairs||'none')+'\nIf ICE connected + channel open, validation was refused — screenshot this log for Twin. Otherwise check same Wi-Fi, official app closed, VPN off.');
+  },15000);
  }catch(e){S('Connect error: '+e.message);ev({k:'error',m:String(e)});}
 };
-window.setAnswer=async(sdp)=>{try{await pc.setRemoteDescription({type:'answer',sdp});S('Answer set, ICE/DTLS…');}catch(e){S('Answer error: '+e.message);}};
+window.snapshot=()=>{
+ const v=document.getElementById('v');let out='';
+ try{if(v.videoWidth){const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;
+  const x=c.getContext('2d');x.filter=v.style.filter||'none';x.drawImage(v,0,0);out=c.toDataURL('image/jpeg',0.92).split(',')[1];}}catch(e){}
+ try{Android.onSnapshot(out)}catch(e){}
+};
+window.setAnswer=async(sdp,robotIp)=>{
+  try{
+    S('Answer candidates: '+candidateSummary(sdp)+'\nAnswer set, ICE/DTLS…');
+    await pc.setRemoteDescription({type:'answer',sdp:mungeAnswer(sdp,robotIp||null)});
+  }catch(e){S('Answer error: '+e.message);}
+};
 </script></body></html>

@@ -2,7 +2,7 @@ import com.xyqen.patrol.RobotLink;import java.security.*;import java.util.*;
 public class RobotLinkTest{static int n;static void c(boolean b,String m){if(!b)throw new AssertionError(m);n++;}
 public static void main(String[]a)throws Exception{
  c(RobotLink.conIngPath("0123456789ABCDEaAbBcCdDeE").equals("con_ing_01234"),"path");
- c(RobotLink.md5B64("UnitreeGo2_x").length()>10,"md5");
+ c(RobotLink.md5B64("abc").equals("kAFQmDzST7DWlj99KOF/cg=="),"md5 raw digest b64");
  byte[]key=RobotLink.hex("000102030405060708090a0b0c0d0e0f");c(key.length==16,"hex");
  // GCM roundtrip in robot layout ct||nonce||tag
  javax.crypto.Cipher ci=javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");

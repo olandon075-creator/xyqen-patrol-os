@@ -1,10 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- XYQEN Go v1.5 production Autonomous Twin. LiDAR tab is synthetic mock, no sensor. BLE pairing + LAN probe only. No cloud/OTA/account.
-     Pairing/drive unproven until T0-T5 on real Air, owner present. -->
+<!-- XYQEN Go v4.0 fw1.1.15/data2=3: live realtime LiDAR decode in-app, night-vision filter, ARM/DISARM (no dead-man), autonomous explore when ARMED + Twin relay/local. BLE pairing + LAN probe; cloud calls: owner-tapped Unitree key fetch (own login, password never stored/logged) + Twin Relay polling to go.xyqen.com/relay while started. No OTA. Never root/flash/disable safety.
+     Real-dog drive/explore untested until Landon's supervised test, controlled area.
+     v2.3: package renamed com.xyqen.patrol -> com.xyqen.go so it installs
+     side-by-side with any older build (three different signing certs were
+     used across v1.4/Claude-v2/patrol builds; Android blocks same-package
+     updates across certs). Java classes stay in com.xyqen.patrol. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.xyqen.patrol"
-    android:versionCode="19"
-    android:versionName="2.0">
+    package="com.xyqen.go"
+    android:versionCode="40"
+    android:versionName="4.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN"
@@ -17,6 +21,11 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Android 11+ hides speech services from apps that do not ask for them. -->
+    <queries>
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+    </queries>
     <application
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
@@ -26,7 +35,7 @@
         android:usesCleartextTraffic="true"
         android:allowBackup="false"
         android:supportsRtl="true">
-        <activity android:name=".MainActivity" android:exported="true"
+        <activity android:name="com.xyqen.patrol.MainActivity" android:exported="true"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
             android:windowSoftInputMode="adjustResize"
             android:launchMode="singleTop">

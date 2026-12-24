@@ -1,15 +1,16 @@
-# Go2 Air Patrol OS — prototype (supervised, mock only)
+# Go2 Air Patrol OS + XYQEN Go v4.0 (supervised)
 
-**Status: prototype, mock-tested only. No robot was connected. Nothing here is proven on a real Air until the first-test checklist below passes on that exact unit + firmware.** One-page status: [docs/STATUS.md](docs/STATUS.md); docs index + stale flags: [docs/INDEX.md](docs/INDEX.md); binding decisions: [docs/DECISIONS.md](docs/DECISIONS.md).
+**Status: XYQEN Go v4.0 (code 40) final. Real Go2 Air on fw V1.1.15 validated 2026-12-23: WebRTC signaling (data2=3, per-device AES key), video and LiDAR streaming live, Twin Relay phone bridge connected. Autonomous explore / real drive still need a supervised clear-area run — not claimed proven. See [CHANGES-v4.md](CHANGES-v4.md).**
+
+Public copy is secret-clean: Unitree signing string, older-firmware shared key, and Cloudflare account ID are redacted (in-app key fetch / data2=2 path switch back on when restored); no per-device AES key, login, signing keystore, or relay code is included. Binary assets (APK, images, fonts, LiDAR .bin) are not in this snapshot. One-page status: [docs/STATUS.md](docs/STATUS.md); docs index + stale flags: [docs/INDEX.md](docs/INDEX.md); binding decisions: [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Clone to green (mock/sim, no robot, stdlib only)
 
-No public clone URL is recorded for this repo yet — use your
-checkout's URL/path in place of `<repo-url>`. Mock needs no
+Public repo: https://github.com/olandon075-creator/xyqen-patrol-os Mock needs no
 `pip install` (`requirements.txt` is optional live/perception deps).
 
 ```bash
-git clone <repo-url> go2-air-patrol && cd go2-air-patrol
+git clone https://github.com/olandon075-creator/xyqen-patrol-os.git go2-air-patrol && cd go2-air-patrol
 python3 tools/count_tests.py
 python3 -m unittest discover -p 'test_*.py' && python3 -m unittest discover -s tools -p 'test_*.py' && python3 -m unittest discover -s hardware -p 'test_*.py' && python3 -m unittest discover -s hardware/bench -p 'test_*.py'
 python3 -m patrol_os.sim && python3 tools/first_boot.py --mock
@@ -43,7 +44,7 @@ So an "AI patrol" on Air = **your computer is the brain** (camera/LiDAR in over 
 - Video receive + LiDAR voxel-map decoding exist in the driver with examples (`video/camera_stream/`, `data_channel/lidar/lidar_stream.py`); audio examples exist but Air has no voice/music per V0.md spec table — do not assume Air audio.
 - One WebRTC client at a time on Go2: close the Unitree app first or you get `RobotBusyError`.
 - Firmware matters twice: (1) **1.1.7 "MCF" changed many sport command IDs** — use the driver's `SPORT_CMD` constants / MCF example, never hardcode IDs from old blog posts. (2) **1.1.15+** wraps the LAN handshake in a **per-device AES-128 key** (`data2=3`); without it the connection never starts. Older firmware (1.0.19–1.0.25, 1.1.1–1.1.14) uses a static key handled automatically. Source: driver README "Supported Firmware" + "AES-128 Key" sections.
-- The AES key is fetched with **your own Unitree account** (the account the robot is bound to in the official app) via the driver's bundled CLI (`unitree-fetch-aes-key --device-type Go2`, runbook T1). Never put the account password or key in chat, logs, git, screenshots, or shell history; store the key only in `secret.env` mode 0600. Key is per-device and stable across re-pairings (claimed).
+- The AES key is fetched with **your own Unitree account** (the account the robot is bound to in the official app). in-app — XYQEN Go guided setup "Fetch key from Unitree" (type login on the phone, no laptop; password never stored/logged, key Keystore-saved, masked last-4 only). Never put the account password or key in chat, logs, git, screenshots, or shell history. Key is per-device and stable across re-pairings (claimed).
 
 **Claimed (driver/community, not independently verified by us):**
 - That every feature (LiDAR decode rate, obstacle-avoidance API, audio) behaves identically on **Air** vs Pro/EDU. The driver lists Air as supported, and Air/Pro/EDU share the app protocol, but we have not tested an Air. Treat LiDAR-on-Air and obstacle-avoid-on-Air as "expected, verify in first test."

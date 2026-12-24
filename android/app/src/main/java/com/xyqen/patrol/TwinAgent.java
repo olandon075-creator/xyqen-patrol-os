@@ -6,9 +6,11 @@ import java.util.Locale;
  * Twin embodied mode — on-device agent persona + senses context + gated
  * tool router. Mirror of web/twin.js (same spec, same gates).
  * Twin here is software on the phone using the robot's telemetry/video/
- * LiDAR as senses. No consciousness claim, no cloud brain, no autonomous
- * unattended motion: posture tools need confirm, drive tools need
- * UNLOCK + dead-man + confirm, patrol/explore are proposals only.
+ * LiDAR as senses. No consciousness claim, no cloud brain. v3.0
+ * ARM/DISARM replaces the dead-man: posture needs confirm, drive needs
+ * ARMED + confirm, explore/patrol need ARMED and start the autonomy
+ * loop (controlled environment: geofence + time limit + LiDAR
+ * stop-bubble, hard nonviolence). DISARM/stop stop instantly.
  * Pure Java (no Android imports) so it unit-tests on the JVM.
  */
 public final class TwinAgent {
@@ -21,7 +23,8 @@ public final class TwinAgent {
     /** Robot senses snapshot fed from WebRTC topics / mock explore. */
     public static final class Senses {
         public boolean connected, validated, mock, videoLive;
-        public boolean estopped, unlocked, deadman;
+        public boolean estopped, armed;
+        public Double lidarNearestM; public String autonomyState;
         public Integer battery, lidarFps, lidarBytes;
         public String mode, gait, lastTopic;
         public int topics;
@@ -82,9 +85,7 @@ public final class TwinAgent {
         String mode = s.mode == null ? "mode ?"
                 : "mode " + s.mode + (s.gait == null ? "" : "/" + s.gait);
         String gate = s.estopped ? "E-STOP LATCHED"
-                : s.unlocked ? (s.deadman ? "drive LIVE (dead-man held)"
-                                           : "unlocked, dead-man up")
-                : "drive locked";
+                : s.armed ? "ARMED — drive live" : "DISARMED";
         return src + " · " + batt + " · " + mode + " · " + lidar + " · " + vid
                 + " · topics " + s.topics + " · " + gate;
     }
@@ -140,7 +141,7 @@ public final class TwinAgent {
 
         switch (intent) {
             case "stop":
-                reply = "Stopping. Move(0) + StopMove sent, drive locked. "
+                reply = "Stopping. Move(0) + StopMove sent, DISARMED. "
                         + "Anyone can stop me, anytime.";
                 proposal = new Proposal("stop", "read", "Stop now", 1003, 0, 0, 0);
                 break;
@@ -153,11 +154,11 @@ public final class TwinAgent {
             case "help":
                 reply = "I can: report senses (status), look around (scan "
                         + "summary), stand/sit/damp (you confirm), drive steps "
-                        + "(UNLOCK + hold dead-man + confirm, caps 0.6 m/s / "
-                        + "0.8 rad/s), propose a patrol route or exploration "
-                        + "plan (never runs itself), and keep an exploration "
-                        + "journal. I never move unattended and \"stop\" "
-                        + "always works.";
+                        + "(ARM + confirm, caps 0.6 m/s / 0.8 rad/s), "
+                        + "autonomous explore/patrol when ARMED (controlled "
+                        + "environment, LiDAR avoidance, yield, geofence + "
+                        + "time limit), and keep an exploration journal. "
+                        + "DISARM/stop always work instantly.";
                 break;
             case "status":
                 reply = offline
@@ -182,13 +183,16 @@ public final class TwinAgent {
                         + (s.videoLive ? "Camera feed is live on the Camera tab. "
                                        : "No video track yet. ")
                         + (s.lidarFps != null
-                           ? "LiDAR frames streaming (point decode still "
-                             + "capture-only, so no fake map). "
+                           ? "LiDAR live" + (s.lidarNearestM != null
+                               ? String.format(Locale.US,
+                                   ", nearest obstacle %.2f m. ",
+                                   s.lidarNearestM)
+                               : ", decoding voxel frames. ")
                            : "No LiDAR frames yet. ")
                         + "Want a slow 360° rotation scan? That is a drive "
-                        + "move — UNLOCK, hold dead-man, confirm.";
+                        + "move — ARM, then Confirm.";
                     proposal = new Proposal("look_rotate", "drive",
-                            "rotate-scan (yaw 0.4 rad/s while dead-man held)",
+                            "rotate-scan (yaw 0.4 rad/s, ARMED)",
                             0, 0, 0, 0.4);
                 }
                 break;
@@ -221,43 +225,40 @@ public final class TwinAgent {
                     reply = "No body to drive — connect and validate first, "
                             + "or Mock Explore.";
                 } else if (s.estopped) {
-                    reply = "E-stop latched. No drive until reset + re-UNLOCK.";
+                    reply = "E-stop latched. No drive until reset + re-ARM.";
                 } else {
                     reply = "Drive proposal: " + label + " at capped speed. "
-                            + "To run it: type UNLOCK, hold the dead-man, "
-                            + "then Confirm. Release = instant stop. "
-                            + "I do not drive unattended.";
+                            + "ARM, then Confirm. DISARM = instant stop.";
                     proposal = new Proposal("drive", "drive", label, 0, x, 0, z);
                 }
                 break;
             }
             case "patrol":
-                reply = "Patrol route proposal (proposal only, nothing runs): "
-                        + "1) Stand, scan 360°. 2) Forward leg at ≤0.6 m/s "
-                        + "inside geofence, LiDAR stop-bubble armed. 3) Pause "
-                        + "+ scan each waypoint, anonymous detection only, no "
-                        + "face ID. 4) Return + sit. Gates before any real "
-                        + "run: T0–T5 pass, battery >50%, weather 5–35°C dry, "
-                        + "you present with dead-man. Say \"explore\" for a "
-                        + "room plan.";
-                proposal = new Proposal("patrol", "proposal",
-                        "Patrol route proposal", 0, 0, 0, 0);
+                reply = "Patrol: ARM + Confirm and I loop checkpoints inside "
+                        + "the geofence at \u22640.6 m/s, LiDAR stop-bubble + "
+                        + "sector avoidance, anonymous detection only (no "
+                        + "face ID), yield to anyone, 10-minute limit. "
+                        + "DISARM/stop ends it instantly."
+                        + (offline ? " Connect the real body first, or "
+                           + "Mock Explore for SIM." : "");
+                proposal = new Proposal("patrol", "arm",
+                        "Patrol (ARMED autonomy)", 0, 0, 0, 0);
                 break;
             case "explore":
                 reply = (s.mock
                         ? MOCK_ROOM[Math.floorMod(tick, MOCK_ROOM.length)] + " " : "")
-                        + "Exploration plan (proposal only): scan → note "
-                        + "obstacles in journal → short capped steps between "
-                        + "scans, you confirm each drive step with dead-man "
-                        + "held → stop on stale LiDAR (>500 ms), low battery, "
-                        + "or your word. "
+                        + "Autonomous explore: ARM + Confirm and I pick "
+                        + "corners I have not seen, steer by live LiDAR "
+                        + "sectors, stop inside the 0.8 m bubble, learn the "
+                        + "occupancy map, yield to people, stay in the "
+                        + "geofence, 10-minute limit. Stop on stale LiDAR, "
+                        + "low battery, link loss, DISARM, or your word."
                         + (offline
-                           ? "Turn on Mock Explore to rehearse offline, or "
+                           ? " Turn on Mock Explore to rehearse offline, or "
                              + "connect the real body."
-                           : "Say \"look around\" to start, then \"forward\" "
-                             + "for a gated step.");
-                proposal = new Proposal("explore", "proposal",
-                        "Exploration plan", 0, 0, 0, 0);
+                           : "");
+                proposal = new Proposal("explore", "arm",
+                        "Explore (ARMED autonomy)", 0, 0, 0, 0);
                 break;
             case "journal":
                 reply = "Journal is below — every scan, proposal, confirm, "
@@ -283,9 +284,8 @@ public final class TwinAgent {
         if (s.estopped) return "e-stop latched";
         if (!s.validated && !s.mock) return "no validated link";
         if (p.gate.equals("confirm")) return null;
-        if (p.gate.equals("drive")) {
-            if (!s.unlocked) return "type UNLOCK first";
-            if (!s.deadman) return "hold dead-man";
+        if (p.gate.equals("drive") || p.gate.equals("arm")) {
+            if (!s.armed && !s.mock) return "DISARMED — tap ARM first";
             return null;
         }
         return "unknown gate";

@@ -105,7 +105,9 @@ public class Go2View extends View {
     private final Face[] faces = new Face[(int) MAX_FACES];
     private final Face[] sorted = new Face[(int) MAX_FACES];
     private int faceCount;
-    private final Comparator<Face> faceCmp = (a, b) -> Float.compare(b.depth, a.depth);
+    private final Comparator<Face> faceCmp = new Comparator<Face>() {
+        @Override public int compare(Face a, Face b) { return Float.compare(b.depth, a.depth); }
+    };
 
     // Precomputed trigonometric cache per frame
     private float cosY, sinY, cosP, sinP, scalePx, cx, cy;

@@ -260,10 +260,13 @@ public final class LidarMap {
     }
 
     /** Points sorted far-to-near for painter's-algorithm drawing. */
-    public static List<Point> sortedForDraw(List<Point> in, double yaw, double pitch) {
+    public static List<Point> sortedForDraw(List<Point> in, final double yaw, final double pitch) {
         List<Point> out = new ArrayList<>(in == null ? new ArrayList<>() : in);
-        out.sort(Comparator.comparingDouble(
-                (Point p) -> project(p, yaw, pitch)[2]).reversed());
+        java.util.Collections.sort(out, new Comparator<Point>() {
+            @Override public int compare(Point a, Point b) {
+                return Double.compare(project(b, yaw, pitch)[2], project(a, yaw, pitch)[2]);
+            }
+        });
         return out;
     }
 

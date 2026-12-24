@@ -2,8 +2,10 @@ package com.xyqen.patrol;
 
 /**
  * Motion governor caps + verdict, pure Java (no Android imports).
- * Sole motion egress rule (D-001/D-002): caps stay 0.6 m/s / 0.8 rad/s.
- * Verdict strings match MainActivity's mock-governor wording exactly.
+ * Sole motion egress rule: caps stay 0.6 m/s / 0.8 rad/s.
+ * v3.0: ARM/DISARM toggle replaces the dead-man switch (Landon).
+ * Motion is allowed only when ARMED, not e-stop latched, and linked.
+ * DISARM stops instantly (callers send Move(0)+StopMove on disarm).
  * This class decides and clamps only; it sends nothing.
  */
 public final class Governor {
@@ -31,25 +33,25 @@ public final class Governor {
         return clamp(w, CAP_W);
     }
 
-    /** Motion is allowed only when not latched, dead-man held, and linked. */
-    public static boolean allowed(boolean latched, boolean deadman, boolean linked) {
-        return !latched && deadman && linked;
+    /** Motion is allowed only when not latched, ARMED, and linked. */
+    public static boolean allowed(boolean latched, boolean armed, boolean linked) {
+        return !latched && armed && linked;
     }
 
     /**
      * Verdict for an intent, in authority order: e-stop latch first,
-     * then dead-man, then link. Strings identical to MainActivity.
+     * then ARM state, then link.
      */
-    public static String verdict(boolean latched, boolean deadman, boolean linked) {
+    public static String verdict(boolean latched, boolean armed, boolean linked) {
         if (latched) {
             return "REFUSED e-stop latched";
         }
-        if (!deadman) {
-            return "REFUSED dead-man not held";
+        if (!armed) {
+            return "REFUSED disarmed — tap ARM";
         }
         if (!linked) {
-            return "REFUSED no link (stub down)";
+            return "REFUSED no link (robot not connected)";
         }
-        return "ACCEPTED by mock governor \u2192 discarded (no egress)";
+        return "ACCEPTED by governor (ARMED, caps 0.6/0.8)";
     }
 }

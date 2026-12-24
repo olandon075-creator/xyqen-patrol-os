@@ -8,12 +8,12 @@ import java.util.*;
 import javax.crypto.*;
 import javax.crypto.spec.*;
 /** LAN signaling for Go2 WebRTC (clean-room from public protocol facts in
- * docs/research/webrtc-audit.md). No vendor code. data2=2/3 key user-entered only in this public copy (static key redacted). */
+ * docs/research/webrtc-audit.md). No vendor code. data2=2 static handled automatically; data2=3 key user-entered only. */
 public final class RobotLink {
   public static String b64(byte[] b){return Base64.getEncoder().encodeToString(b);}
   public static byte[] unb64(String s){return Base64.getDecoder().decode(s.trim());}
   public static byte[] hex(String s){s=s.trim().toLowerCase(Locale.US);if(s.length()%2==1)throw new IllegalArgumentException("odd hex");byte[]o=new byte[s.length()/2];for(int i=0;i<o.length;i++)o[i]=(byte)Integer.parseInt(s.substring(i*2,i*2+2),16);return o;}
-  public static String md5B64(String s)throws Exception{byte[]d=MessageDigest.getInstance("MD5").digest(s.getBytes(StandardCharsets.UTF_8));StringBuilder h=new StringBuilder();for(byte b:d)h.append(String.format(Locale.US,"%02x",b));return b64(h.toString().getBytes(StandardCharsets.UTF_8));}
+  public static String md5B64(String s)throws Exception{return b64(MessageDigest.getInstance("MD5").digest(s.getBytes(StandardCharsets.UTF_8)));} // base64(raw MD5 digest), NOT base64(hex text) — robot validation
   /** GCM layout base64(ct||nonce12||tag16); Java wants ct||tag with nonce IV. */
   public static String gcmDecrypt(String data1,byte[] key)throws Exception{
     byte[] raw=unb64(data1); if(raw.length<29)throw new IllegalArgumentException("short gcm");
@@ -38,7 +38,10 @@ public final class RobotLink {
     h.setRequestProperty("Content-Type","application/json");
     if(body!=null){h.setDoOutput(true);try(OutputStream o=h.getOutputStream()){o.write(body.getBytes(StandardCharsets.UTF_8));}}
     int code=h.getResponseCode();InputStream in=code<400?h.getInputStream():h.getErrorStream();
-    String r=new String(in.readAllBytes(),StandardCharsets.UTF_8);
+    // InputStream.readAllBytes() only exists from Android 13; read by hand.
+    ByteArrayOutputStream all=new ByteArrayOutputStream();byte[] chunk=new byte[4096];
+    for(int n;(n=in.read(chunk))>0;)all.write(chunk,0,n);
+    String r=new String(all.toByteArray(),StandardCharsets.UTF_8);
     if(code>=400)throw new IOException("HTTP "+code+" "+r.substring(0,Math.min(120,r.length())));
     return r;}
   static String jsonStr(String j,String k){String p="\""+k+"\"";int i=j.indexOf(p);if(i<0)return null;i=j.indexOf(':',i+p.length());if(i<0)return null;i++;while(i<j.length()&&Character.isWhitespace(j.charAt(i)))i++;
@@ -53,11 +56,9 @@ public final class RobotLink {
     if(data1==null)throw new IOException("con_notify no data1: "+inner.substring(0,Math.min(120,inner.length())));
     String plain;
     if(data2==null||data2.equals("1"))plain=data1;
-    else if(data2.equals("2")){ // fw<1.1.15: static key REDACTED in public repo; enter it as the AES key
-      if(aesKeyHex==null||aesKeyHex.trim().isEmpty())
-        throw new IOException("data2=2 AES key required (32 hex; static key redacted in public repo, stays on device)");
-      byte[] key=hex(aesKeyHex); if(key.length!=16)throw new IOException("AES key must be 32 hex chars");
-      plain=gcmDecrypt(data1,key);}
+    else if(data2.equals("2")){ // fw<1.1.15: static key built into official app / open-source drivers, automatic
+      // The shared firmware key was removed from this public copy, so this path cannot work.
+      throw new IOException("this robot's firmware (older than 1.1.15) needs a shared key that is not included in this build");}
     else if(data2.equals("3")){
       if(aesKeyHex==null||aesKeyHex.trim().isEmpty())
         throw new IOException("data2=3 per-device AES key required: paste 32-hex dev.key in Pair tab (fw>=1.1.15)");
