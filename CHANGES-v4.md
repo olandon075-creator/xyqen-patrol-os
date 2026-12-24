@@ -28,4 +28,22 @@
 ## Not verified
 - Not run on any phone, emulator or robot. Compiled and unit-tested only.
 - `web/` and `dashboard/` were not redesigned.
-- `test_lane_d_dashboard_android.py` already failed on 3.x (it expects an old stub).
+- `test_lane_d_dashboard_android.py`: two tests that expected the old mock app now check the real app (permission list, speed caps, network hosts). All 1,078 Python tests pass.
+
+## 4.1
+
+- Fixed (safety): obstacle distances were measured from the robot's start point, not from the
+  robot. They now use `rt/utlidar/robot_pose`; without it autopilot will not move the real robot.
+  This was in 4.0 and in the 3.x code. Don't use autopilot on a real robot with those.
+- New: Free roam (plans routes to the least-known spots, routes around places that boxed it in,
+  looks around, stretches, waves, rests) with a saved map, separate for simulator and robot.
+- Fixed: the simulator recorded phantom walls at 4 m.
+- New test: `android/tests/ExplorerTest.java` (40 virtual rooms).
+- Not tested on a robot: the pose message format and frame match are assumed. No drop or stair
+  detection; obstacles lower than about 10 cm are ignored. No person detection on the real robot.
+
+## 4.2
+- New: Autopilot > Follow. Locks on a person-sized LiDAR blob 0.6-3.5 m ahead once it walks (still objects ignored), keeps 1.8 m, disarms if the app is backgrounded,
+  stops if lost or ambiguous. No backing up, no detours, up to 0.5 m/s. Test: `android/tests/FollowTest.java`.
+- Not tested on a robot or phone. Android UI files were not compiled (no Android SDK here).
+  Unverified: whether the Go2 voxel map leaves trails behind moving people.

@@ -1,6 +1,6 @@
-# Go2 Air Patrol OS + XYQEN Go v4.0 (supervised)
+# Go2 Air Patrol OS + XYQEN Go v4.2 (supervised)
 
-**Status: XYQEN Go v4.0 (code 40) final. Real Go2 Air on fw V1.1.15 validated 2026-12-23: WebRTC signaling (data2=3, per-device AES key), video and LiDAR streaming live, Twin Relay phone bridge connected. Autonomous explore / real drive still need a supervised clear-area run — not claimed proven. See [CHANGES-v4.md](CHANGES-v4.md).**
+**Status: XYQEN Go v4.2 (code 42) final. Real Go2 Air on fw V1.1.15 validated 2026-12-23: WebRTC signaling (data2=3, per-device AES key), video and LiDAR streaming live, Twin Relay phone bridge connected. Autonomous explore / real drive still need a supervised clear-area run — not claimed proven. See [CHANGES-v4.md](CHANGES-v4.md).**
 
 Public copy is secret-clean: Unitree signing string, older-firmware shared key, and Cloudflare account ID are redacted (in-app key fetch / data2=2 path switch back on when restored); no per-device AES key, login, signing keystore, or relay code is included. Binary assets (APK, images, fonts, LiDAR .bin) are not in this snapshot. One-page status: [docs/STATUS.md](docs/STATUS.md); docs index + stale flags: [docs/INDEX.md](docs/INDEX.md); binding decisions: [docs/DECISIONS.md](docs/DECISIONS.md).
 

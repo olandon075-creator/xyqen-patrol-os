@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>XYQEN Go Web v4.0 — LiDAR camera angle, night vision, ARM, autonomous explore</title>
+<title>XYQEN Go Web v4.2 — LiDAR camera angle, night vision, ARM, autonomous explore</title>
 <meta name="theme-color" content="#000000">
 <style>
 :root{--bg:#000;--surface:#0a0a0b;--surface2:#141416;--border:#232326;--text:#f4f4f5;--muted:#a1a1aa;--amber:#ffb300;--cyan:#38bdf8;--green:#34d399;--red:#dc2626}
@@ -48,7 +48,7 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
 h1{font-size:20px;display:inline-block;margin-right:10px}
 </style></head><body><main>
 <h1>XYQEN Go <span>Web</span></h1>
-<p class="sub">v4.0 · LiDAR as another live camera angle (binary voxel frames decoded), night vision, big ARM/DISARM (no dead-man), autonomous explore when ARMED + Twin connected. fw V1.1.15, same Wi-Fi, LAN robot control; cloud calls only when you start Twin Relay, tap the Unitree key fetch, or tap Recognize objects below. Real-dog behavior untested until your supervised test. <a href="/" style="color:#ffb300">Android APK</a></p>
+<p class="sub">v4.2 · LiDAR as another live camera angle (binary voxel frames decoded), night vision, big ARM/DISARM (no dead-man), autonomous explore when ARMED + Twin connected. fw V1.1.15, same Wi-Fi, LAN robot control; cloud calls only when you start Twin Relay, tap the Unitree key fetch, or tap Recognize objects below. Real-dog behavior untested until your supervised test. <a href="/" style="color:#ffb300">Android APK</a></p>
 <p><span class="pill" id="pill">disconnected</span> <span class="pill" id="pill2">DISARMED</span></p>
 <p><button id="armbtn">○ DISARMED — tap to ARM</button></p>
 
@@ -373,7 +373,7 @@ const XGCrypto = (() => {
     let plain;
     if(data2==='1')plain=data1;
     else if(data2==='2'){ // fw<1.1.15: static key built into official app / open-source drivers, handled automatically
-      throw new Error('data2=2 static key redacted in public copy'); // REDACTED
+      throw new Error('data2=2 static key redacted in source zip'); // REDACTED
       plain=await gcmDecrypt(data1,key); }
     else if(data2==='3'){ if(!aesKeyHex||!aesKeyHex.trim())throw new Error('data2=3 per-device AES key required (32 hex dev.key, stays in this page)');
       const key=hexd(aesKeyHex); if(key.length!==16)throw new Error('AES key must be 16 bytes / 32 hex');
@@ -3375,7 +3375,7 @@ $('fetchkey').onclick=async()=>{
   }finally{$('fetchkey').disabled=false;}
 };
 $('copylog').onclick=async()=>{try{await navigator.clipboard.writeText($('log').textContent);log('Log copied — paste to Twin (contains no key).');}catch(e){log('Copy failed: select log manually.');}};
-log('Ready v4.0. Dog 192.168.12.56 fw V1.1.15: Fetch key from Unitree above (or APK Pair step 4 if CORS blocks), same Wi-Fi, official app closed, Connect. Twin Relay card up top.');
+log('Ready v4.2. Dog 192.168.12.56 fw V1.1.15: Fetch key from Unitree above (or APK Pair step 4 if CORS blocks), same Wi-Fi, official app closed, Connect. Twin Relay card up top.');
 </script><script>
 (()=>{const $=id=>document.getElementById(id),main=document.querySelector('main');
 const names=['Connect','Drive','Vision','Twin','More'];

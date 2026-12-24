@@ -70,6 +70,8 @@ public final class Autonomy {
         public Double personM; public double personBearing;
         public Double animalM; public double animalBearing;
         public boolean motionDetected;
+        /** Follow mode: tracker state and target (world bearing). */
+        public String followState; public double followM, followBearing;
         public double x, y, heading;
         public double geoCx, geoCy, geoR = 5;
         public Long heartbeatAgeMs; public boolean supervisorPresent;
@@ -82,6 +84,8 @@ public final class Autonomy {
 
     public static final class Decision {
         public String state, mode, action, reason, say;
+        /** Send nothing this tick (a trick is playing). */
+        public boolean hold;
         public double vx, vy, vz; public Integer sport;
         public boolean alert, nonviolent = true;
         /** Additive: escape heading (world rad) on avoid decisions. */
@@ -203,6 +207,15 @@ public final class Autonomy {
             return new int[]{cells.size(), occupied, free};
         }
         public int size() { return cells.size(); }
+        /** {x, y, logOdds} per learned cell, for drawing. */
+        public List<double[]> snapshot() {
+            List<double[]> out = new ArrayList<double[]>(cells.size());
+            for (Map.Entry<Long, Double> e : cells.entrySet())
+                out.add(new double[]{((int) (e.getKey() >> 32) + 0.5) * cellM,
+                        ((int) e.getKey().longValue() + 0.5) * cellM, e.getValue()});
+            return out;
+        }
+        public double cellSize() { return cellM; }
         public void clear() { cells.clear(); }
         public String serialize() {
             StringBuilder sb = new StringBuilder();
@@ -257,6 +270,9 @@ public final class Autonomy {
     /** Additive: learned occupancy-grid memory. */
     public final OccupancyGrid grid = new OccupancyGrid();
     private double[] curiosityTarget;
+    /** Free-roam planner and memory. */
+    public final Explorer explorer = new Explorer(grid);
+    private boolean wasBoxed;
     private double homeX = 0, homeY = 0;
     private Perception lastP;
     private int targetSince, lastProgress;
@@ -376,7 +392,7 @@ public final class Autonomy {
             if (sp > cap) { wx *= cap / sp; wy *= cap / sp; }
         }
         double sp2 = Math.hypot(wx, wy);
-        if (sp2 > 0.01) {
+        if (sp2 > 0.01 && !mode.equals("follow")) {
             double clearance = grid.rayClearance(
                     p.x, p.y, Math.atan2(wy, wx), 0.8);
             if (clearance < 0.45) {
@@ -420,13 +436,14 @@ public final class Autonomy {
         if (p.heartbeatAgeMs == null || p.heartbeatAgeMs > HEARTBEAT_STALE_MS)
             return "supervisor heartbeat stale";
         if (!p.obstacleKnown)
-            return "no live LiDAR obstacle data yet (connect + wait for voxel frames)";
+            return "no live LiDAR and robot position yet (connect and wait a few seconds)";
         return null;
     }
 
     public Decision start(String newMode, Perception p) {
         if ("perimeter".equals(newMode) || "patrol".equals(newMode)
-                || "explore".equals(newMode)) mode = newMode;
+                || "explore".equals(newMode) || "follow".equals(newMode)
+                || "free".equals(newMode)) mode = newMode;
         lastP = p;
         String gate = gateBlock(p);
         if (gate != null) {
@@ -435,11 +452,18 @@ public final class Autonomy {
                     "I want to go, but I can't yet: " + gate + ".");
         }
         running = true; state = mode; wpIndex = 0; curiosityTarget = null;
+        explorer.reset(); wasBoxed = false;
         startedAtMs = p.nowMs > 0 ? p.nowMs : System.currentTimeMillis();
         targetSince = tick; lastProgress = tick;
         bestTargetD = Double.POSITIVE_INFINITY;
         log("start", "autonomous " + mode + " started (" + (p.mock ? "SIM" : "ARMED, controlled env") + ")");
-        String line = mode.equals("perimeter")
+        if (mode.equals("follow"))
+            return dec("stop", 0, 0, 0, "waiting for someone to follow",
+                    "Stand 1 to 3 metres in front of me, then walk away slowly.");
+        String line = mode.equals("free")
+            ? "My own time. I'll explore, remember what I find, and keep "
+              + "clear of everything."
+            : mode.equals("perimeter")
             ? "Perimeter watch. I'll hold this spot, keep scanning, and "
               + "tell you if anything moves. I won't approach anyone."
             : mode.equals("patrol")
@@ -508,6 +532,43 @@ public final class Autonomy {
         return best;
     }
 
+    public static final double FOLLOW_GAP_M = 1.8;
+
+    /** Trail one tracked walker. Straight line only; never backs up or detours. */
+    private Decision follow(Perception p) {
+        state = "follow";
+        if (Follow.LOST.equals(p.followState)) {
+            running = false;
+            return stop("paused", "follow target lost or ambiguous",
+                    "I lost you, so I've stopped. Press Start to pick you up again.");
+        }
+        if (p.battery != null && p.battery <= BATT_RETURN) {
+            running = false;
+            return stop("charge", "battery low", "Battery's low, so I've stopped following.");
+        }
+        if (p.animalM != null && p.animalM <= YIELD_ANIMAL_M)
+            return stop("follow", "yield to animal", "Animal close. Waiting.");
+        if (p.nearestObstacleM < STOP_BUBBLE_M)
+            return stop("follow", "something inside " + STOP_BUBBLE_M + " m", "Too close. Holding still.");
+        if (!Follow.LOCKED.equals(p.followState))
+            return dec("stop", 0, 0, 0, "waiting for target to move",
+                    Follow.WAIT.equals(p.followState) ? "I see a shape. Walk and I'll follow."
+                            : "Stand in front of me.");
+        double err = angNorm(p.followBearing - p.heading);
+        double turn = Math.abs(err) < 0.1 ? 0 : clamp(err * 1.5, CAP_Z);
+        double speed = Math.abs(err) > 0.6 ? 0 : clamp(Math.max(0, p.followM - FOLLOW_GAP_M) * 0.7, 0.5);
+        String why = "following at " + String.format(java.util.Locale.US, "%.1f m", p.followM);
+        double need = Math.min(p.followM - 0.6, 1.2);
+        for (double off : new double[]{-Math.PI / 8, 0, Math.PI / 8}) {
+            Double r = sectorRange(p, p.heading + off);
+            if (speed > 0 && r != null && !r.isNaN() && r < need) { speed = 0; why = "path blocked"; }
+        }
+        if (Math.hypot(p.x + Math.cos(p.heading) * 0.5 - p.geoCx,
+                p.y + Math.sin(p.heading) * 0.5 - p.geoCy) > p.geoR) { speed = 0; why = "geofence edge"; }
+        return dec(speed > 0 ? "move" : "observe", speed, 0, turn, why,
+                speed > 0 ? "Right behind you." : "Holding here.");
+    }
+
     public Decision step(Perception p) {
         lastP = p;
         tick++;
@@ -569,7 +630,8 @@ public final class Autonomy {
         // ray + every sector ray into the occupancy grid.
         boolean lidarFresh = p.lidarAgeMs != null
                 && p.lidarAgeMs <= LIDAR_STALE_MS;
-        if (lidarFresh && p.nearestObstacleM != null) {
+        // Not while following: the walker would be remembered as a wall.
+        if (lidarFresh && p.nearestObstacleM != null && !mode.equals("follow")) {
             grid.update(p.x, p.y, p.nearestObstacleM, p.obstacleBearing);
             if (p.sectorRangesM != null)
                 for (int i = 0; i < p.sectorRangesM.length; i++) {
@@ -594,6 +656,7 @@ public final class Autonomy {
                     "I don't know where the nearest obstacle is, so "
                     + "I'm not moving.");
         }
+        if (mode.equals("follow")) return follow(p);
         // HARD NONVIOLENCE: yield within 2.5 m; retreat slowly only
         // if the retreat direction is clear, else yield in place.
         String kind = null; double bd = 1e9, bb = 0;
@@ -605,6 +668,7 @@ public final class Autonomy {
             kind = "animal"; bd = p.animalM; bb = p.animalBearing;
         }
         if (kind != null) {
+            explorer.interrupt();
             if (bd < RETREAT_M) {
                 double awayWorld = angNorm(bb + Math.PI);
                 if (directionClear(p, awayWorld, 0.9)) {
@@ -636,6 +700,11 @@ public final class Autonomy {
         // only when aligned with the escape heading.
         if (p.nearestObstacleM < STOP_BUBBLE_M) {
             state = "avoid";
+            if (mode.equals("free")) {
+                if (!wasBoxed) explorer.boxedIn(p.x, p.y);
+                wasBoxed = true;
+                explorer.interrupt();
+            }
             double esc = freestSectorHeading(p);
             double err = angNorm(esc - p.heading);
             log("stop-bubble", "obstacle close, escape heading " + esc);
@@ -654,6 +723,7 @@ public final class Autonomy {
             d.escapeHeading = esc;
             return d;
         }
+        wasBoxed = false;
         if (p.battery != null && p.battery <= BATT_SIT) {
             running = false; log("battery", p.battery + "% sit");
             Decision d = stop("charge", "battery critical — sit + alert",
@@ -668,6 +738,10 @@ public final class Autonomy {
                 return stop("charge", "home reached",
                         weatherBad ? "Weather turned — I came home."
                                    : "Home. Battery was getting low, charge me up."); }
+            if (mode.equals("free")) {
+                Explorer.Intent h = explorer.home(p, homeX, homeY);
+                t = new double[]{h.vx, 0, h.vz, t[3]};
+            }
             return dec("return", t[0], t[1], t[2],
                     weatherBad ? "weather gate: return home" : "battery low: return home",
                     weatherBad ? "Weather's outside my limits — heading home."
@@ -692,6 +766,15 @@ public final class Autonomy {
                 visited.get(visited.size()-1)[1] - p.y) > 0.8)
             visited.add(new double[]{p.x, p.y});
 
+        if (mode.equals("free")) {
+            state = "free";
+            Explorer.Intent i = explorer.next(p);
+            Decision d = dec(i.action, i.vx * slowScale, 0, i.vz,
+                    i.reason + (slow ? " (slow bubble)" : ""), i.say);
+            d.sport = i.sport;
+            d.hold = i.hold && i.sport == null;
+            return d;
+        }
         if (mode.equals("perimeter")) {
             state = "perimeter";
             if (p.motionDetected) {

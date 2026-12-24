@@ -57,9 +57,16 @@ public final class RobotSession {
 
     Double nearestM;
     Double[] sectors;
+    /** Latest aligned cloud in map-frame xyz, for follow mode. */
+    float[] mapPoints;
     double nearestBearing;
     LidarMap.Frame frame;
     long lidarLiveMs;
+    /** The robot's own position estimate, from rt/utlidar/robot_pose. */
+    double poseX, poseY, poseYaw;
+    long poseMs;
+    /** True when the last LiDAR frame was measured from the robot's position. */
+    boolean lidarAligned;
     int lidarLiveFrames;
     private int decodeFails;
     private final java.util.ArrayDeque<Long> frameTimes = new java.util.ArrayDeque<Long>();
@@ -171,8 +178,8 @@ public final class RobotSession {
     private void resetTelemetry() {
         battery = null; lidarBytes = null; robotMode = null; gait = null;
         lastTopic = null; video = false; topics = 0;
-        nearestM = null; sectors = null; lidarLiveFrames = 0; lidarLiveMs = 0;
-        decodeFails = 0;
+        nearestM = null; sectors = null; mapPoints = null; lidarLiveFrames = 0; lidarLiveMs = 0;
+        decodeFails = 0; poseMs = 0; lidarAligned = false;
         synchronized (frameTimes) { frameTimes.clear(); }
     }
 
@@ -371,8 +378,16 @@ public final class RobotSession {
                 data.optDouble("resolution", 0.05)).points;
     }
 
+    boolean poseFresh() {
+        return poseMs > 0 && System.currentTimeMillis() - poseMs < 1000;
+    }
+
     /** Decode thread: the heavy statistics stay off the UI thread. */
     private void publish(float[] raw) {
+        // LiDAR points are in the robot's map frame: measure them from
+        // where the robot is now, not from where it was switched on.
+        final float[] inMap = raw.clone();
+        final boolean aligned = poseFresh() && LidarFrame.toBody(raw, poseX, poseY, poseYaw);
         Perception.PointCloud cloud = new Perception.PointCloud();
         cloud.addPoints(raw, true, false);
         final Perception.PointCloud.Stats st =
@@ -387,9 +402,11 @@ public final class RobotSession {
         ui.post(new Runnable() {
             @Override public void run() {
                 if (!connected) return;
-                nearestM = st.nearestDistance;
+                lidarAligned = aligned;
+                nearestM = aligned ? st.nearestDistance : null;
                 nearestBearing = st.nearestDistance == null ? 0 : st.nearestBearingDeg;
-                sectors = sec;
+                sectors = aligned ? sec : null;
+                mapPoints = aligned ? inMap : null;
                 lidarLiveMs = System.currentTimeMillis();
                 if (++lidarLiveFrames == 1) log("LiDAR live: " + st.count + " points");
                 synchronized (frameTimes) {
@@ -497,6 +514,12 @@ public final class RobotSession {
             if (o.has("soc")) battery = o.optInt("soc");
             if (o.has("mode")) robotMode = String.valueOf(o.optInt("mode"));
             if (o.has("gait")) gait = String.valueOf(o.optInt("gait"));
+        } else if (k.equals("pose")) {
+            double x = o.optDouble("x"), y = o.optDouble("y"), yaw = o.optDouble("yaw");
+            if (Double.isNaN(x) || Double.isNaN(y) || Double.isNaN(yaw)) return;
+            poseX = x; poseY = y; poseYaw = yaw;
+            poseMs = System.currentTimeMillis();
+            return;
         } else if (k.equals("lidar")) {
             lidarBytes = o.optInt("bytes");
         } else if (k.equals("video")) {

@@ -32,7 +32,7 @@ import java.util.Locale;
  * RelayClient.
  */
 public class MainActivity extends Activity implements RobotSession.Listener {
-    static final String VERSION = "4.0";
+    static final String VERSION = "4.2";
     static final int HOME = 0, DRIVE = 1, SEE = 2, AUTO = 3, MORE = 4, SETUP = 5,
             ASSISTANT = 6, SETTINGS = 7, SAFETY = 8, LOG = 9, ABOUT = 10;
     private static final int REQUEST_SAVE = 50;
@@ -348,8 +348,9 @@ public class MainActivity extends Activity implements RobotSession.Listener {
         resumed = false;
         if (screens == null) return;
         screens[current].onHide();
+        pilot.saveMemory();
         // A remote-supervised run may continue; anything else stops and disarms.
-        if (!(relay.isRunning() && pilot.running)) robot.disarm("app in background");
+        if (!(relay.isRunning() && pilot.running) || pilot.brain.mode().equals("follow")) robot.disarm("app in background");
     }
 
     @Override protected void onDestroy() {

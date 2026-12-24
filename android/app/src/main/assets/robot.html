@@ -40,7 +40,7 @@ window.setNightVision=(mode,gain)=>{
 // (parseBinaryLidarFrame) — the live LiDAR camera feed. JSON voxel
 // topic messages forward the same way. Throttled ~11/s, latest wins;
 // counting never throttles.
-let voxelLastSend=0;
+let voxelLastSend=0,poseT=0;
 function forwardVoxel(topic,data){
  const now=Date.now();if(now-voxelLastSend<90)return;voxelLastSend=now;
  ev({k:'voxel',topic:topic||'rt/utlidar/voxel_map_compressed',data});
@@ -131,7 +131,7 @@ window.startConnect=async(phoneIp,robotIp)=>{
      if(m.data==='Validation Ok.'){
        if(!validated){validated=true;clearTimeout(watchdog);clearTimeout(valRetry);S('VALIDATED — live link. Subscribing telemetry/LiDAR.');ev({k:'validated'});
          startHeartbeat();
-         ['rt/lf/lowstate','rt/lf/sportmodestate','rt/utlidar/voxel_map_compressed','rt/utlidar/lidar_state'].forEach(tp=>send({type:'subscribe',topic:tp}));
+         ['rt/lf/lowstate','rt/lf/sportmodestate','rt/utlidar/voxel_map_compressed','rt/utlidar/lidar_state','rt/utlidar/robot_pose'].forEach(tp=>send({type:'subscribe',topic:tp}));
          send({type:'vid',topic:'',data:'on'});send({type:'aud',topic:'',data:'on'});send({type:'msg',topic:'rt/utlidar/switch',data:'on'});}
        return;}
      if(typeof m.data==='string'&&m.data){valKey=m.data;answerValidation();
@@ -145,6 +145,8 @@ window.startConnect=async(phoneIp,robotIp)=>{
    if(m.type==='rtc_inner_req'&&m.info){send({type:'rtc_inner_req',topic:'',data:m.info});return;}
    if(m.topic){
      if(/voxel_map/.test(m.topic)){forwardVoxel(m.topic,m.data);return;}
+     if(/robot_pose/.test(m.topic)){const p=m.data&&m.data.pose,t=Date.now();if(p&&p.position&&p.orientation&&t-poseT>80){poseT=t;const q=p.orientation;
+       ev({k:'pose',x:p.position.x,y:p.position.y,yaw:Math.atan2(2*(q.w*q.z+q.x*q.y),1-2*(q.y*q.y+q.z*q.z))});}return;}
      const now=Date.now();if(now-(lastTopic[m.topic]||0)>500){lastTopic[m.topic]=now;
      const d=m.data||{},o={k:'topic',topic:m.topic};
      if(d.bms_state&&d.bms_state.soc>=0)o.soc=d.bms_state.soc;else if(typeof d.battery==='number')o.soc=d.battery;

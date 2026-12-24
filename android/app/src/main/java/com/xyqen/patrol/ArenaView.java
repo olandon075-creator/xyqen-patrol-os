@@ -70,6 +70,22 @@ final class ArenaView extends View {
         c.drawCircle(sx(0), sy(0), (float) pilot.geoR * s, p);
         p.setPathEffect(null);
 
+        p.setStyle(Paint.Style.FILL);
+        float half = (float) pilot.brain.grid.cellSize() / 2 * s;
+        for (double[] cell : pilot.brain.grid.snapshot()) {
+            if (Math.abs(cell[2]) < 0.6) continue;
+            p.setColor(cell[2] > 0 ? 0xCC8A99AD : 0x224CC9F0);
+            float cx = sx(cell[1]), cy = sy(cell[0]);
+            c.drawRect(cx - half, cy - half, cx + half, cy + half, p);
+        }
+        java.util.List<double[]> plan = pilot.brain.explorer.path();
+        if (pilot.running && !plan.isEmpty()) {
+            double[] goal = plan.get(plan.size() - 1);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(2 * dp);
+            p.setColor(Ui.GREEN);
+            c.drawCircle(sx(goal[1]), sy(goal[0]), 8 * dp, p);
+        }
         if (pilot.sim) {
             p.setStyle(Paint.Style.FILL);
             p.setColor(0xFF39424F);
@@ -126,7 +142,7 @@ final class ArenaView extends View {
 
         p.setColor(Ui.DIM);
         p.setTextAlign(Paint.Align.LEFT);
-        c.drawText((pilot.sim ? "SIMULATED" : "ROBOT · position estimated") + " · grid 1 m",
+        c.drawText((pilot.sim ? "SIMULATED" : "ROBOT · position from robot") + " · grid 1 m",
                 10 * dp, 18 * dp, p);
     }
 

@@ -18,7 +18,6 @@ def read(rel):
 
 DASH = read("dashboard/index.html")
 MANIFEST = read("android/app/src/main/AndroidManifest.xml")
-MAIN = read("android/app/src/main/java/com/xyqen/patrol/MainActivity.java")
 SPEC = read("android/SPEC.md")
 
 
@@ -64,22 +63,27 @@ class TestDashboardV2Panels(unittest.TestCase):
 
 
 class TestAndroidCompanionStub(unittest.TestCase):
-    def test_no_permissions_at_all(self):
-        self.assertNotIn("<uses-permission", MANIFEST)
-        self.assertNotIn("INTERNET", MANIFEST.replace(
-            "no INTERNET", "").replace("NO permissions", ""))
+    # The companion is a real robot app, no longer a permissionless mock,
+    # so these pin what it may ask for and reach.
+    def test_only_expected_permissions(self):
+        asked = re.findall(
+            r'<uses-permission\s+android:name="android\.permission\.(\w+)"',
+            MANIFEST)
+        self.assertEqual(sorted(asked), sorted([
+            "ACCESS_FINE_LOCATION", "ACCESS_NETWORK_STATE",
+            "ACCESS_WIFI_STATE", "BLUETOOTH_CONNECT", "BLUETOOTH_SCAN",
+            "CHANGE_WIFI_MULTICAST_STATE", "INTERNET", "RECORD_AUDIO"]))
 
-    def test_mock_labelling_and_no_token(self):
-        self.assertIn("SIM/MOCK ONLY", MAIN)
-        self.assertIn("never holds", MAIN)
-        self.assertIn("0.6 m/s / 0.8 rad/s", MAIN)
-        self.assertIn("no face ID", MAIN)
-        self.assertIn("Weather gate: manual", MAIN)
-        code = re.sub(r"//[^\n]*", "", MAIN)
-        code = re.sub(r"/\*.*?\*/", "", code, flags=re.S)
-        for pat in (r"java\.net", r"HttpURLConnection", r"Socket",
-                    r"motion[_-]?token", r"Authorization"):
-            self.assertNotRegex(code, pat, pat)
+    def test_safety_limits_and_network_hosts(self):
+        folder = os.path.join(ROOT, "android/app/src/main/java/com/xyqen/patrol")
+        code = ""
+        for name in sorted(os.listdir(folder)):
+            if name.endswith(".java"):
+                code += read(os.path.join(folder, name))
+        self.assertIn("CAP_XY = 0.6, CAP_Z = 0.8", code)
+        self.assertEqual(set(re.findall(r'"https://([^/"]+)', code)),
+                         {"go.xyqen.com", "global-robot-api.unitree.com"})
+        self.assertNotRegex(code, r"(?i)motion[_-]?token")
 
     def test_spec_gates_future_transport(self):
         self.assertIn("No `INTERNET` permission", SPEC)
