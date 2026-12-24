@@ -1,39 +1,67 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>XYQEN Go Web v1.4 — Twin embodied + Go2 Air browser control</title>
+<title>XYQEN Go Web v4.0 — LiDAR camera angle, night vision, ARM, autonomous explore</title>
 <meta name="theme-color" content="#000000">
 <style>
-*{box-sizing:border-box}body{background:#000;color:#f5f5f5;font-family:system-ui,sans-serif;margin:0;padding:20px 16px 60px}
-main{max-width:860px;margin:auto}h1{font-size:30px;margin:0}h1 span{color:#ffb300}
-.sub{color:#b5b5b5;line-height:1.5}.warn{color:#ffb300}.bad{color:#ff5252}.ok{color:#69f0ae}
-.card{background:#0d0d0d;border:1px solid #222;border-radius:16px;padding:16px;margin:16px 0}
-label{display:block;color:#b5b5b5;font-size:13px;margin:10px 0 4px}
-input{width:100%;background:#000;border:1px solid #333;color:#fff;border-radius:10px;padding:12px;font-size:16px}
-button{background:#1c1c1c;color:#fff;border:1px solid #333;border-radius:12px;padding:13px 16px;font-size:15px;font-weight:600;cursor:pointer}
-button:active{background:#2a2a2a}button.primary{background:#ffb300;color:#000;border:0;width:100%;font-size:17px;padding:16px}
-button.estop{background:#c62828;color:#fff;border:0;width:100%;font-size:18px;padding:16px}
+:root{--bg:#000;--surface:#0a0a0b;--surface2:#141416;--border:#232326;--text:#f4f4f5;--muted:#a1a1aa;--amber:#ffb300;--cyan:#38bdf8;--green:#34d399;--red:#dc2626}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;margin:0;padding:20px 16px 60px}
+main{max-width:860px;margin:auto}h1{font-size:28px;margin:0;letter-spacing:-.02em}h1 span{color:var(--amber)}
+h2{font-size:19px;letter-spacing:-.01em}.sub{color:var(--muted);line-height:1.5}.warn{color:var(--amber)}.bad{color:#f87171}.ok{color:var(--green)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:18px;margin:14px 0}
+label{display:block;color:var(--muted);font-size:13px;margin:12px 0 5px;line-height:1.45}
+input{width:100%;background:var(--surface2);border:1px solid var(--border);color:#fff;border-radius:14px;padding:13px;font-size:16px}
+input:focus{outline:2px solid #fff;outline-offset:1px}
+button{background:var(--surface2);color:#fff;border:1px solid var(--border);border-radius:14px;padding:13px 16px;font-size:15px;font-weight:600;cursor:pointer;min-height:50px}
+button:active{transform:scale(.99)}button.primary{background:#fff;color:#000;border:0;width:100%;font-size:17px;padding:16px}
+button.estop{background:var(--red);color:#fff;border:0;width:100%;font-size:18px;padding:16px}
 button:disabled{opacity:.35}
-video{width:100%;background:#050505;aspect-ratio:16/9;object-fit:contain;border-radius:12px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.stat{background:#000;border:1px solid #1e1e1e;border-radius:12px;padding:12px}.stat b{display:block;font-size:20px}
-.stat span{color:#888;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
-#log{background:#000;border:1px solid #1e1e1e;border-radius:12px;padding:12px;height:180px;overflow:auto;
-font-family:ui-monospace,monospace;font-size:12px;color:#7dd3fc;white-space:pre-wrap;word-break:break-all}
+video{width:100%;background:#000;aspect-ratio:16/9;object-fit:contain;border-radius:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{background:var(--surface2);border-radius:14px;padding:12px}.stat b{display:block;font-size:20px}
+.stat span{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.07em}
+#log{background:#000;border:1px solid var(--border);border-radius:14px;padding:12px;height:170px;overflow:auto;font-family:ui-monospace,monospace;font-size:12px;color:var(--cyan);white-space:pre-wrap;word-break:break-all}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:340px;margin:auto}
 .pad button{padding:20px 0;font-size:20px;touch-action:none;user-select:none;-webkit-user-select:none}
-#deadman{width:100%;padding:22px;font-size:17px;touch-action:none;user-select:none;-webkit-user-select:none}
-#deadman.held{background:#ffb300;color:#000}
-ol{line-height:1.7;color:#d8d8d8}code{color:#7dd3fc;word-break:break-all}
+#armbtn{width:100%;padding:22px;font-size:19px;font-weight:800}
+#armbtn.armed{background:#b45309;color:#fff;border-color:var(--amber)}
+video.night{filter:brightness(1.84) contrast(1.35) grayscale(1) sepia(1) hue-rotate(62deg) saturate(3.2)}
+input[type=range]{padding:0}
+ol{line-height:1.7;color:#d8d8d8}code{color:var(--cyan);word-break:break-all}
 details summary{cursor:pointer;font-weight:700;padding:6px 0}
-#twinchat{background:#000;border:1px solid #1e1e1e;border-radius:12px;padding:12px;height:260px;overflow:auto;white-space:pre-wrap;line-height:1.55}
-#twinjournal{background:#000;border:1px solid #1e1e1e;border-radius:12px;padding:12px;height:140px;overflow:auto;font-family:ui-monospace,monospace;font-size:11px;color:#b5b5b5;white-space:pre-wrap;word-break:break-word}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.chips button{padding:10px 14px}
-.pill{display:inline-block;border:1px solid #333;border-radius:999px;padding:3px 10px;font-size:12px;color:#b5b5b5}
+#twinchat{background:#000;border:1px solid var(--border);border-radius:14px;padding:12px;height:260px;overflow:auto;white-space:pre-wrap;line-height:1.55}
+#twinjournal{background:#000;border:1px solid var(--border);border-radius:14px;padding:12px;height:140px;overflow:auto;font-family:ui-monospace,monospace;font-size:11px;color:var(--muted);white-space:pre-wrap;word-break:break-word}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.chips button{padding:10px 14px;min-height:44px;border-radius:999px}
+.pill{display:inline-block;border:1px solid var(--border);background:var(--surface2);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:600;color:var(--muted)}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+</style><style>
+.pad button{padding:8px 0}body{padding:0 14px calc(96px + env(safe-area-inset-bottom,0px))}
+#bar{position:sticky;top:0;z-index:20;background:var(--bg);margin:0 -14px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;border-bottom:4px solid var(--border)}
+#bar.armed{border-image:repeating-linear-gradient(135deg,#f59e0b 0 12px,#000 12px 24px) 4}
+#bar .row{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-top:8px}
+#bar #armbtn,#bar #estop{width:100%;height:60px;margin:0;padding:6px;font-size:17px}
+#tabs{position:fixed;bottom:0;left:0;right:0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom,0px)}
+#tabs button{border:0;border-radius:0;background:none;color:var(--muted);min-height:64px;padding:8px 2px;border-top:3px solid transparent}
+#tabs button[aria-selected=true]{color:var(--text);border-top-color:var(--cyan)}
+.panel[hidden]{display:none}
+#v{max-height:22vh}.pad{max-width:420px}#tabs~* {} .panel .pad button{padding:8px 0;min-height:62px;font-size:26px}
+#stopbtn{background:var(--red);border:0}
+h1{font-size:20px;display:inline-block;margin-right:10px}
 </style></head><body><main>
 <h1>XYQEN Go <span>Web</span></h1>
-<p class="sub">v1.4 Autonomous Twin + browser control for your Go2 Air — same Wi-Fi, LAN only, no cloud.
-Chat/voice with Twin, autonomous perimeter/patrol/curiosity explore (supervised, hard nonviolence), senses, journal, video, telemetry, LiDAR frames, gated drive. <a href="/" style="color:#ffb300">Android APK</a></p>
-<p><span class="pill" id="pill">disconnected</span> <span class="pill" id="pill2">drive locked</span></p>
+<p class="sub">v4.0 · LiDAR as another live camera angle (binary voxel frames decoded), night vision, big ARM/DISARM (no dead-man), autonomous explore when ARMED + Twin connected. fw V1.1.15, same Wi-Fi, LAN robot control; cloud calls only when you start Twin Relay, tap the Unitree key fetch, or tap Recognize objects below. Real-dog behavior untested until your supervised test. <a href="/" style="color:#ffb300">Android APK</a></p>
+<p><span class="pill" id="pill">disconnected</span> <span class="pill" id="pill2">DISARMED</span></p>
+<p><button id="armbtn">○ DISARMED — tap to ARM</button></p>
+
+<div class="card" id="relaycard">
+<h2 style="margin-top:0">Twin Relay</h2>
+<p class="sub">Start the relay, then <b>Tell Twin this code</b> — Twin outside this page
+sees live telemetry (armed, LiDAR nearest/sectors/fps, autonomy state) and
+can ARM + autonomous-explore, move/stand/sit when ARMED (capped 0.6/0.8).
+Disarm/stop always work instantly.</p>
+<p style="text-align:center;margin:12px 0"><span id="relaycode" style="font-size:44px;font-weight:800;letter-spacing:.25em">------</span></p>
+<p><button id="relaytoggle" style="width:100%">Start Twin Relay</button></p>
+<p class="sub" id="relaystatus">Relay off. Tell Twin this code after you start it.</p>
+</div>
 
 <div class="card" id="mixed" hidden>
 <b class="warn">HTTPS → robot HTTP warning</b>
@@ -50,17 +78,32 @@ and open it from Files (file:// pages can reach the robot).</p>
 
 <div class="card">
 <label>Robot LAN IP (router app / official app device info; dog AP is usually 192.168.12.1)</label>
-<input id="ip" inputmode="decimal" placeholder="192.168.1.50" autocomplete="off">
-<label>AES key — 32 hex (data2=2 static key redacted in public repo / data2=3 per-device fw≥1.1.15). Stays in this page: never sent anywhere except used locally to decrypt, never logged, not saved unless you tick below.</label>
-<input id="key" type="password" placeholder="32 hex characters" autocomplete="off">
+<input id="ip" inputmode="decimal" value="192.168.12.56" placeholder="192.168.12.56" autocomplete="off">
+<p class="sub">Your dog now: <b>192.168.12.56 · fw V1.1.15 · LiDAR hw 1.0.3/sw 1.0.0.38</b>. Same Wi-Fi, official app closed.</p>
+<label><b class="warn">AES key REQUIRED — fw V1.1.15 = data2=3.</b> No laptop needed: type your own Unitree email + password, tap Fetch. Password goes only to Unitree over HTTPS (MD5, like their app), never stored/logged. Key fills in below, shown masked only — never share the full key in chat/screenshots. <b>Browser may CORS-block this fetch; if so, use the APK</b> (Pair tab step 4, same fetch, no CORS).</label>
+<label>Unitree email</label>
+<input id="uemail" type="email" placeholder="Unitree account email" autocomplete="username">
+<label>Unitree password</label>
+<input id="upass" type="password" placeholder="Unitree password (never stored)" autocomplete="current-password">
+<p><button id="fetchkey" type="button" style="width:100%">Fetch key from Unitree</button></p>
+<p class="sub" id="fetchstate">Not fetched yet.</p>
+<div class="chips" id="fetchchoices"></div>
+<label>…or paste the 32-hex dev.key manually. Stays in this page, used locally only, never logged.</label>
+<input id="key" type="password" placeholder="paste 32-hex dev.key" autocomplete="off">
+<p class="sub" id="keystate">Key: not entered — Connect will fail on fw V1.1.15 without it.</p>
+<div class="chips"><button id="copylog" type="button">Copy log for Twin</button></div>
 <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="remember" style="width:auto"> Remember IP + key on this device only (localStorage)</label>
 <p><button class="primary" id="connect">Connect (read-only first)</button></p>
 <p><button id="disconnect" style="width:100%">Disconnect</button></p>
 <p class="sub">Close the official Unitree app first — one WebRTC client at a time.
-Connect sends nothing but signaling + validation + subscriptions until you unlock drive.</p>
+Connect sends nothing but signaling + validation + subscriptions until you ARM.</p>
 </div>
 
 <div class="card"><video id="v" autoplay playsinline muted></video>
+<div class="chips"><button id="nightbtn">Night vision: OFF (tap: off → auto → on)</button></div>
+<label>Night-vision gain <span id="nightgainv">1.6</span> (camera filter only — no IR light, total darkness stays dark)</label>
+<input type="range" id="nightgain" min="50" max="300" value="160">
+<p class="sub" id="nightstate">Night vision off. Auto turns on when the scene is dark.</p>
 <div class="grid" style="margin-top:12px">
 <div class="stat"><span>Battery</span><b id="batt">—</b></div>
 <div class="stat"><span>Mode / gait</span><b id="mode">—</b></div>
@@ -69,15 +112,63 @@ Connect sends nothing but signaling + validation + subscriptions until you unloc
 <div class="stat"><span>Video</span><b id="vid">—</b></div>
 <div class="stat"><span>Topics seen</span><b id="topics">0</b></div>
 </div>
-<p class="sub">LiDAR is frame/byte rate only in v1 — voxel point decode is capture-only, no fake map.</p>
+<p class="sub">LiDAR camera angle is in the Perception card below — live binary voxel frames decoded in realtime, depth-colored like a second camera (chase / dog POV / orbit / top-down). Unparseable frames still just count, no fake map; SIM labeled.</p>
 <div id="log"></div></div>
+
+<div class="card" id="perccard">
+<h2 style="margin-top:0">LiDAR camera — another angle · owner face · objects</h2>
+<p class="sub">Live binary <code>rt/utlidar/voxel_map_compressed</code> frames
+(uint16 header + JSON + LZ4 voxel grid — the framing your dog actually sends,
+~8 fps) decode into this depth-colored camera view in realtime: near = hot,
+far = cool. Chase angle by default; dog POV, orbit and top-down too.
+Frames that don't parse still count as LiDAR bytes above; nothing is invented.
+Nearest obstacle (z 0.1–1.5 m band) feeds the autonomy stop-bubble.
+Drag to look around / orbit.</p>
+<canvas id="perccanvas" width="960" height="540" style="width:100%;aspect-ratio:16/9;background:#050505;border:1px solid #1e1e1e;border-radius:12px;touch-action:none" aria-label="Live LiDAR camera angle, drag to look around"></canvas>
+<div class="chips">
+<button id="perccam">📷 LiDAR camera (chase)</button>
+<button id="percpov">Dog POV</button>
+<button id="perc3d2">Orbit 3D</button>
+<button id="perctop2">Top-down</button>
+</div>
+<div class="grid" style="margin-top:12px">
+<div class="stat"><span>Points</span><b id="percpoints">0</b></div>
+<div class="stat"><span>Nearest obstacle</span><b id="percnearest">—</b></div>
+<div class="stat"><span>Bounds (x×y×z m)</span><b id="percbounds">—</b></div>
+<div class="stat"><span>Source</span><b id="percsource" style="font-size:14px">no LiDAR points</b></div>
+<div class="stat"><span>Live decode fps</span><b id="percfps">—</b></div>
+</div>
+
+<p class="sub" id="percstatus">No scan yet. Connect for live voxel frames, or run the labeled SIM scan.</p>
+<div class="chips">
+<button id="percsim">SIM scan (synthetic room, not LiDAR)</button>
+<button id="percclear">Clear scan</button>
+</div>
+<h3>Owner face — experimental, consent-gated</h3>
+<p class="sub">One enrolled template: <b>you, the owner, only</b>, held in memory in this
+page, never uploaded, no stranger database. Everyone who doesn't match is just
+"unknown person" — never identified. Crude grayscale match, not security-grade;
+expect false accepts/rejects with lighting/angle.</p>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="percconsent" style="width:auto"> I am the owner and I consent to enrolling my face from the video snapshot above</label>
+<div class="chips">
+<button id="percenroll" disabled>Enroll owner face</button>
+<button id="percrecognize">Recognize</button>
+<button id="percdeleteface">Delete enrollment</button>
+</div>
+<p class="sub" id="percface">No owner enrolled.</p>
+<h3>Objects</h3>
+<p class="sub">Real labels only from a loaded COCO-SSD model (downloads from CDN when
+you tap — needs internet). Offline or blocked = "model not loaded", no guessed labels.</p>
+<div class="chips"><button id="percobjects">Recognize objects</button></div>
+<p class="sub" id="percobj">Model not loaded.</p>
+</div>
 
 
 <div class="card" id="twincard">
 <h2 style="margin-top:0">Twin — embodied mode</h2>
 <p class="sub">Twin loaded into the robot body as in-page software: telemetry/video/LiDAR are my
-senses, tools are gated, journal remembers. No consciousness claim, no cloud brain,
-never moves unattended. "Stop" always works.</p>
+senses, journal remembers. No consciousness claim, no cloud brain.
+ARM + Confirm explore and I run the autonomy loop; DISARM/stop stop instantly.</p>
 <p><span class="pill" id="twinsenses">no live senses</span></p>
 <p><button id="twinmock" style="width:100%">Mock Explore: OFF (offline rehearsal)</button></p>
 <div id="twinchat"></div>
@@ -95,8 +186,7 @@ never moves unattended. "Stop" always works.</p>
 </div>
 <p class="sub" id="twinproposal">No pending tool proposal.</p>
 <p><button id="twinconfirm" style="width:100%" disabled>Confirm tool</button></p>
-<p class="sub">Posture (stand/sit/damp): confirm only. Drive: type UNLOCK below + hold dead-man
-+ confirm, caps 0.6/0.8. Patrol/explore: proposals, never auto-run.</p>
+<p class="sub">Posture (stand/sit/damp): confirm only. Drive + explore/patrol: ARM + confirm, caps 0.6/0.8.</p>
 <h3>Exploration journal (this device)</h3>
 <div id="twinjournal"></div>
 <div class="chips"><button id="twinjournalexport">Export journal</button>
@@ -106,13 +196,13 @@ never moves unattended. "Stop" always works.</p>
 
 <div class="card" id="autocard">
 <h2 style="margin-top:0">Autonomous Twin — supervised</h2>
-<p class="sub">I make my own decisions in a controlled environment: watch the perimeter,
-patrol checkpoints, or explore out of curiosity — inside the geofence, stop-bubble armed
-(FreeAvoid is off on Air), battery/weather gates, journal of my choices.
-<b>Hard nonviolence:</b> never chase, ram, or contact people/animals; I yield, retreat,
-de-escalate. Supervised only — you present, heartbeat fresh, UNLOCK + dead-man for real
-motion. Real autonomous motion stays gated until T0–T5 pass and nearest-obstacle
-perception exists; SIM runs the full loop now. No unattended guard duty.</p>
+<p class="sub">I make my own decisions in a controlled environment: perimeter,
+patrol, or curiosity explore — live LiDAR stop-bubble + sectors (FreeAvoid
+off on Air), occupancy learning, geofence + 10-minute limit, battery/link
+gates. <b>Hard nonviolence:</b> never chase/ram/contact people/animals; yield,
+retreat, de-escalate. Real explore: ARMED + live LiDAR (+ Twin relay counts
+as supervisor). SIM runs the full loop labeled. DISARM stops instantly.
+No unattended guard duty.</p>
 <p><span class="pill" id="autostate">idle</span> <span class="pill" id="autosim">SIM world</span></p>
 <canvas id="automap" width="520" height="340" style="width:100%;background:#050505;border:1px solid #1e1e1e;border-radius:12px"></canvas>
 <p class="sub" id="autosay">Twin: Idle. Pick a mode — I'll take it from there.</p>
@@ -131,22 +221,22 @@ perception exists; SIM runs the full loop now. No unattended guard duty.</p>
 </div>
 
 <div class="card">
-<h2 style="margin-top:0">Drive — gated</h2>
-<p class="sub">Caps x/y 0.6, turn 0.8. Release anything = Move(0)+StopMove.
-E-stop latches until reset. Clear 3×3 m, spotter present, battery &gt;50%.</p>
-<label>Type UNLOCK (only works after VALIDATED)</label>
-<input id="unlockword" placeholder="UNLOCK" autocomplete="off">
-<p><button id="unlock" style="width:100%">Unlock drive</button></p>
+<h2 style="margin-top:0">Drive — ARM and go</h2>
+<p class="sub">Big ARM toggle up top (no dead-man). Pad drives while ARMED,
+caps 0.6/0.8. Release pad = stop. DISARM/E-STOP stop instantly.
+Clear controlled area, you present.</p>
+<label>Speed limit <span id="speedv">0.60</span> m/s (turn scales, hard caps 0.60/0.80)</label>
+<input type="range" id="speed" min="5" max="60" value="60">
 <div class="pad">
 <span></span><button data-mv="0.35,0,0">▲</button><span></span>
 <button data-mv="0,0,0.5">⟲</button><button id="stopbtn">■</button><button data-mv="0,0,-0.5">⟳</button>
-<span></span><button data-mv="-0.35,0,0">▼</button><span></span>
+<button data-mv="0,0.3,0">◀ strafe</button><button data-mv="-0.35,0,0">▼</button><button data-mv="0,-0.3,0">strafe ▶</button>
 </div>
-<p><button id="deadman">HOLD — dead-man switch</button></p>
 <div class="grid">
 <button data-sport="1004">Stand</button><button data-sport="1005">Sit</button>
 <button data-sport="1001">Damp</button><button id="resetestop">Reset e-stop</button>
 </div>
+<p><button id="explorebtn" style="width:100%">Explore (autonomous, ARMED)</button></p>
 <p style="margin-top:14px"><button class="estop" id="estop">E-STOP</button></p>
 </div>
 
@@ -157,7 +247,7 @@ E-stop latches until reset. Clear 3×3 m, spotter present, battery &gt;50%.</p>
 <li><b>T2</b> This page sole client, same Wi-Fi: Connect, send nothing, hold 2 min. Expect VALIDATED.</li>
 <li><b>T3</b> Telemetry streaming 2 min, battery/mode plausible, 0 disconnects.</li>
 <li><b>T4</b> Video 2 min, note real resolution/fps, latency &lt;1 s.</li>
-<li><b>T5</b> LiDAR frames/s steady, dog stationary. Only then UNLOCK + dead-man, gentle pad, clear area.</li>
+<li><b>T5</b> LiDAR live decode steady (fps/points/nearest), dog stationary. Then ARM, gentle pad / explore, clear controlled area, DISARM ready.</li>
 </ol>
 <p class="warn">Any fail = stop. No root/flash, no safety disable, decline every firmware update.</p>
 </details></div>
@@ -231,7 +321,7 @@ const XGCrypto = (() => {
         F=(F+A+K[i]+M[g])>>>0; A=D;D=C;C=B; B=(B+rot(F,Sh[i]))>>>0; }
       a0=(a0+A)>>>0;b0=(b0+B)>>>0;c0=(c0+C)>>>0;d0=(d0+D)>>>0; }
     return [a0,b0,c0,d0].map(v=>[0,8,16,24].map(s=>((v>>>s)&255).toString(16).padStart(2,'0')).join('')).join(''); }
-  const md5B64 = s => b64e(te.encode(md5hex(s)));
+  const md5B64 = s => b64e(hexd(md5hex(s))); // base64(raw MD5 digest bytes), NOT base64(hex text)
 
   // ---- RSA PKCS#1 v1.5 encrypt from SPKI base64 (BigInt modexp) ----
   function parseSpki(der){ let i=0; const rd=()=>{ if(der[i++]!==0x30)throw new Error('spki seq'); let l=der[i++];
@@ -282,9 +372,8 @@ const XGCrypto = (() => {
     if(!data1)throw new Error('con_notify no data1');
     let plain;
     if(data2==='1')plain=data1;
-    else if(data2==='2'){ // fw<1.1.15: static key REDACTED in public repo; enter it as the AES key
-      if(!aesKeyHex||!aesKeyHex.trim())throw new Error('data2=2 AES key required (32 hex; static key redacted in public repo, stays in this page)');
-      const key=hexd(aesKeyHex); if(key.length!==16)throw new Error('AES key must be 32 hex chars');
+    else if(data2==='2'){ // fw<1.1.15: static key built into official app / open-source drivers, handled automatically
+      throw new Error('data2=2 static key redacted in public copy'); // REDACTED
       plain=await gcmDecrypt(data1,key); }
     else if(data2==='3'){ if(!aesKeyHex||!aesKeyHex.trim())throw new Error('data2=3 per-device AES key required (32 hex dev.key, stays in this page)');
       const key=hexd(aesKeyHex); if(key.length!==16)throw new Error('AES key must be 16 bytes / 32 hex');
@@ -301,31 +390,237 @@ const XGCrypto = (() => {
     if(!sdp)throw new Error('empty SDP answer');
     if(sdp==='reject')throw new Error('robot busy: close official Unitree app, wait 20s, retry');
     return {answerSdp:sdp,data2,path}; }
-  return {b64e,b64d,hexd,hexe,aesEcb,md5hex,md5B64,rsaEncrypt,parseSpki,gcmDecrypt,conIngPath,signal};
+
+  // ---- SDP munging for Go2 KVS WebRTC (v2.4 ICE fix) ----
+  // Offer: strip transport-cc (KVS REMB-only; transport-cc kills video ~5s),
+  // keep sha-256 fingerprint only (extra fingerprints -> newer SCTP the
+  // robot picks but clients may not support), rewrite mDNS .local host
+  // candidates to the phone LAN IP (robot cannot resolve mDNS names).
+  function mungeOffer(sdp,localIp){
+    return sdp.split(/\r?\n/).filter(l=>
+      !/transport-cc/.test(l) &&
+      !(/^a=fingerprint:/.test(l) && !/^a=fingerprint:sha-256 /.test(l))
+    ).map(l=>{
+      if(localIp && /^a=candidate:/.test(l))
+        l=l.replace(/ (\S+\.local) /, ' '+localIp+' ');
+      return l;
+    }).join('\r\n')+'\r\n';
+  }
+  // Answer: clone each host candidate with the signaling IP added, in case
+  // the robot advertises its AP/other-interface address in STA mode.
+  function mungeAnswer(sdp,robotIp){
+    if(!robotIp) return sdp;
+    const out=[];
+    for(const l of sdp.split(/\r?\n/)){
+      out.push(l);
+      const m=l.match(/^a=candidate:(\S+) (\d+) (\S+) (\d+) (\S+) (\d+) typ host/);
+      if(m && m[5]!==robotIp)
+        out.push(l.replace(' '+m[5]+' ',' '+robotIp+' ')
+                  .replace(/^a=candidate:\S+/,'a=candidate:'+m[1]+'x'));
+    }
+    return out.join('\r\n');
+  }
+  function candidateSummary(sdp){
+    const seen=new Set(),out=[];
+    for(const l of sdp.split(/\r?\n/)){
+      const m=l.match(/^a=candidate:\S+ \d+ (\S+) \d+ (\S+) (\d+) typ (\S+)/);
+      if(m){const k=m[1]+' '+m[2]+':'+m[3]+' '+m[4]; if(!seen.has(k)){seen.add(k);out.push(k);}}
+    }
+    return out.join(', ')||'none';
+  }
+  return {b64e,b64d,hexd,hexe,aesEcb,md5hex,md5B64,rsaEncrypt,parseSpki,gcmDecrypt,conIngPath,signal,mungeOffer,mungeAnswer,candidateSummary};
 })();
 if (typeof module!=='undefined') module.exports=XGCrypto;
 
 </script><script>
-// Drive governor: UNLOCK + dead-man + caps. Pure logic, unit-tested.
+// XYQEN Go Web — owner Unitree key fetch (fw>=1.1.15 data2=3).
+// Owner types their own Unitree login; password sent only to Unitree
+// over HTTPS as MD5 (their app API shape, public open-source
+// unitree_go2_ui remote-connector), never stored/logged. Key returned
+// to the page only, shown masked. Browsers may CORS-block this —
+// the Android APK fetch has no CORS and is the reliable path.
+// Sign value is the Unitree app's public hardcoded signing string,
+// fragment-assembled; redact fragments in any public copy.
+'use strict';
+const XGUnitree = (() => {
+  const BASE = 'https://global-robot-api.unitree.com';
+  const signSecret = () => 'REDACTED_SIGN_SECRET';
+  const isHex32 = s => /^[0-9a-fA-F]{32}$/.test(String(s || '').trim());
+  const maskTail = s => {
+    const t = String(s || '').trim();
+    return t ? '…' + t.slice(-4) : '…????';
+  };
+
+  function headers(md5hex, token, now) {
+    const ts = String(now == null ? Date.now() : now);
+    const nonce = md5hex(ts);
+    const offMin = -new Date(Number(ts)).getTimezoneOffset();
+    const a = Math.abs(offMin);
+    const tz = 'GMT' + (offMin < 0 ? '-' : '+')
+      + String(Math.floor(a / 60)).padStart(2, '0') + ':'
+      + String(a % 60).padStart(2, '0');
+    return {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'DeviceId': 'Samsung/GalaxyS20/SM-G981B/s20/10/29',
+      'AppTimezone': tz,
+      'DevicePlatform': 'Android',
+      'DeviceModel': 'SM-G981B',
+      'SystemVersion': '29',
+      'AppVersion': '1.8.0',
+      'AppLocale': 'en_US',
+      'AppTimestamp': ts,
+      'AppNonce': nonce,
+      'AppSign': md5hex(signSecret() + ts + nonce),
+      'Channel': 'UMENG_CHANNEL',
+      'Token': token || '',
+      'AppName': 'Go2',
+    };
+  }
+
+  function collect(node, out, aliasCtx, snCtx) {
+    if (Array.isArray(node)) {
+      node.forEach(v => collect(v, out, aliasCtx, snCtx));
+      return;
+    }
+    if (!node || typeof node !== 'object') return;
+    const alias = node.alias || node.name || node.deviceName
+      || node.devName || node.nickname || aliasCtx || 'Go2';
+    const sn = node.sn || node.serial || node.serialNumber
+      || node.deviceSn || node.devSn || snCtx || '';
+    if (isHex32(node.key)) {
+      const key = String(node.key).trim().toLowerCase();
+      if (!out.some(c => c.key === key)) {
+        out.push({ key, alias: String(alias), snMasked: maskTail(sn),
+          label: String(alias) + ' · SN ' + maskTail(sn)
+            + ' · key …' + key.slice(-4) });
+      }
+    }
+    Object.values(node).forEach(v => collect(v, out, alias, sn));
+  }
+
+  function findToken(node) {
+    if (!node || typeof node !== 'object') return null;
+    if (typeof node.accessToken === 'string') return node.accessToken;
+    for (const v of Object.values(node)) {
+      const hit = findToken(v);
+      if (hit) return hit;
+    }
+    return null;
+  }
+
+  async function readJson(r, what) {
+    let root;
+    try { root = JSON.parse(await r.text()); }
+    catch (e) {
+      throw new Error('Unitree ' + what + ' returned unreadable data'
+        + ' (HTTP ' + r.status + ').');
+    }
+    if (!root || typeof root !== 'object')
+      throw new Error('Unitree ' + what + ' returned unexpected data.');
+    if (r.status >= 400 && root.code == null)
+      throw new Error('Unitree ' + what + ' failed (HTTP ' + r.status + ').');
+    return root;
+  }
+  const msgSuffix = root => {
+    const m = String(root.msg || root.message || '').trim();
+    return m ? ': ' + m.slice(0, 80) : '';
+  };
+
+  // fetchFn/md5hex injected for tests; defaults are page fetch + XGCrypto.
+  async function fetchKey(email, password, fetchFn, md5hex) {
+    const F = fetchFn || fetch;
+    const md5 = md5hex || XGCrypto.md5hex;
+    const body = new URLSearchParams(
+      { email: String(email).trim(), password: md5(String(password)) });
+    let loginResp;
+    try {
+      loginResp = await F(BASE + '/login/email', {
+        method: 'POST', headers: headers(md5, ''), body: body.toString(),
+      });
+    } catch (e) {
+      throw new Error('Could not reach Unitree from the browser '
+        + '(likely CORS-blocked). Use the APK: Pair tab step 4 '
+        + 'Fetch key from Unitree.');
+    }
+    const login = await readJson(loginResp, 'login');
+    const code = Number(login.code);
+    if (code === 10001)
+      throw new Error('Unitree rejected the login: invalid email or password.');
+    if (code === 10002)
+      throw new Error('Unitree account not found for that email.');
+    if (code !== 100)
+      throw new Error('Unitree login failed (code ' + code
+        + msgSuffix(login) + ').');
+    const token = findToken(login.data);
+    if (!token) throw new Error('Unitree login OK but no access token returned.');
+
+    const once = async (method) => {
+      const r = await F(BASE + '/device/bind/list', {
+        method, headers: headers(md5, token),
+        body: method === 'POST' ? '' : undefined,
+      });
+      const root = await readJson(r, 'device list');
+      if (Number(root.code) !== 100)
+        throw new Error('device list code ' + root.code + msgSuffix(root));
+      const out = [];
+      collect(root.data, out, null, null);
+      return out;
+    };
+    let firstError = 'no bound device with a 32-hex key in the list';
+    try {
+      const got = await once('GET');
+      if (got.length) return got;
+    } catch (e) { firstError = e.message; }
+    try {
+      const got = await once('POST');
+      if (got.length) return got;
+      throw new Error('Logged in, but no bound device with a 32-hex key '
+        + 'was returned. Is the dog bound to this Unitree account '
+        + 'in the official app?');
+    } catch (e) {
+      if (/^Logged in/.test(e.message)) throw e;
+      throw new Error('Device list failed (' + firstError
+        + '; retry: ' + e.message + '). If this is a browser block, '
+        + 'use the APK fetch (Pair tab step 4).');
+    }
+  }
+
+  return { fetchKey, headers, collect, isHex32, maskTail, BASE };
+})();
+if (typeof module !== 'undefined') module.exports = XGUnitree;
+
+</script><script>
+// Drive governor: ARM/DISARM toggle + caps. Pure logic, unit-tested.
+// v3.0: ARM replaces the dead-man switch. Motion only when ARMED +
+// validated + not e-stopped. DISARM / e-stop / link loss disarm instantly.
 'use strict';
 const XGGovernor = (() => {
   const CAP_XY = 0.6, CAP_Z = 0.8;
   const clamp = (v, c) => Math.max(-c, Math.min(c, Number(v) || 0));
   function create() {
-    let unlocked = false, deadman = false, validated = false, estopped = false;
+    let armed = false, validated = false, estopped = false;
+    let speedCap = CAP_XY; // user speed slider, down-only from CAP_XY
     return {
-      setValidated(v) { validated = !!v; if (!v) { unlocked = false; deadman = false; } },
-      unlock(word) { if (word === 'UNLOCK' && validated && !estopped) unlocked = true; return unlocked; },
-      lock() { unlocked = false; deadman = false; },
-      setDeadman(v) { deadman = !!v && unlocked && validated && !estopped; return deadman; },
-      estop() { estopped = true; unlocked = false; deadman = false; },
-      resetEstop() { estopped = false; },
-      get state() { return { unlocked, deadman, validated, estopped,
-        canDrive: unlocked && deadman && validated && !estopped }; },
+      setValidated(v) { validated = !!v; if (!v) armed = false; },
+      // ARM requires a validated link and a clear e-stop. Returns armed.
+      arm() { if (validated && !estopped) armed = true; return armed; },
+      disarm() { armed = false; return armed; },
+      toggleArm() { return armed ? (armed = false) : this.arm(); },
+      estop() { estopped = true; armed = false; },
+      resetEstop() { estopped = false; }, // stays disarmed; re-ARM to drive
+      // Speed slider: 0.05..CAP_XY m/s linear; turn scales proportionally.
+      setSpeedCap(v) {
+        const n = Number(v);
+        speedCap = isFinite(n) ? Math.max(0.05, Math.min(CAP_XY, n)) : CAP_XY;
+        return speedCap;
+      },
+      get state() { return { armed, validated, estopped, speedCap,
+        canDrive: armed && validated && !estopped }; },
       // Returns capped {x,y,z} or null if drive not permitted.
       move(x, y, z) {
-        if (!(unlocked && deadman && validated && !estopped)) return null;
-        return { x: clamp(x, CAP_XY), y: clamp(y, CAP_XY), z: clamp(z, CAP_Z) };
+        if (!(armed && validated && !estopped)) return null;
+        const wz = CAP_Z * (speedCap / CAP_XY);
+        return { x: clamp(x, speedCap), y: clamp(y, speedCap), z: clamp(z, wz) };
       },
     };
   }
@@ -334,12 +629,1043 @@ const XGGovernor = (() => {
 if (typeof module !== 'undefined') module.exports = XGGovernor;
 
 </script><script>
+// Twin Relay: phone/browser side of the go.xyqen.com relay. Pure logic +
+// injected-effects client/executor, unit-tested (test_relay.js). No DOM here;
+// index.html wires fetch, telemetry globals, governor, and sport commands.
+//
+// Contract (base https://go.xyqen.com/relay):
+//   POST /relay/register {code} -> {ok, phoneToken}
+//   POST /relay/phone {phoneToken, telemetry, acks}
+//     -> {ok, commands:[{id, type, x, y, z}]}
+// Every command is acked {id, result} on the NEXT poll. Gates are enforced
+// here AND re-checked by the governor (v3.0 ARM/DISARM replaces dead-man):
+// stop/disarm always work; arm needs validated + not e-stopped; posture
+// (stand/sit/damp), move and explore need ARMED + validated + not
+// e-stopped. Move is capped via gov.move, burst ~1.2 s, then StopMove.
+// Explore starts the on-device autonomy loop (executor callback).
+// Status is ack-only.
+'use strict';
+const XGRelay = (() => {
+  const BASE = 'https://go.xyqen.com/relay';
+  const APP_VERSION = '3.2-web';
+  const POLL_MS = 2000;
+  const MOVE_BURST_MS = 1200;
+  const MOVE_TICK_MS = 150;
+  const SPORT = { stand: 1004, sit: 1005, damp: 1001 };
+
+  // ---- pairing code ----
+  function generateCode(randomFn) {
+    let r;
+    if (typeof randomFn === 'function') r = Number(randomFn());
+    else if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+      const a = new Uint32Array(1);
+      crypto.getRandomValues(a);
+      r = a[0] / 4294967296;
+    } else r = Math.random();
+    if (!isFinite(r)) r = 0;
+    const n = Math.max(0, Math.min(999999, Math.floor(r * 1000000)));
+    return String(n).padStart(6, '0');
+  }
+  const isValidCode = c => typeof c === 'string' && /^\d{6}$/.test(c);
+
+  // ---- URLs / payloads ----
+  const trimBase = b => String(b || BASE).replace(/\/+$/, '');
+  const registerUrl = base => trimBase(base) + '/register';
+  const phoneUrl = base => trimBase(base) + '/phone';
+  const registerPayload = code => ({ code: String(code) });
+
+  const numOrNull = v => (v == null || v === '' || !isFinite(Number(v)))
+    ? null : Number(v);
+
+  // Exact telemetry shape the relay contract expects. Unknown/missing
+  // readings stay null, never faked.
+  function buildTelemetry(t) {
+    t = t || {};
+    return {
+      validated: !!t.validated,
+      battery: numOrNull(t.battery),
+      mode: t.mode == null ? null : t.mode,
+      gait: t.gait == null ? null : t.gait,
+      lidarFps: numOrNull(t.lidarFps),
+      lidarBytes: numOrNull(t.lidarBytes),
+      video: !!t.video,
+      armed: !!t.armed,
+      estopped: !!t.estopped,
+      lidarNearestM: numOrNull(t.lidarNearestM),
+      lidarSectors: Array.isArray(t.lidarSectors)
+        ? t.lidarSectors.slice(0, 16).map(v => numOrNull(v)) : null,
+      autonomyState: t.autonomyState == null ? null : String(t.autonomyState),
+      autonomyMode: t.autonomyMode == null ? null : String(t.autonomyMode),
+      nightVision: t.nightVision == null ? null : String(t.nightVision),
+      appVersion: APP_VERSION,
+    };
+  }
+
+  const phonePayload = (phoneToken, telemetry, acks) => ({
+    phoneToken,
+    telemetry: buildTelemetry(telemetry),
+    acks: Array.isArray(acks) ? acks.slice() : [],
+  });
+
+  // ---- response parsing ----
+  function parseRegisterResponse(data) {
+    if (!data || data.ok !== true || !data.phoneToken) return null;
+    return String(data.phoneToken);
+  }
+
+  // Keep only commands we can ack (id present) with a string type; coerce
+  // move axes to finite numbers. Unknown types survive so they get a
+  // rejected ack instead of being silently dropped / resent forever.
+  function parseCommands(data) {
+    if (!data || data.ok !== true || !Array.isArray(data.commands)) return [];
+    const out = [];
+    for (const c of data.commands) {
+      if (!c || c.id == null || c.id === '' || typeof c.type !== 'string') continue;
+      out.push({
+        id: c.id,
+        type: c.type.trim().toLowerCase(),
+        x: Number(c.x) || 0,
+        y: Number(c.y) || 0,
+        z: Number(c.z) || 0,
+      });
+    }
+    return out;
+  }
+
+  // ---- gating (pure decision; executor applies effects) ----
+  function normalizeGate(g) {
+    g = g || {};
+    const validated = !!g.validated, armed = !!g.armed;
+    const estopped = !!g.estopped;
+    return {
+      validated, armed, estopped,
+      canDrive: g.canDrive != null ? !!g.canDrive
+        : (validated && armed && !estopped),
+    };
+  }
+
+  function decideCommand(cmd, gateIn) {
+    const gate = normalizeGate(gateIn);
+    const type = cmd && typeof cmd.type === 'string'
+      ? cmd.type.trim().toLowerCase() : '';
+    if (type === 'stop') return { action: 'stop', type, result: 'stopped (DISARMED)' };
+    if (type === 'disarm') return { action: 'disarm', type, result: 'ok: disarmed' };
+    if (type === 'status') return { action: 'status', type, result: 'ok: status' };
+    if (type === 'arm') {
+      if (gate.estopped)
+        return { action: 'reject', type, result: 'rejected: e-stopped' };
+      if (!gate.validated)
+        return { action: 'reject', type, result: 'rejected: not validated' };
+      return { action: 'arm', type, result: 'ok: ARMED' };
+    }
+    if (type === 'explore' || type === 'patrol' || type === 'perimeter') {
+      if (!gate.canDrive) {
+        const why = gate.estopped ? 'e-stopped'
+          : !gate.validated ? 'not validated' : 'DISARMED — arm first';
+        return { action: 'reject', type, result: 'rejected: ' + why };
+      }
+      return { action: 'autonomy', type, mode: type,
+               result: 'ok: ' + type + ' starting (ARMED autonomy)' };
+    }
+    if (Object.prototype.hasOwnProperty.call(SPORT, type)) {
+      if (gate.estopped)
+        return { action: 'reject', type, result: 'rejected: e-stopped' };
+      if (!gate.validated)
+        return { action: 'reject', type, result: 'rejected: not validated' };
+      if (!gate.armed)
+        return { action: 'reject', type, result: 'rejected: DISARMED — arm first' };
+      return { action: 'sport', type, sport: SPORT[type],
+               result: 'ok: ' + type + ' sent' };
+    }
+    if (type === 'move') {
+      if (!gate.canDrive) {
+        const why = gate.estopped ? 'e-stopped'
+          : !gate.validated ? 'not validated' : 'DISARMED — arm first';
+        return { action: 'reject', type, result: 'rejected: ' + why };
+      }
+      // Axes pass through raw here; the executor caps via gov.move.
+      return { action: 'move', type,
+               x: Number(cmd.x) || 0, y: Number(cmd.y) || 0,
+               z: Number(cmd.z) || 0,
+               result: 'ok: move burst ' + (MOVE_BURST_MS / 1000) + 's' };
+    }
+    return { action: 'reject', type,
+             result: 'rejected: unknown command' + (type ? ' ' + type : '') };
+  }
+
+  const ackFor = (cmd, result) => ({ id: cmd.id, result: String(result) });
+
+  // ---- executor: applies decisions through injected governor/sport ----
+  // deps: {gov, sport(api,param), stopMove(), getValidated?, onChange?,
+  //        onArm?, onDisarm?, onAutonomy?(mode)->resultString?,
+  //        setTimeoutFn?, clearTimeoutFn?, nowFn?}
+  function createExecutor(deps) {
+    deps = deps || {};
+    const gov = deps.gov;
+    const sport = deps.sport;
+    const stopMove = deps.stopMove;
+    const onChange = typeof deps.onChange === 'function' ? deps.onChange : () => {};
+    const setT = deps.setTimeoutFn || setTimeout;
+    const clearT = deps.clearTimeoutFn || clearTimeout;
+    const nowFn = deps.nowFn || Date.now;
+    let burstTimer = null;
+
+    const gate = () => {
+      const s = gov.state;
+      return {
+        validated: typeof deps.getValidated === 'function'
+          ? !!deps.getValidated() : !!s.validated,
+        armed: !!s.armed,
+        estopped: !!s.estopped, canDrive: !!s.canDrive,
+      };
+    };
+    const clearBurstTimer = () => {
+      if (burstTimer != null) { clearT(burstTimer); burstTimer = null; }
+    };
+    // Cancel a running burst; if one was active, StopMove so the body
+    // never keeps the last velocity. Returns whether a burst was active.
+    function cancelBurst() {
+      const was = burstTimer != null;
+      clearBurstTimer();
+      if (was) stopMove();
+      return was;
+    }
+
+    function startBurst(cmd) {
+      clearBurstTimer(); // a new move replaces the old burst, no stop gap
+      const first = gov.move(cmd.x, cmd.y, cmd.z);
+      if (!first) return false;
+      sport(1008, first);
+      const end = nowFn() + MOVE_BURST_MS;
+      const tick = () => {
+        burstTimer = null;
+        if (nowFn() >= end || !gov.state.canDrive) { stopMove(); return; }
+        const m = gov.move(cmd.x, cmd.y, cmd.z);
+        if (!m) { stopMove(); return; }
+        sport(1008, m);
+        burstTimer = setT(tick, MOVE_TICK_MS);
+      };
+      burstTimer = setT(tick, MOVE_TICK_MS);
+      return true;
+    }
+
+    // Returns the ack result string for this command.
+    function execute(cmd) {
+      const d = decideCommand(cmd, gate());
+      if (d.action === 'stop' || d.action === 'disarm') {
+        clearBurstTimer();
+        try { stopMove(); } finally {
+          gov.disarm();
+          if (typeof deps.onDisarm === 'function') deps.onDisarm();
+        }
+        onChange();
+        return d.result;
+      }
+      if (d.action === 'arm') {
+        if (!gov.arm()) return 'rejected: governor refused arm';
+        onChange();
+        // Twin connected + ARMED = autonomous explore (Landon v3.0),
+        // unless the caller opts out via onArm returning a string.
+        if (typeof deps.onArm === 'function') {
+          const r = deps.onArm();
+          if (typeof r === 'string' && r) return r;
+        }
+        return d.result;
+      }
+      if (d.action === 'autonomy') {
+        if (typeof deps.onAutonomy !== 'function')
+          return 'rejected: autonomy not wired on this client';
+        const r = deps.onAutonomy(d.mode);
+        onChange();
+        return typeof r === 'string' && r ? r : d.result;
+      }
+      if (d.action === 'sport') { sport(d.sport, {}); return d.result; }
+      if (d.action === 'move') {
+        return startBurst(d) ? d.result : 'rejected: governor blocked move';
+      }
+      return d.result; // status (ack only) / reject (no effects)
+    }
+
+    return { execute, cancelBurst, burstActive: () => burstTimer != null };
+  }
+
+  // ---- client: register + 2 s poll loop, acks on the next poll ----
+  // deps: {code, fetchFn?, base?, getTelemetry(), executeCommand(cmd),
+  //        onStatus?, pollMs?, setIntervalFn?, clearIntervalFn?}
+  function createClient(deps) {
+    deps = deps || {};
+    const code = String(deps.code || '');
+    const fetchFn = deps.fetchFn ||
+      (typeof fetch !== 'undefined' ? fetch : null);
+    const base = deps.base || BASE;
+    const pollMs = deps.pollMs || POLL_MS;
+    const onStatus = typeof deps.onStatus === 'function' ? deps.onStatus : () => {};
+    const setI = deps.setIntervalFn || setInterval;
+    const clearI = deps.clearIntervalFn || clearInterval;
+    let running = false, phoneToken = null, timer = null, inFlight = false;
+    let acks = [];
+    const seen = new Map(); // command id -> result, dedupe resends
+
+    async function postJson(url, payload) {
+      if (!fetchFn) throw new Error('no fetch available');
+      const res = await fetchFn(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      let data = null;
+      try { data = await res.json(); } catch (e) { /* non-JSON body */ }
+      if (!res || res.ok === false || !data || data.ok !== true) {
+        throw new Error((data && (data.error || data.message)) ||
+          ('relay HTTP ' + (res && res.status ? res.status : 'error')));
+      }
+      return data;
+    }
+
+    async function pollOnce() {
+      if (!running || !phoneToken || inFlight) return false;
+      inFlight = true;
+      const sending = acks.slice();
+      try {
+        const data = await postJson(phoneUrl(base),
+          phonePayload(phoneToken, deps.getTelemetry(), sending));
+        // Sent acks are delivered; acks queued during the flight stay.
+        acks = acks.filter(a => sending.indexOf(a) === -1);
+        for (const cmd of parseCommands(data)) {
+          let result;
+          if (seen.has(cmd.id)) {
+            result = seen.get(cmd.id); // resend: re-ack, never re-execute
+          } else {
+            try { result = await deps.executeCommand(cmd); }
+            catch (e) { result = 'rejected: executor error ' +
+              (e && e.message ? e.message : e); }
+            result = String(result == null ? 'ok' : result);
+            seen.set(cmd.id, result);
+            if (seen.size > 200) seen.delete(seen.keys().next().value);
+          }
+          acks.push(ackFor(cmd, result)); // goes out on the next poll
+        }
+        onStatus('Relay live — polling every ' + (pollMs / 1000) +
+          's. Tell Twin this code: ' + code);
+        return true;
+      } catch (e) {
+        // Keep unsent acks for the next poll; keep polling (transient).
+        onStatus('Relay poll failed (' + (e && e.message ? e.message : e) +
+          ') — retrying. Tell Twin this code: ' + code);
+        return false;
+      } finally { inFlight = false; }
+    }
+
+    async function start() {
+      if (running) return true;
+      if (!isValidCode(code)) throw new Error('relay code must be 6 digits');
+      const data = await postJson(registerUrl(base), registerPayload(code));
+      phoneToken = parseRegisterResponse(data);
+      if (!phoneToken) throw new Error('relay register returned no phoneToken');
+      running = true;
+      onStatus('Relay live — polling every ' + (pollMs / 1000) +
+        's. Tell Twin this code: ' + code);
+      timer = setI(() => { pollOnce(); }, pollMs);
+      await pollOnce(); // first telemetry immediately, not after 2 s
+      return true;
+    }
+
+    function stop() {
+      if (timer != null) { clearI(timer); timer = null; }
+      running = false;
+      phoneToken = null;
+      acks = [];
+      seen.clear();
+      onStatus('Relay stopped.');
+    }
+
+    return {
+      start, stop, pollOnce,
+      get running() { return running; },
+      get code() { return code; },
+      pendingAcks: () => acks.slice(),
+    };
+  }
+
+  return {
+    BASE, APP_VERSION, POLL_MS, MOVE_BURST_MS, MOVE_TICK_MS, SPORT,
+    generateCode, isValidCode, registerUrl, phoneUrl,
+    registerPayload, buildTelemetry, phonePayload,
+    parseRegisterResponse, parseCommands,
+    normalizeGate, decideCommand, ackFor,
+    createExecutor, createClient,
+  };
+})();
+if (typeof module !== 'undefined') module.exports = XGRelay;
+
+</script><script>
+// XYQEN Go perception: LiDAR point cloud, owner-only face match, objects.
+//
+// HONESTY RULES (do not weaken):
+// - No fake points. The cloud only ever contains points handed to
+//   addPoints()/decoded from a real voxel frame, or SIM points from
+//   simRoomPoints() which are labeled SIM everywhere they surface.
+// - Face matching is OWNER-CONSENTED ONLY and EXPERIMENTAL. There is
+//   exactly one enrolled template (the owner, enrolled with an explicit
+//   consent flag), held in memory only. There is NO stranger database
+//   and NO identification of non-enrolled people: everyone who does not
+//   match the owner is "unknown person", full stop. The feature vector
+//   is a normalized grayscale patch, NOT a real face-recognition
+//   embedding: expect false accepts/rejects with lighting, angle, and
+//   expression changes. Never use it as a security/access control.
+// - Object labels only come from a real loaded COCO-SSD model. Without
+//   it, status is "model not loaded" and motion blobs are labeled
+//   "unknown object" — heuristics never invent a class name.
+//
+// LiDAR format (v3.1 binary framing — the real dog sends BINARY data-
+// channel frames, ~8 fps / ~100 KB/s measured Dec 23 2026, NOT JSON):
+//   [uint16-LE headerLen][2 reserved][JSON header][payload]
+// Header is the usual {type,topic,data:{origin,resolution,src_size,...}}
+// envelope; payload is the LZ4 voxel block below. Air onboard-SLAM
+// variant: header data carries xmin/ymin/zmin (no src_size) and payload
+// is packed uint16-LE XYZ millimetres offset by those mins.
+// topic rt/utlidar/voxel_map_compressed; header data carries origin
+// (3-vector), resolution (default 0.05 m), src_size. Payload is an LZ4
+// block decompressing to src_size bytes: a bit-packed occupancy grid,
+// MSB-first per byte. Byte idx: z = idx // 0x800, y = (idx % 0x800) //
+// 0x10, x_base = (idx % 0x10) * 8, bit position adds 0..7 to x.
+// Point = (x,y,z) * resolution + origin. Each z-slice is 128x128
+// voxels (6.4 m x 6.4 m at 0.05 m). Frame/origin semantics (robot-
+// centred vs world) are UNKNOWN until measured on hardware.
+'use strict';
+const XGPerception = (() => {
+  const MAX_SRC_SIZE = 4 * 1024 * 1024; // sanity cap on decompressed grid
+  const MAX_POINTS = 500000;
+
+  // ---------- LZ4 block decompression (pure, no deps) ----------
+  // Standard LZ4 block format (not the .lz4 frame format). Throws on
+  // malformed input instead of returning partial garbage.
+  function lz4DecompressBlock(input, expectedSize) {
+    const src = input instanceof Uint8Array ? input : new Uint8Array(input);
+    if (!Number.isInteger(expectedSize) || expectedSize < 0 || expectedSize > MAX_SRC_SIZE)
+      throw new Error('lz4: bad expectedSize ' + expectedSize);
+    const out = new Uint8Array(expectedSize);
+    let ip = 0, op = 0;
+    while (ip < src.length) {
+      const token = src[ip++];
+      let litLen = token >> 4;
+      if (litLen === 15) {
+        let b;
+        do { if (ip >= src.length) throw new Error('lz4: truncated literal length');
+             b = src[ip++]; litLen += b; } while (b === 255);
+      }
+      if (ip + litLen > src.length) throw new Error('lz4: literal overruns input');
+      if (op + litLen > expectedSize) throw new Error('lz4: output overruns expectedSize');
+      out.set(src.subarray(ip, ip + litLen), op);
+      ip += litLen; op += litLen;
+      if (ip >= src.length) break; // last sequence: literals only
+      if (ip + 2 > src.length) throw new Error('lz4: truncated offset');
+      const offset = src[ip] | (src[ip + 1] << 8); ip += 2;
+      if (offset === 0 || offset > op) throw new Error('lz4: bad offset ' + offset);
+      let matchLen = token & 0x0f;
+      if (matchLen === 15) {
+        let b;
+        do { if (ip >= src.length) throw new Error('lz4: truncated match length');
+             b = src[ip++]; matchLen += b; } while (b === 255);
+      }
+      matchLen += 4;
+      if (op + matchLen > expectedSize) throw new Error('lz4: match overruns expectedSize');
+      for (let i = 0; i < matchLen; i++) { out[op] = out[op - offset]; op++; }
+    }
+    if (op !== expectedSize)
+      throw new Error('lz4: decoded ' + op + ' bytes, expected ' + expectedSize);
+    return out;
+  }
+
+  // ---------- Unitree voxel grid ----------
+  function decodeVoxelGrid(bytes, opts) {
+    const o = opts || {};
+    const origin = o.origin || [0, 0, 0];
+    const res = o.resolution > 0 ? o.resolution : 0.05;
+    const grid = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    let count = 0;
+    for (let i = 0; i < grid.length; i++) { let b = grid[i]; while (b) { b &= b - 1; count++; } }
+    if (count > MAX_POINTS) throw new Error('voxel grid: ' + count + ' points exceeds cap');
+    const pts = new Float32Array(count * 3);
+    let p = 0;
+    for (let idx = 0; idx < grid.length; idx++) {
+      const byte = grid[idx];
+      if (!byte) continue;
+      const z = Math.floor(idx / 0x800);
+      const y = Math.floor((idx % 0x800) / 0x10);
+      const xBase = (idx % 0x10) * 8;
+      for (let bit = 0; bit < 8; bit++) {
+        if (!(byte & (0x80 >> bit))) continue; // MSB-first
+        pts[p++] = (xBase + bit) * res + origin[0];
+        pts[p++] = y * res + origin[1];
+        pts[p++] = z * res + origin[2];
+      }
+    }
+    return pts;
+  }
+
+  function toBytes(payload) {
+    if (payload instanceof Uint8Array) return payload;
+    if (payload instanceof ArrayBuffer) return new Uint8Array(payload);
+    if (Array.isArray(payload)) return Uint8Array.from(payload);
+    if (typeof payload === 'string') { // base64
+      if (typeof atob === 'function') {
+        const bin = atob(payload); const u = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+        return u;
+      }
+      return new Uint8Array(Buffer.from(payload, 'base64'));
+    }
+    throw new Error('voxel frame: unsupported payload type');
+  }
+
+  // Accepts {data:{origin,resolution,src_size,data|payload}} or the flat
+  // header object itself. Payload: Uint8Array/ArrayBuffer/number[]/base64.
+  // If payload length == src_size it is treated as an already-decompressed
+  // grid (rt/utlidar/voxel_map variant); otherwise an LZ4 block.
+  function parseVoxelMapCompressed(frame) {
+    if (!frame || typeof frame !== 'object') throw new Error('voxel frame: not an object');
+    const h = frame.data && typeof frame.data === 'object' &&
+      (frame.data.src_size !== undefined || frame.data.origin !== undefined)
+      ? frame.data : frame;
+    const payload = h.data !== undefined ? h.data : h.payload;
+    if (payload === undefined) throw new Error('voxel frame: no payload (data/payload)');
+    const bytes = toBytes(payload);
+    const srcSize = h.src_size !== undefined ? h.src_size : h.srcSize;
+    let grid;
+    if (srcSize === undefined) grid = bytes; // caller gave raw grid
+    else if (bytes.length === srcSize) grid = bytes;
+    else grid = lz4DecompressBlock(bytes, srcSize); // LZ4 block; may exceed
+    // src_size when data is incompressible (literal-heavy), still valid.
+    const origin = Array.isArray(h.origin) && h.origin.length >= 3
+      ? [Number(h.origin[0]) || 0, Number(h.origin[1]) || 0, Number(h.origin[2]) || 0]
+      : [0, 0, 0];
+    const resolution = h.resolution > 0 ? h.resolution : 0.05;
+    return { points: decodeVoxelGrid(grid, { origin, resolution }),
+             origin, resolution, srcSize: grid.length, sim: false,
+             label: 'LiDAR voxel frame (rt/utlidar/voxel_map_compressed, untested on Air)' };
+  }
+
+  // ---------- Binary LiDAR frame (real dog framing, v3.1) ----------
+  // [uint16-LE headerLen][2 reserved][JSON header][payload bytes]
+  // Stock: header data has src_size -> LZ4 voxel grid (above).
+  // Air SLAM: header data has xmin/ymin/zmin -> uint16-LE XYZ mm.
+  function parseBinaryLidarFrame(bytes) {
+    const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    if (b.length < 5) throw new Error('binary lidar: frame too short (' + b.length + ' B)');
+    if (b[0] === 0x7b) { // plain JSON voxel message, no binary framing
+      const m = JSON.parse(new TextDecoder().decode(b));
+      const r = parseVoxelMapCompressed(m);
+      r.topic = m.topic || null; r.header = m;
+      return r;
+    }
+    const headerLen = b[0] | (b[1] << 8); // uint16 little-endian
+    if (headerLen <= 0 || 4 + headerLen > b.length)
+      throw new Error('binary lidar: bad header length ' + headerLen +
+        ' for ' + b.length + ' B frame (first bytes ' +
+        Array.from(b.subarray(0, 8)).map(x => x.toString(16).padStart(2, '0')).join(' ') + ')');
+    let header;
+    try { header = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + headerLen))); }
+    catch (e) { throw new Error('binary lidar: header JSON unparseable: ' + e.message); }
+    const payload = b.subarray(4 + headerLen);
+    const d = (header.data && typeof header.data === 'object') ? header.data : header;
+    if (d.src_size !== undefined || d.srcSize !== undefined) {
+      const r = parseVoxelMapCompressed(Object.assign({}, d, { data: payload }));
+      r.topic = header.topic || null; r.header = header;
+      r.label = 'LIVE LiDAR binary voxel frame (' + (header.topic || 'voxel_map_compressed') + ')';
+      return r;
+    }
+    if (d.xmin !== undefined || d.ymin !== undefined || d.zmin !== undefined) {
+      const mins = [Number(d.xmin) || 0, Number(d.ymin) || 0, Number(d.zmin) || 0];
+      const n = Math.floor(payload.length / 6);
+      if (n > MAX_POINTS) throw new Error('binary lidar: SLAM points exceed cap');
+      const pts = new Float32Array(n * 3);
+      const dv = new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
+      for (let i = 0; i < n; i++)
+        for (let a = 0; a < 3; a++)
+          pts[i * 3 + a] = mins[a] + dv.getUint16(i * 6 + a * 2, true) / 1000;
+      return { points: pts, origin: mins, resolution: 0.001, srcSize: payload.length,
+               sim: false, topic: header.topic || null, header,
+               label: 'LIVE LiDAR binary SLAM frame (uint16 mm, map frame)' };
+    }
+    throw new Error('binary lidar: header has neither src_size nor xmin/ymin/zmin; keys=' +
+      Object.keys(d).join(',') + ' topic=' + (header.topic || '?'));
+  }
+
+  // ---------- Point cloud accumulator ----------
+  class PointCloud {
+    constructor(opts) {
+      const o = opts || {};
+      this.maxPoints = o.maxPoints > 0 ? o.maxPoints : MAX_POINTS;
+      this._pts = new Float32Array(0);
+      this.sim = false;          // true once any SIM points are in
+      this.frames = 0;
+      this.lastFrameMs = null;
+    }
+    get count() { return this._pts.length / 3; }
+    get points() { return this._pts.slice(); } // copy; xyz interleaved, metres
+    get label() {
+      if (this.count === 0) return 'no LiDAR points';
+      return this.sim ? 'SIM points — synthetic, not LiDAR' : 'LiDAR points';
+    }
+    clear() { this._pts = new Float32Array(0); this.sim = false; this.frames = 0; this.lastFrameMs = null; }
+    // xyz: Float32Array or number[], length multiple of 3. Non-finite
+    // triples are dropped, never repaired into invented points.
+    addPoints(xyz, opts) {
+      const o = opts || {};
+      if (!xyz || xyz.length % 3 !== 0) throw new Error('addPoints: length must be multiple of 3');
+      const clean = [];
+      for (let i = 0; i < xyz.length; i += 3) {
+        const x = xyz[i], y = xyz[i + 1], z = xyz[i + 2];
+        if (Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z)) clean.push(x, y, z);
+      }
+      const base = o.replace ? new Float32Array(0) : this._pts;
+      let merged = new Float32Array(base.length + clean.length);
+      merged.set(base); merged.set(clean, base.length);
+      if (merged.length / 3 > this.maxPoints)
+        merged = merged.slice(merged.length - this.maxPoints * 3); // keep newest
+      this._pts = merged;
+      if (o.replace) this.sim = !!o.sim; else if (o.sim) this.sim = true;
+      this.frames++;
+      this.lastFrameMs = o.nowMs !== undefined ? o.nowMs : Date.now();
+      return clean.length / 3;
+    }
+    // One centroid per voxel cell of edge `size` metres.
+    voxelDownsample(size) {
+      if (!(size > 0)) throw new Error('voxelDownsample: size must be > 0');
+      const cells = new Map();
+      for (let i = 0; i < this._pts.length; i += 3) {
+        const x = this._pts[i], y = this._pts[i + 1], z = this._pts[i + 2];
+        const k = Math.floor(x / size) + ',' + Math.floor(y / size) + ',' + Math.floor(z / size);
+        let c = cells.get(k);
+        if (!c) { c = [0, 0, 0, 0]; cells.set(k, c); }
+        c[0] += x; c[1] += y; c[2] += z; c[3]++;
+      }
+      const out = new Float32Array(cells.size * 3);
+      let p = 0;
+      for (const c of cells.values()) { out[p++] = c[0] / c[3]; out[p++] = c[1] / c[3]; out[p++] = c[2] / c[3]; }
+      return out;
+    }
+    // Nearest obstacle = nearest point outside ignoreRadius (robot's own
+    // body/ground returns) within the z band, measured from `origin`
+    // (default robot at 0,0,0; x fwd, y left). Bearing: degrees, 0 = ahead,
+    // positive = left. Empty cloud -> nearest null, never "all clear".
+    stats(opts) {
+      const o = opts || {};
+      const org = o.origin || [0, 0, 0];
+      const minZ = o.minZ !== undefined ? o.minZ : -Infinity;
+      const maxZ = o.maxZ !== undefined ? o.maxZ : Infinity;
+      const ignoreR = o.ignoreRadius !== undefined ? o.ignoreRadius : 0.25;
+      let bounds = null, nearest = null;
+      for (let i = 0; i < this._pts.length; i += 3) {
+        const x = this._pts[i], y = this._pts[i + 1], z = this._pts[i + 2];
+        if (!bounds) bounds = { min: [x, y, z], max: [x, y, z] };
+        else for (let a = 0; a < 3; a++) {
+          const v = [x, y, z][a];
+          if (v < bounds.min[a]) bounds.min[a] = v;
+          if (v > bounds.max[a]) bounds.max[a] = v;
+        }
+        if (z < minZ || z > maxZ) continue;
+        const dx = x - org[0], dy = y - org[1];
+        const d = Math.hypot(dx, dy);
+        if (d < ignoreR) continue;
+        if (!nearest || d < nearest.distance)
+          nearest = { distance: d, bearingDeg: Math.atan2(dy, dx) * 180 / Math.PI,
+                      point: [x, y, z] };
+      }
+      return { count: this.count, bounds, nearest, sim: this.sim,
+               label: this.label, frames: this.frames, lastFrameMs: this.lastFrameMs };
+    }
+    // Nearest range per angular sector, robot frame (x fwd, y left).
+    // Sector 0 centered ahead, increasing counter-clockwise (left) —
+    // same convention autonomy.js consumes. null = unknown, not clear.
+    sectors(opts) {
+      const o = opts || {};
+      const n = o.n >= 4 ? o.n : 16;
+      const minZ = o.minZ !== undefined ? o.minZ : 0.1;
+      const maxZ = o.maxZ !== undefined ? o.maxZ : 1.5;
+      const ignoreR = o.ignoreRadius !== undefined ? o.ignoreRadius : 0.25;
+      const out = new Array(n).fill(null);
+      for (let i = 0; i < this._pts.length; i += 3) {
+        const x = this._pts[i], y = this._pts[i + 1], z = this._pts[i + 2];
+        if (z < minZ || z > maxZ) continue;
+        const d = Math.hypot(x, y);
+        if (d < ignoreR) continue;
+        let idx = Math.round(Math.atan2(y, x) / (2 * Math.PI / n));
+        idx = ((idx % n) + n) % n;
+        if (out[idx] === null || d < out[idx]) out[idx] = d;
+      }
+      return out;
+    }
+    // Orbit projection to 2D: yaw/pitch radians, returns screen points
+    // with depth (larger = farther) and shade 0..1 (near = bright).
+    project(opts) {
+      const o = opts || {};
+      const yaw = o.yaw || 0, pitch = o.pitch !== undefined ? o.pitch : 0.6;
+      const scale = o.scale || 60, cx = o.cx || 0, cy = o.cy || 0;
+      const cyaw = Math.cos(yaw), syaw = Math.sin(yaw);
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const out = [];
+      let dMin = Infinity, dMax = -Infinity;
+      const raw = [];
+      for (let i = 0; i < this._pts.length; i += 3) {
+        const x = this._pts[i], y = this._pts[i + 1], z = this._pts[i + 2];
+        const rx = x * cyaw - y * syaw, ry = x * syaw + y * cyaw;
+        const depth = rx * cp + z * sp;         // into screen
+        const up = -rx * sp + z * cp;
+        raw.push([cx - ry * scale, cy - up * scale, depth]);
+        if (depth < dMin) dMin = depth;
+        if (depth > dMax) dMax = depth;
+      }
+      const span = (dMax - dMin) || 1;
+      for (const r of raw)
+        out.push({ x: r[0], y: r[1], depth: r[2],
+                   shade: 1 - (r[2] - dMin) / span,
+                   size: 1 + 2 * (1 - (r[2] - dMin) / span) });
+      return out;
+    }
+    // Canvas 2D render, far-to-near so near points paint on top.
+    draw(ctx, w, h, opts) {
+      const o = opts || {};
+      ctx.clearRect(0, 0, w, h);
+      if (this.count === 0) {
+        ctx.fillStyle = '#888'; ctx.font = '14px sans-serif';
+        ctx.fillText('no LiDAR points — nothing to draw', 12, 24);
+        return 0;
+      }
+      const pts = this.project({ yaw: o.yaw, pitch: o.pitch,
+        scale: o.scale || Math.min(w, h) / 9, cx: w / 2, cy: h / 2 });
+      pts.sort((a, b) => b.depth - a.depth);
+      for (const p of pts) {
+        const v = Math.round(60 + 195 * p.shade);
+        ctx.fillStyle = this.sim ? 'rgb(' + v + ',' + Math.round(v * 0.75) + ',40)'
+                                 : 'rgb(40,' + v + ',' + Math.round(v * 0.9) + ')';
+        ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+      }
+      ctx.fillStyle = '#ccc'; ctx.font = '12px sans-serif';
+      ctx.fillText(this.label + ' · ' + this.count + ' pts', 8, 16);
+      return pts.length;
+    }
+  // Camera-angle projection (v3.1): perspective like another camera.
+  // mode 'chase' = behind/above the dog looking forward; 'pov' = dog's
+  // own viewpoint. x fwd, y left, z up. Returns screen pts + depth.
+  projectCamera(w, h, opts) {
+    const o = opts || {};
+    const mode = o.mode === 'pov' ? 'pov' : 'chase';
+    const cam = mode === 'pov' ? [0, 0, 0.45] : [-1.7, 0, 1.15];
+    const lookYaw = o.lookYaw || 0, lookPitch = o.lookPitch || 0;
+    const fov = (o.fovDeg || 95) * Math.PI / 180;
+    const focal = (w / 2) / Math.tan(fov / 2);
+    const horizon = h * (mode === 'pov' ? 0.46 : 0.40) + lookPitch * focal;
+    const out = [];
+    const cy = Math.cos(-lookYaw), sy = Math.sin(-lookYaw);
+    for (let i = 0; i < this._pts.length; i += 3) {
+      const dx = this._pts[i] - cam[0], dy = this._pts[i + 1] - cam[1];
+      const dz = this._pts[i + 2] - cam[2];
+      const fwd = dx * cy - dy * sy, left = dx * sy + dy * cy;
+      if (fwd < 0.12) continue; // behind camera / too close
+      const sx = w / 2 - (left / fwd) * focal;
+      const syPx = horizon - (dz / fwd) * focal;
+      if (sx < -8 || sx > w + 8 || syPx < -8 || syPx > h + 8) continue;
+      out.push({ x: sx, y: syPx, depth: fwd,
+                 size: Math.max(1.2, Math.min(9, 7 / fwd)) });
+    }
+    return out;
+  }
+  // Depth-colored camera render: near = hot, far = cool. Far-to-near.
+  drawCamera(ctx, w, h, opts) {
+    const o = opts || {};
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, '#0a1622'); grad.addColorStop(0.45, '#05080c');
+    grad.addColorStop(1, '#000000');
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+    if (this.count === 0) {
+      ctx.fillStyle = '#9fb3c8'; ctx.font = '15px sans-serif';
+      ctx.fillText('LiDAR camera — waiting for live frames…', 14, 28);
+      return 0;
+    }
+    const pts = this.projectCamera(w, h, o);
+    pts.sort((a, b) => b.depth - a.depth);
+    for (const p of pts) {
+      const d = Math.min(1, p.depth / 7); // 0 near -> 1 far
+      let r, g, b;
+      if (this.sim) { r = 255; g = Math.round(190 - 120 * d); b = 40; }
+      else if (d < 0.18) { r = 255; g = Math.round(70 + 500 * d); b = 60; }
+      else if (d < 0.45) { r = Math.round(255 - 560 * (d - 0.18)); g = 230; b = 90; }
+      else { r = 40; g = Math.round(230 - 160 * (d - 0.45)); b = 255; }
+      ctx.fillStyle = 'rgb(' + r + ',' + g + ',' + b + ')';
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size / 2, 0, 6.2832); ctx.fill();
+    }
+    // Crosshair + dog marker (chase) so it reads as a camera feed.
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(w / 2 - 14, h / 2); ctx.lineTo(w / 2 + 14, h / 2);
+    ctx.moveTo(w / 2, h / 2 - 14); ctx.lineTo(w / 2, h / 2 + 14);
+    ctx.stroke();
+    if (o.mode !== 'pov') {
+      ctx.fillStyle = '#34d399';
+      ctx.beginPath(); ctx.arc(w / 2, h - 26, 7, 0, 6.2832); ctx.fill();
+      ctx.fillRect(w / 2 - 1.5, h - 48, 3, 16);
+    }
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 13px sans-serif';
+    ctx.fillText((this.sim ? 'SIM LiDAR CAMERA' : '● LIVE LiDAR CAMERA') +
+      ' · ' + (o.mode === 'pov' ? 'dog POV' : 'chase angle') +
+      ' · ' + this.count + ' pts', 10, 20);
+    return pts.length;
+  }
+  }
+
+  // Deterministic synthetic room for UI/demo ONLY. Always labeled SIM.
+  function simRoomPoints(opts) {
+    const o = opts || {};
+    const half = o.halfM || 3, step = o.stepM || 0.15;
+    const pts = [];
+    for (let x = -half; x <= half; x += step)
+      for (let y = -half; y <= half; y += step) pts.push(x, y, 0); // floor
+    for (let y = -half; y <= half; y += step)
+      for (let z = 0; z <= 2.4; z += step) pts.push(half, y, z); // front wall
+    for (let x = -half; x <= half; x += step)
+      for (let z = 0; z <= 2.4; z += step) { pts.push(x, half, z); pts.push(x, -half, z); }
+    for (let z = 0; z <= 1.2; z += step) // a box obstacle ahead-left
+      for (let x = 1.2; x <= 1.8; x += step)
+        for (let y = 0.4; y <= 1.0; y += step) pts.push(x, y, z);
+    return { points: Float32Array.from(pts), sim: true,
+             label: 'SIM — synthetic demo points, not LiDAR' };
+  }
+
+  // ---------- Owner-only face match (experimental) ----------
+  // Feature vector: face box resampled to grid x grid grayscale,
+  // zero-mean, unit-norm. Crude by design; see header honesty rules.
+  function featureVectorFromGray(gray, w, h, box, grid) {
+    const g = grid || 16;
+    if (!gray || gray.length < w * h) throw new Error('featureVector: gray buffer too small');
+    const bx = Math.max(0, Math.floor(box.x)), by = Math.max(0, Math.floor(box.y));
+    const bw = Math.min(w - bx, Math.floor(box.width)), bh = Math.min(h - by, Math.floor(box.height));
+    if (bw < 4 || bh < 4) throw new Error('featureVector: face box too small');
+    const vec = new Float32Array(g * g);
+    for (let gy = 0; gy < g; gy++)
+      for (let gx = 0; gx < g; gx++) {
+        // box-average the source cell
+        const x0 = bx + Math.floor(gx * bw / g), x1 = Math.max(x0 + 1, bx + Math.floor((gx + 1) * bw / g));
+        const y0 = by + Math.floor(gy * bh / g), y1 = Math.max(y0 + 1, by + Math.floor((gy + 1) * bh / g));
+        let sum = 0, n = 0;
+        for (let y = y0; y < y1 && y < by + bh; y++)
+          for (let x = x0; x < x1 && x < bx + bw; x++) { sum += gray[y * w + x]; n++; }
+        vec[gy * g + gx] = n ? sum / n : 0;
+      }
+    let mean = 0; for (const v of vec) mean += v; mean /= vec.length;
+    let norm = 0;
+    for (let i = 0; i < vec.length; i++) { vec[i] -= mean; norm += vec[i] * vec[i]; }
+    norm = Math.sqrt(norm);
+    if (norm < 1e-6) throw new Error('featureVector: blank/flat face box, cannot enroll or match');
+    for (let i = 0; i < vec.length; i++) vec[i] /= norm;
+    return vec;
+  }
+  function cosine(a, b) {
+    if (!a || !b || a.length !== b.length) return 0;
+    let dot = 0, na = 0, nb = 0;
+    for (let i = 0; i < a.length; i++) { dot += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i]; }
+    if (na < 1e-12 || nb < 1e-12) return 0;
+    return dot / Math.sqrt(na * nb);
+  }
+
+  const FACE_THRESHOLD = 0.80; // experimental; tune on-device, expect errors
+  class OwnerFace {
+    constructor() { this._template = null; }
+    get isEnrolled() { return this._template !== null; }
+    // Enrollment REQUIRES explicit consent: {consent:true}. The caller UI
+    // must obtain that consent from the owner in person before calling.
+    enroll(vector, opts) {
+      if (!opts || opts.consent !== true)
+        throw new Error('enroll refused: explicit owner consent flag required');
+      if (!vector || vector.length < 16) throw new Error('enroll: bad feature vector');
+      this._template = Float32Array.from(vector);
+      return true;
+    }
+    deleteEnrollment() { this._template = null; }
+    // Only two outcomes exist. Non-matching people are never identified.
+    match(vector, threshold) {
+      const t = threshold !== undefined ? threshold : FACE_THRESHOLD;
+      if (!this._template)
+        return { label: 'unknown person', isOwner: false, score: null,
+                 note: 'no owner enrolled (experimental face match)' };
+      const score = cosine(vector, this._template);
+      const isOwner = score >= t;
+      return { label: isOwner ? 'owner (experimental match)' : 'unknown person',
+               isOwner, score, threshold: t,
+               note: 'experimental grayscale match — not security-grade' };
+    }
+  }
+
+  // Browser face detection via Shape Detection API where available
+  // (Chrome/Android WebView behind flag or origin trial in some builds).
+  // Returns {available:false,...} honestly when unsupported.
+  async function detectFacesWeb(source) {
+    const FD = typeof FaceDetector !== 'undefined' ? FaceDetector
+      : (typeof window !== 'undefined' ? window.FaceDetector : undefined);
+    if (!FD) return { available: false, faces: [],
+      reason: 'FaceDetector API not available in this browser' };
+    try {
+      const detector = new FD({ fastMode: true, maxDetectedFaces: 8 });
+      const found = await detector.detect(source);
+      return { available: true,
+        faces: found.map(f => ({ x: f.boundingBox.x, y: f.boundingBox.y,
+          width: f.boundingBox.width, height: f.boundingBox.height })) };
+    } catch (e) {
+      return { available: false, faces: [], reason: 'FaceDetector failed: ' + e.message };
+    }
+  }
+  // Browser-only: grayscale patch vector from a video/canvas/image + box.
+  function faceVectorFromImage(source, box, grid) {
+    if (typeof document === 'undefined')
+      throw new Error('faceVectorFromImage: browser only');
+    const w = source.videoWidth || source.naturalWidth || source.width;
+    const h = source.videoHeight || source.naturalHeight || source.height;
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(source, 0, 0, w, h);
+    const img = ctx.getImageData(0, 0, w, h).data;
+    const gray = new Uint8Array(w * h);
+    for (let i = 0, p = 0; i < gray.length; i++, p += 4)
+      gray[i] = (img[p] * 0.299 + img[p + 1] * 0.587 + img[p + 2] * 0.114) | 0;
+    return featureVectorFromGray(gray, w, h, box, grid);
+  }
+
+  // ---------- Object recognition (COCO-SSD, optional CDN model) ----------
+  // Real labels only when the TFJS COCO-SSD model actually loads (needs
+  // internet for scripts + weights). Offline/blocked -> status stays
+  // "model not loaded" and detect() returns no detections, never guesses.
+  const COCO_CDN = {
+    tf: 'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js',
+    coco: 'https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js',
+  };
+  function loadScript(url) {
+    return new Promise((resolve, reject) => {
+      if (typeof document === 'undefined') return reject(new Error('no DOM'));
+      const s = document.createElement('script');
+      s.src = url; s.onload = resolve;
+      s.onerror = () => reject(new Error('failed to load ' + url));
+      document.head.appendChild(s);
+    });
+  }
+  class ObjectRecognizer {
+    constructor(opts) {
+      const o = opts || {};
+      this._loader = o.loader || null; // injectable for tests/offline bundle
+      this._model = null;
+      this.status = 'model not loaded';
+    }
+    get isLoaded() { return this._model !== null; }
+    async load() {
+      if (this._model) return this.status;
+      try {
+        if (this._loader) this._model = await this._loader();
+        else {
+          if (typeof cocoSsd === 'undefined') {
+            if (typeof tf === 'undefined') await loadScript(COCO_CDN.tf);
+            await loadScript(COCO_CDN.coco);
+          }
+          this._model = await cocoSsd.load({ base: 'lite_mobilenet_v2' });
+        }
+        this.status = 'COCO-SSD loaded (lite_mobilenet_v2)';
+      } catch (e) {
+        this._model = null;
+        this.status = 'model not loaded (' + e.message + ')';
+      }
+      return this.status;
+    }
+    async detect(input, minScore) {
+      if (!this._model)
+        return { status: 'model not loaded', detections: [] };
+      const preds = await this._model.detect(input);
+      const floor = minScore !== undefined ? minScore : 0.5;
+      return { status: this.status,
+        detections: preds.filter(p => p.score >= floor).map(p => ({
+          label: p.class, score: p.score,
+          box: { x: p.bbox[0], y: p.bbox[1], width: p.bbox[2], height: p.bbox[3] } })) };
+    }
+  }
+
+  // Motion/blob heuristic: changed-region boxes between two grayscale
+  // frames. This is NOT recognition — every blob is "unknown object".
+  function motionBlobs(prevGray, curGray, w, h, opts) {
+    const o = opts || {};
+    const threshold = o.threshold !== undefined ? o.threshold : 25;
+    const minArea = o.minArea !== undefined ? o.minArea : 40;
+    if (!prevGray || !curGray || prevGray.length < w * h || curGray.length < w * h)
+      throw new Error('motionBlobs: gray buffers too small');
+    const mask = new Uint8Array(w * h);
+    for (let i = 0; i < w * h; i++)
+      if (Math.abs(curGray[i] - prevGray[i]) > threshold) mask[i] = 1;
+    const seen = new Uint8Array(w * h);
+    const blobs = [];
+    const stack = [];
+    for (let start = 0; start < w * h; start++) {
+      if (!mask[start] || seen[start]) continue;
+      let minX = w, maxX = 0, minY = h, maxY = 0, area = 0;
+      stack.length = 0; stack.push(start); seen[start] = 1;
+      while (stack.length) {
+        const i = stack.pop(), x = i % w, y = (i / w) | 0;
+        area++;
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+        if (x > 0 && mask[i - 1] && !seen[i - 1]) { seen[i - 1] = 1; stack.push(i - 1); }
+        if (x < w - 1 && mask[i + 1] && !seen[i + 1]) { seen[i + 1] = 1; stack.push(i + 1); }
+        if (y > 0 && mask[i - w] && !seen[i - w]) { seen[i - w] = 1; stack.push(i - w); }
+        if (y < h - 1 && mask[i + w] && !seen[i + w]) { seen[i + w] = 1; stack.push(i + w); }
+      }
+      if (area >= minArea)
+        blobs.push({ label: 'unknown object', area,
+          box: { x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1 } });
+    }
+    blobs.sort((a, b) => b.area - a.area);
+    return blobs;
+  }
+
+
+  // ---------- Night vision filter (v3.0) ----------
+  // Display filter on the normal camera feed (brightness/contrast/
+  // green-phosphor IR style). No IR illuminator is controlled, so this
+  // cannot see in total darkness. Mirror of Perception.java.
+  const NIGHT_LUMA_THRESHOLD = 70; // mean luminance 0..255 below = dark
+  function nightVision(mode, gain, luma) {
+    let m = String(mode || 'off').trim().toLowerCase();
+    if (m !== 'auto' && m !== 'on') m = 'off';
+    const g = isFinite(Number(gain))
+      ? Math.max(0.5, Math.min(3, Number(gain))) : 1.6;
+    const active = m === 'on' ||
+      (m === 'auto' && luma != null && Number(luma) < NIGHT_LUMA_THRESHOLD);
+    if (!active) return { active: false, mode: m, filter: 'none', gain: g };
+    return { active: true, mode: m, gain: g,
+      filter: 'brightness(' + (1.15 * g).toFixed(2) +
+        ') contrast(1.35) grayscale(1) sepia(1) hue-rotate(62deg) saturate(3.2)' };
+  }
+  function meanLuma(gray) {
+    if (!gray || !gray.length) return NaN;
+    let sum = 0;
+    for (let i = 0; i < gray.length; i++)
+      sum += Math.max(0, Math.min(255, gray[i]));
+    return sum / gray.length;
+  }
+
+  return { PointCloud, lz4DecompressBlock, decodeVoxelGrid,
+           parseVoxelMapCompressed, parseBinaryLidarFrame, simRoomPoints,
+           featureVectorFromGray, cosine, OwnerFace, FACE_THRESHOLD,
+           detectFacesWeb, faceVectorFromImage,
+           ObjectRecognizer, COCO_CDN, motionBlobs,
+           nightVision, meanLuma, NIGHT_LUMA_THRESHOLD };
+})();
+if (typeof module !== 'undefined') module.exports = XGPerception;
+
+</script><script>
 // Twin embodied mode: on-device agent persona + senses context + gated
 // tool router for XYQEN Go (app + web share this spec; TwinAgent.java mirrors
 // it). Twin here is software running on the phone/browser, using the robot's
-// telemetry/video/LiDAR as senses. No consciousness claim, no cloud brain,
-// no autonomous unattended motion: every motion tool is a proposal that the
-// governor gates (posture=confirm, drive=UNLOCK+dead-man+confirm).
+// telemetry/video/LiDAR as senses. No consciousness claim, no cloud brain.
+// v3.0 ARM/DISARM replaces the dead-man: posture=confirm, drive=ARMED+
+// confirm, explore/patrol=ARMED (starts the autonomy loop in a controlled
+// environment: geofence + time limit + LiDAR stop-bubble, hard
+// nonviolence). DISARM/stop always work and stop instantly.
 'use strict';
 const XGTwin = (() => {
   const CAP_XY = 0.6, CAP_Z = 0.8;
@@ -350,7 +1676,7 @@ const XGTwin = (() => {
       battery: null, mode: null, gait: null,
       lidarFps: null, lidarBytes: null, videoLive: false,
       topics: 0, lastTopic: null, estopped: false,
-      unlocked: false, deadman: false,
+      armed: false, lidarNearestM: null, autonomyState: null,
     };
   }
 
@@ -385,15 +1711,14 @@ const XGTwin = (() => {
     const vid = s.videoLive ? 'video live' : 'video off';
     const mode = s.mode == null ? 'mode ?' : 'mode ' + s.mode +
       (s.gait == null ? '' : '/' + s.gait);
-    const gate = s.estopped ? 'E-STOP LATCHED' :
-      (s.unlocked ? (s.deadman ? 'drive LIVE (dead-man held)' : 'unlocked, dead-man up')
-                  : 'drive locked');
+    const gate = s.estopped ? 'E-STOP LATCHED'
+      : s.armed ? 'ARMED — drive live' : 'DISARMED';
     return src + ' · ' + batt + ' · ' + mode + ' · ' + lidar + ' · ' + vid +
       ' · topics ' + s.topics + ' · ' + gate;
   }
 
   // Tool catalog. gate: read (auto) | confirm (posture) |
-  // drive (UNLOCK+dead-man+confirm) | proposal (never executes alone).
+  // drive (ARMED+confirm) | arm (ARMED, starts autonomy loop).
   const TOOLS = {
     status:      { gate: 'read',     label: 'Report senses/status' },
     look:        { gate: 'read',     label: 'Look around (senses scan; live rotation is a drive proposal)' },
@@ -404,8 +1729,8 @@ const XGTwin = (() => {
     stop:        { gate: 'read',     label: 'Stop now (anyone can stop)', sport: 1003 },
     drive:       { gate: 'drive',    label: 'Drive step (capped)' },
     look_rotate: { gate: 'drive',    label: 'Rotate to look around (capped yaw)' },
-    patrol:      { gate: 'proposal', label: 'Propose patrol route (no execution)' },
-    explore:     { gate: 'proposal', label: 'Propose exploration plan (no execution)' },
+    patrol:      { gate: 'arm', label: 'Patrol (ARMED autonomy loop)' },
+    explore:     { gate: 'arm', label: 'Explore (ARMED autonomy loop)' },
   };
 
   function parseIntent(raw) {
@@ -456,15 +1781,15 @@ const XGTwin = (() => {
           'patrol, explore, and report — that is it.';
         break;
       case 'autonomy':
-        reply = 'Autonomous mode is in the card below: perimeter watch, ' +
-          'patrol, or curiosity explore — my own decisions inside the ' +
-          'geofence, stop-bubble armed, hard nonviolence, supervised by ' +
-          'you. SIM runs now; real motion gated until T0-T5 + obstacle ' +
-          'perception. Pick a mode and I will take it from there.';
-        proposal = { tool: 'autonomy', gate: 'proposal', label: 'Autonomous mode (supervised)' };
+        reply = 'Autonomous explore: ARM me, then Confirm and I run my ' +
+          'own loop in this controlled environment — live LiDAR ' +
+          'stop-bubble + sectors, geofence, 10-minute limit, yield to ' +
+          'people, hard nonviolence. DISARM or say stop anytime and I ' +
+          'stop instantly. SIM rehearses it offline.';
+        proposal = { tool: 'explore', gate: 'arm', label: 'Autonomous explore (ARMED)' };
         break;
       case 'stop':
-        reply = 'Stopping. Move(0) + StopMove sent, drive locked. Anyone can stop me, anytime.';
+        reply = 'Stopping. Move(0) + StopMove sent, DISARMED. Anyone can stop me, anytime.';
         proposal = { tool: 'stop', gate: 'read', sport: 1003 };
         break;
       case 'greet':
@@ -473,10 +1798,11 @@ const XGTwin = (() => {
         break;
       case 'help':
         reply = 'I can: report senses (status), look around (scan summary), ' +
-          'stand/sit/damp (you confirm), drive steps (UNLOCK + hold dead-man + confirm, ' +
-          'caps ' + CAP_XY + ' m/s / ' + CAP_Z + ' rad/s), propose a patrol route or ' +
-          'exploration plan (never runs itself), and keep an exploration journal. ' +
-          'I never move unattended and "stop" always works.';
+          'stand/sit/damp (you confirm), drive steps (ARM + confirm, ' +
+          'caps ' + CAP_XY + ' m/s / ' + CAP_Z + ' rad/s), autonomous explore/patrol ' +
+          'when ARMED (controlled environment, LiDAR avoidance, yield, ' +
+          'geofence + time limit), and keep an exploration journal. ' +
+          'DISARM/stop always work instantly.';
         break;
       case 'status':
         reply = offline
@@ -493,10 +1819,12 @@ const XGTwin = (() => {
         } else {
           reply = 'Looking with what I have: ' + line + '. ' +
             (s.videoLive ? 'Camera feed is live on the Camera view. ' : 'No video track yet. ') +
-            (s.lidarFps ? 'LiDAR frames streaming (point decode still capture-only, so no fake map). ' : 'No LiDAR frames yet. ') +
-            'Want a slow 360° rotation scan? That is a drive move — UNLOCK, hold dead-man, confirm.';
+            (s.lidarFps ? 'LiDAR live' + (s.lidarNearestM != null
+              ? ', nearest obstacle ' + Number(s.lidarNearestM).toFixed(2) + ' m. '
+              : ', decoding voxel frames. ') : 'No LiDAR frames yet. ') +
+            'Want a slow 360° rotation scan? That is a drive move — ARM, then Confirm.';
           proposal = { tool: 'look_rotate', gate: 'drive', x: 0, y: 0, z: 0.4,
-                       label: 'rotate-scan (yaw 0.4 rad/s while dead-man held)' };
+                       label: 'rotate-scan (yaw 0.4 rad/s, ARMED)' };
         }
         break;
       case 'stand': case 'sit': case 'damp': {
@@ -516,32 +1844,32 @@ const XGTwin = (() => {
         if (offline) {
           reply = 'No body to drive — connect and validate first, or Mock Explore.';
         } else if (s.estopped) {
-          reply = 'E-stop latched. No drive until reset + re-UNLOCK.';
+          reply = 'E-stop latched. No drive until reset + re-ARM.';
         } else {
           reply = 'Drive proposal: ' + intent.label + ' at capped speed. ' +
-            'To run it: type UNLOCK, hold the dead-man, then Confirm. Release = instant stop. ' +
-            'I do not drive unattended.';
+            'ARM, then Confirm. DISARM = instant stop.';
           proposal = { tool: 'drive', gate: 'drive', x: intent.x, y: intent.y,
                        z: intent.z, label: intent.label };
         }
         break;
       }
       case 'patrol':
-        reply = 'Patrol route proposal (proposal only, nothing runs): ' +
-          '1) Stand, scan 360°. 2) Forward leg at ≤' + CAP_XY + ' m/s inside geofence, ' +
-          'LiDAR stop-bubble armed. 3) Pause + scan each waypoint, anonymous detection only, no face ID. ' +
-          '4) Return + sit. Gates before any real run: T0–T5 pass, battery >50%, weather 5–35°C dry, ' +
-          'you present with dead-man. Say "explore" for a room plan.';
-        proposal = { tool: 'patrol', gate: 'proposal', label: 'Patrol route proposal' };
+        reply = 'Patrol: ARM + Confirm and I loop checkpoints inside the ' +
+          'geofence at ≤' + CAP_XY + ' m/s, LiDAR stop-bubble + sector ' +
+          'avoidance, anonymous detection only (no face ID), yield to ' +
+          'anyone, 10-minute limit. DISARM/stop ends it instantly.' +
+          (offline ? ' Connect the real body first, or Mock Explore for SIM.' : '');
+        proposal = { tool: 'patrol', gate: 'arm', label: 'Patrol (ARMED autonomy)' };
         break;
       case 'explore':
         reply = (s.mock ? MOCK_ROOM[(tick || 0) % MOCK_ROOM.length] + ' ' : '') +
-          'Exploration plan (proposal only): scan → note obstacles in journal → ' +
-          'short capped steps between scans, you confirm each drive step with dead-man held → ' +
-          'stop on stale LiDAR (>500 ms), low battery, or your word. ' +
-          (offline ? 'Turn on Mock Explore to rehearse offline, or connect the real body.' :
-                     'Say "look around" to start, then "forward" for a gated step.');
-        proposal = { tool: 'explore', gate: 'proposal', label: 'Exploration plan' };
+          'Autonomous explore: ARM + Confirm and I pick corners I have ' +
+          'not seen, steer by live LiDAR sectors, stop inside the 0.8 m ' +
+          'bubble, learn the occupancy map, yield to people, stay in ' +
+          'the geofence, 10-minute limit. Stop on stale LiDAR, low ' +
+          'battery, link loss, DISARM, or your word.' +
+          (offline ? ' Turn on Mock Explore to rehearse offline, or connect the real body.' : '');
+        proposal = { tool: 'explore', gate: 'arm', label: 'Explore (ARMED autonomy)' };
         break;
       case 'journal':
         reply = 'Journal is below — every scan, proposal, confirm, and stop gets logged with senses. Export it anytime.';
@@ -564,10 +1892,9 @@ const XGTwin = (() => {
     if (s.estopped) return { ok: false, reason: 'e-stop latched' };
     if (!s.validated && !s.mock) return { ok: false, reason: 'no validated link' };
     if (proposal.gate === 'confirm') return { ok: true, reason: 'confirmed posture' };
-    if (proposal.gate === 'drive') {
-      if (!s.unlocked) return { ok: false, reason: 'type UNLOCK first' };
-      if (!s.deadman) return { ok: false, reason: 'hold dead-man' };
-      return { ok: true, reason: 'UNLOCK + dead-man + confirm' };
+    if (proposal.gate === 'drive' || proposal.gate === 'arm') {
+      if (!s.armed && !s.mock) return { ok: false, reason: 'DISARMED — tap ARM first' };
+      return { ok: true, reason: 'ARMED + confirm' };
     }
     return { ok: false, reason: 'unknown gate' };
   }
@@ -582,9 +1909,11 @@ const XGTwin = (() => {
 if (typeof module !== 'undefined') module.exports = XGTwin;
 
 </script><script>
-// Autonomous Twin mode (v1.4): supervised autonomy in a controlled
+// Autonomous Twin mode: supervised autonomy in a controlled
 // environment. Perception -> decision loop with own choices (patrol /
-// perimeter watch / curiosity explore) inside a geofence.
+// perimeter watch / curiosity explore) inside a geofence, plus an
+// occupancy-grid memory so the robot learns where obstacles and free
+// space are and reuses that map for escape/curiosity decisions.
 //
 // Presentation: Twin speaks in first person, curious and present, as if
 // conscious — that is a voice/personality choice for the operator.
@@ -592,33 +1921,57 @@ if (typeof module !== 'undefined') module.exports = XGTwin;
 // consciousness claim, no cloud brain, no unattended guard duty.
 //
 // HARD NONVIOLENCE (Landon, Dec 22 2026: "just no violence"):
-// never chase, ram, or contact people/animals; yield/stop on approach;
-// retreat if they close in; no aggressive posture, ever; de-escalate
-// verbally and back off. There is no code path that targets a living
-// being — people/animals are only ever obstacles to avoid + observe
-// anonymously from distance (no face ID).
+// never chase, ram, or contact people/animals; person/animal within
+// 2.5 m: stop and yield; retreat slowly only when the retreat
+// direction is clear (no sector/grid/nearest-obstacle evidence of an
+// obstacle there), otherwise hold still and yield in place; no
+// aggressive posture, ever; de-escalate verbally and back off. There
+// is no code path that targets a living being — people/animals are
+// only ever obstacles to avoid + observe anonymously from distance
+// (no face ID).
 //
-// Safety: caps 0.6 m/s / 0.8 rad/s; LiDAR stop-bubble mandatory (FreeAvoid
-// is OFF on Go2 Air, Move is not avoidance-filtered); stale LiDAR = stop;
-// e-stop anyone/anytime; supervised only — Landon present, supervisor
-// heartbeat fresh, UNLOCK + dead-man for real motion; real adapter gated
-// until T0-T5 pass AND nearest-obstacle perception exists (LiDAR point
-// decode is still capture-only, so real autonomous motion stays blocked
-// with an explicit reason; sim/mock runs the full loop).
+// Collision avoidance at all costs (FreeAvoid is OFF on Go2 Air, Move
+// is not avoidance-filtered, so this layer is mandatory):
+//   * LiDAR stop-bubble: obstacle inside 0.8 m = hard stop of all
+//     translation, turn in place toward the freest sector; only when
+//     aligned with that escape heading may it creep (<=0.12 m/s)
+//     along it. Velocity toward an obstacle inside the bubble is
+//     never commanded (enforced by guardVelocity on every decision).
+//   * Slow zone 0.8-1.5 m: speed scales down toward the bubble edge
+//     and the closing component toward the obstacle is capped
+//     proportionally to the remaining margin, so approach speed
+//     decays to zero at the bubble edge instead of crossing it.
+//   * Stale LiDAR (>500 ms) = stop. Unknown obstacle range = stop
+//     (no blind motion; in particular no real motion).
+//   * Escape heading = freest sector, scored from optional sector
+//     ranges, the learned occupancy grid, geofence, and beings.
+// Safety: caps 0.6 m/s / 0.8 rad/s; e-stop anyone/anytime; v3.0
+// ARM/DISARM replaces the dead-man: real motion needs ARMED +
+// validated link + live LiDAR nearest/sectors + supervisor present
+// (locally, or Twin connected via relay) with fresh heartbeat.
+// Controlled environment only: geofence + session time limit
+// (default 10 min). DISARM / e-stop / link loss / stale LiDAR stop
+// instantly. Sim/mock runs the full loop labeled SIM. Real-dog
+// behavior untested until Landon's supervised test.
 'use strict';
 const XGAutonomy = (() => {
   const CAP_XY = 0.6, CAP_Z = 0.8;
-  const STOP_BUBBLE_M = 0.6;      // hard stop inside this
-  const SLOW_BUBBLE_M = 1.1;      // crawl + steer away inside this
-  const YIELD_PERSON_M = 2.0;     // stop/yield to people inside this
-  const YIELD_ANIMAL_M = 2.5;     // animals get more room
+  const STOP_BUBBLE_M = 0.8;      // hard stop inside this
+  const SLOW_BUBBLE_M = 1.5;      // scaled crawl inside this
+  const ESCAPE_CREEP_MS = 0.12;   // max creep out of the stop-bubble
+  const YIELD_PERSON_M = 2.5;     // stop/yield to people inside this
+  const YIELD_ANIMAL_M = 2.5;     // same for animals
   const RETREAT_M = 1.4;          // living being this close: back away
+  const RETREAT_SPEED_MS = 0.3;   // slow retreat (0.45 only if <0.9 m)
   const OBSERVE_M = 2.5;          // never approach a person closer than this
   const LIDAR_STALE_MS = 500;
+  const DEFAULT_MAX_RUN_MS = 10 * 60 * 1000;
   const HEARTBEAT_STALE_MS = 10000;
   const BATT_RETURN = 25, BATT_SIT = 15;
   const TEMP_MIN = 5, TEMP_MAX = 35;
+  const GRID_CELL_M = 0.25, GRID_MAX_RANGE_M = 4.0, GRID_RADIUS_M = 15;
   const clamp = (v, c) => Math.max(-c, Math.min(c, Number(v) || 0));
+  const clamp01 = v => Math.max(0, Math.min(1, Number(v) || 0));
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const angNorm = a => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -629,19 +1982,147 @@ const XGAutonomy = (() => {
 
   function defaultPerception() {
     return {
-      mock: false, validated: false, t0t5Pass: false,
+      mock: false, validated: false,
       obstacleKnown: false,          // nearest-obstacle decode available?
       battery: null, tempC: 20, rain: false,
       lidarAgeMs: null, lidarFps: null, videoLive: false,
       nearestObstacleM: null, obstacleBearing: 0,
+      // Additive: optional sector ranges (m), sector 0 centered on the
+      // heading, increasing counter-clockwise (left); null = unknown.
+      sectorRangesM: null,
       personM: null, personBearing: 0, personMovingAway: false,
       animalM: null, animalBearing: 0,
       motionDetected: false,         // anonymous, no ID
       pose: { x: 0, y: 0, heading: 0 },
       geofence: { cx: 0, cy: 0, r: 5 },
       heartbeatAgeMs: null, supervisorPresent: false,
-      unlocked: false, deadman: false, estopped: false,
+      twinConnected: false, // Twin via relay counts as supervisor
+      armed: false, estopped: false,
+      nowMs: 0, maxRunMs: DEFAULT_MAX_RUN_MS,
     };
+  }
+
+  // ---- Occupancy grid memory -------------------------------------
+  // Sparse log-odds grid learned from nearest-obstacle range+bearing
+  // and pose: free cells along the ray, occupied cell at the hit.
+  // Ranges beyond maxRangeM mark free space only (no phantom wall).
+  // Persistable via serialize()/deserialize() (JSON string); decay()
+  // fades stale memory toward unknown so moved furniture is forgotten.
+  function createGrid(opts) {
+    opts = opts || {};
+    let cellM = opts.cellM > 0 ? opts.cellM : GRID_CELL_M;
+    const maxRangeM = opts.maxRangeM > 0 ? opts.maxRangeM : GRID_MAX_RANGE_M;
+    const radiusM = opts.radiusM > 0 ? opts.radiusM : GRID_RADIUS_M;
+    const maxCells = opts.maxCells > 0 ? opts.maxCells : 30000;
+    const cells = new Map();        // "cx,cy" -> log-odds
+    const key = (cx, cy) => cx + ',' + cy;
+    const cellOf = (x, y) => [Math.floor(x / cellM), Math.floor(y / cellM)];
+    const L_OCC = 0.85, L_FREE = -0.25, L_MAX = 4;
+
+    function add(cx, cy, delta) {
+      const wx = (cx + 0.5) * cellM, wy = (cy + 0.5) * cellM;
+      if (Math.hypot(wx, wy) > radiusM) return;
+      const k = key(cx, cy);
+      const v = Math.max(-L_MAX, Math.min(L_MAX, (cells.get(k) || 0) + delta));
+      if (Math.abs(v) < 0.04) cells.delete(k); else cells.set(k, v);
+    }
+    function prune() {
+      if (cells.size <= maxCells) return;
+      const sorted = [...cells.entries()]
+        .sort((a, b) => Math.abs(a[1]) - Math.abs(b[1]));
+      for (let i = 0; i < sorted.length && cells.size > maxCells; i++)
+        cells.delete(sorted[i][0]);
+    }
+    // One range observation. bearing is a world-frame angle (same
+    // convention as obstacleBearing from the callers).
+    function update(pose, rangeM, bearing) {
+      if (!pose || rangeM == null || !isFinite(rangeM) || rangeM < 0)
+        return { markedObstacle: false, freeCells: 0 };
+      const hit = rangeM <= maxRangeM;
+      const freeEnd = hit ? Math.max(0, rangeM - 0.2) : maxRangeM;
+      const step = cellM / 2, seen = new Set();
+      let freeCells = 0;
+      for (let d = 0; d <= freeEnd; d += step) {
+        const [cx, cy] = cellOf(pose.x + Math.cos(bearing) * d,
+                                pose.y + Math.sin(bearing) * d);
+        const k = key(cx, cy);
+        if (!seen.has(k)) { seen.add(k); add(cx, cy, L_FREE); freeCells++; }
+      }
+      let obstacleCell = null;
+      if (hit) {
+        const ox = pose.x + Math.cos(bearing) * rangeM;
+        const oy = pose.y + Math.sin(bearing) * rangeM;
+        const [cx, cy] = cellOf(ox, oy);
+        add(cx, cy, L_OCC);
+        obstacleCell = { cx, cy, x: ox, y: oy };
+      }
+      prune();
+      return { markedObstacle: hit, freeCells, obstacleCell };
+    }
+    function logOddsAt(x, y) {
+      const [cx, cy] = cellOf(x, y);
+      return cells.get(key(cx, cy)) || 0;
+    }
+    function probAt(x, y) {
+      const l = logOddsAt(x, y);
+      return 1 - 1 / (1 + Math.exp(l));
+    }
+    function stateAt(x, y) {
+      const p = probAt(x, y);
+      return p > 0.65 ? 'occupied' : p < 0.35 ? 'free' : 'unknown';
+    }
+    // Distance along a world heading to the first occupied cell.
+    function rayClearance(x, y, heading, maxDist) {
+      const step = cellM / 2;
+      for (let d = 0.3; d <= maxDist; d += step)
+        if (stateAt(x + Math.cos(heading) * d,
+                    y + Math.sin(heading) * d) === 'occupied') return d;
+      return maxDist;
+    }
+    function decay(factor) {
+      const f = clamp01(factor == null ? 0.99 : factor);
+      for (const [k, v] of cells) {
+        const nv = v * f;
+        if (Math.abs(nv) < 0.04) cells.delete(k); else cells.set(k, nv);
+      }
+    }
+    function stats() {
+      let occupied = 0, free = 0;
+      for (const v of cells.values()) {
+        const p = 1 - 1 / (1 + Math.exp(v));
+        if (p > 0.65) occupied++; else if (p < 0.35) free++;
+      }
+      return { cells: cells.size, occupied, free, cellM, maxRangeM };
+    }
+    function serialize() {
+      const out = [];
+      for (const [k, v] of cells) {
+        const [cx, cy] = k.split(',').map(Number);
+        out.push([cx, cy, Math.round(v * 1000) / 1000]);
+      }
+      return JSON.stringify({ v: 1, cellM, maxRangeM, cells: out });
+    }
+    function deserialize(data) {
+      try {
+        const o = typeof data === 'string' ? JSON.parse(data) : data;
+        if (!o || o.v !== 1 || !Array.isArray(o.cells)) return false;
+        if (o.cellM > 0) cellM = o.cellM;
+        cells.clear();
+        for (const c of o.cells) {
+          if (!Array.isArray(c) || c.length < 3) continue;
+          const v = Math.max(-L_MAX, Math.min(L_MAX, Number(c[2]) || 0));
+          if (Math.abs(v) >= 0.04)
+            cells.set(key(Math.trunc(c[0]), Math.trunc(c[1])), v);
+        }
+        prune();
+        return true;
+      } catch (e) { return false; }
+    }
+    return { update, logOddsAt, probAt, stateAt, rayClearance, decay,
+             stats, serialize, deserialize,
+             clear() { cells.clear(); },
+             get cellM() { return cellM; },
+             get size() { return cells.size; } };
   }
 
   function create(opts) {
@@ -653,20 +2134,143 @@ const XGAutonomy = (() => {
     let visited = [];               // {x,y,t} memory of where I've been
     let journal = [];
     let lastSay = '';
+    let lastP = null;               // perception guardVelocity checks
+    let targetSince = 0, bestTargetD = Infinity, lastProgress = 0;
+    let startedAtMs = -1;
 
     const home = opts.home || { x: 0, y: 0 };
+    const grid = createGrid(opts.grid);
+    if (opts.gridData) grid.deserialize(opts.gridData);
     const log = (kind, text) => {
       journal.unshift({ t: Date.now(), tick, kind, text, state, mode });
       journal = journal.slice(0, 300);
     };
     const say = text => { lastSay = text; return text; };
+
+    // Sector range in a world direction, or undefined if no sector
+    // data; null sector value = unknown in that direction.
+    function sectorRange(p, dirWorld) {
+      const s = p.sectorRangesM;
+      if (!Array.isArray(s) || s.length < 4) return undefined;
+      const rel = angNorm(dirWorld - p.pose.heading);
+      const idx = ((Math.round(rel / (2 * Math.PI / s.length)) % s.length)
+        + s.length) % s.length;
+      return s[idx];
+    }
+
+    // Is a direction clear to move distM? Sector data, when supplied,
+    // must positively confirm it (unknown sector = not clear). With
+    // only nearest-obstacle perception, clear means: no obstacle
+    // evidence in that cone and no learned occupied cell on the ray.
+    function directionClear(p, dirWorld, distM) {
+      const sr = sectorRange(p, dirWorld);
+      if (sr !== undefined && (sr == null || sr < distM + 0.3)) return false;
+      if (p.nearestObstacleM != null &&
+          p.nearestObstacleM < distM + 0.3 &&
+          Math.abs(angNorm(dirWorld - p.obstacleBearing)) < 0.6)
+        return false;
+      if (grid.rayClearance(p.pose.x, p.pose.y, dirWorld, distM) < distM - 0.01)
+        return false;
+      const g = p.geofence;
+      const ex = p.pose.x + Math.cos(dirWorld) * distM;
+      const ey = p.pose.y + Math.sin(dirWorld) * distM;
+      if (Math.hypot(ex - g.cx, ey - g.cy) > g.r) return false;
+      return true;
+    }
+    const rearClear = p => directionClear(p, p.pose.heading + Math.PI, 0.9);
+
+    // Freest escape heading (world frame): sector ranges + learned
+    // grid clearance, away from the nearest obstacle and any being,
+    // staying inside the geofence. Inside the stop-bubble, headings
+    // with any component toward the obstacle are excluded outright.
+    function freestSector(p) {
+      const inBubble = p.nearestObstacleM != null &&
+        p.nearestObstacleM < STOP_BUBBLE_M;
+      let best = null;
+      for (let i = 0; i < 16; i++) {
+        const h = i / 16 * Math.PI * 2;
+        const towardObs = p.nearestObstacleM == null ? 0
+          : Math.cos(angNorm(h - p.obstacleBearing));
+        if (inBubble && towardObs > 0) continue;
+        let score = Math.min(grid.rayClearance(p.pose.x, p.pose.y, h, 3), 3);
+        const sr = sectorRange(p, h);
+        if (sr !== undefined) score += sr == null ? -1 : Math.min(sr, 4);
+        if (p.nearestObstacleM != null && p.nearestObstacleM < SLOW_BUBBLE_M)
+          score -= towardObs * 2;
+        for (const b of [[p.personM, p.personBearing],
+                         [p.animalM, p.animalBearing]])
+          if (b[0] != null && b[0] < YIELD_PERSON_M)
+            score -= Math.cos(angNorm(h - b[1])) * 1.5;
+        const g = p.geofence;
+        const ex = p.pose.x + Math.cos(h), ey = p.pose.y + Math.sin(h);
+        if (Math.hypot(ex - g.cx, ey - g.cy) > g.r - 0.2) score -= 4;
+        // Prefer not turning more than needed.
+        score -= Math.abs(angNorm(h - p.pose.heading)) * 0.1;
+        if (!best || score > best.score)
+          best = { heading: h, score,
+                   clearance: grid.rayClearance(p.pose.x, p.pose.y, h, 3) };
+      }
+      return best || { heading: angNorm(p.obstacleBearing + Math.PI),
+                       score: 0, clearance: 0 };
+    }
+
+    // Final velocity safety filter, applied to EVERY decision: caps,
+    // stop-bubble (never toward the obstacle, creep cap), slow-zone
+    // scaling + closing-speed cap, learned-grid wall check, and
+    // stale/unknown LiDAR = no translation. Turn-in-place (z) passes
+    // so the escape turn can happen.
+    function guardVelocity(p, vel) {
+      let vx = clamp(vel.x, CAP_XY), vy = clamp(vel.y, CAP_XY);
+      const vz = clamp(vel.z, CAP_Z);
+      if (!p) return { x: vx, y: vy, z: vz };
+      const stale = p.lidarAgeMs == null || p.lidarAgeMs > LIDAR_STALE_MS;
+      if (stale || p.nearestObstacleM == null) return { x: 0, y: 0, z: vz };
+      const r = p.nearestObstacleM;
+      const c = Math.cos(p.pose.heading), s = Math.sin(p.pose.heading);
+      let wx = vx * c - vy * s, wy = vx * s + vy * c;   // world frame
+      const ox = Math.cos(p.obstacleBearing), oy = Math.sin(p.obstacleBearing);
+      const toward = wx * ox + wy * oy;
+      if (r < STOP_BUBBLE_M) {
+        if (toward > 0) { wx -= toward * ox; wy -= toward * oy; }
+        const sp = Math.hypot(wx, wy);
+        if (sp > ESCAPE_CREEP_MS) {
+          wx *= ESCAPE_CREEP_MS / sp; wy *= ESCAPE_CREEP_MS / sp;
+        }
+      } else if (r < SLOW_BUBBLE_M) {
+        const frac = (r - STOP_BUBBLE_M) / (SLOW_BUBBLE_M - STOP_BUBBLE_M);
+        const cap = CAP_XY * Math.max(0.12, frac);
+        const maxClosing = (r - STOP_BUBBLE_M) * 0.6;
+        if (toward > maxClosing) {
+          wx -= (toward - maxClosing) * ox;
+          wy -= (toward - maxClosing) * oy;
+        }
+        const sp = Math.hypot(wx, wy);
+        if (sp > cap) { wx *= cap / sp; wy *= cap / sp; }
+      }
+      // Learned wall directly ahead of the commanded motion.
+      const sp2 = Math.hypot(wx, wy);
+      if (sp2 > 0.01) {
+        const clearance = grid.rayClearance(p.pose.x, p.pose.y,
+                                            Math.atan2(wy, wx), 0.8);
+        if (clearance < 0.45) {
+          const f = clearance < 0.25 ? 0 : (clearance / 0.45) * 0.5;
+          wx *= f; wy *= f;
+        }
+      }
+      return { x: clamp(wx * c + wy * s, CAP_XY),
+               y: clamp(-wx * s + wy * c, CAP_XY), z: vz };
+    }
+    const bubbleZone = p => !p || p.nearestObstacleM == null ? 'unknown'
+      : p.nearestObstacleM < STOP_BUBBLE_M ? 'stop'
+      : p.nearestObstacleM < SLOW_BUBBLE_M ? 'slow' : 'clear';
+
     function decision(action, vel, reason, sayText, extra) {
-      const v = vel || { x: 0, y: 0, z: 0 };
+      const v = guardVelocity(lastP, vel || { x: 0, y: 0, z: 0 });
       return Object.assign({
         state, mode, action, reason, say: say(sayText),
-        velocity: { x: clamp(v.x, CAP_XY), y: clamp(v.y, CAP_XY),
-                    z: clamp(v.z, CAP_Z) },
-        sport: null, nonviolent: true, tick,
+        velocity: v, sport: null, nonviolent: true, tick,
+        bubble: { rangeM: lastP ? lastP.nearestObstacleM : null,
+                  zone: bubbleZone(lastP) },
       }, extra || {});
     }
     const stop = (st, reason, sayText, extra) => {
@@ -675,7 +2279,8 @@ const XGAutonomy = (() => {
         Object.assign({ sport: 1003 }, extra || {}));
     };
 
-    // Steer toward a point, capped, slowing near it. Pure geometry.
+    // Steer toward a point, capped, slowing near it. Pure geometry;
+    // guardVelocity still vets the result before it leaves.
     function toward(p, target, speed) {
       const dx = target.x - p.pose.x, dy = target.y - p.pose.y;
       const d = Math.hypot(dx, dy);
@@ -687,9 +2292,18 @@ const XGAutonomy = (() => {
         : clamp(Math.min(speed, 0.25 + d * 0.3), CAP_XY);
       return { vel: { x, y: 0, z }, d, err };
     }
+    // Keep a target inside the geofence with margin.
+    function clampToGeofence(p, t) {
+      const g = p.geofence;
+      const dx = t.x - g.cx, dy = t.y - g.cy;
+      const d = Math.hypot(dx, dy), max = Math.max(0.1, g.r - 0.5);
+      if (d <= max) return t;
+      return { x: g.cx + dx / d * max, y: g.cy + dy / d * max };
+    }
 
-    // Curiosity: pick the most interesting reachable point — novelty
-    // (far from visited) minus travel, inside geofence with margin.
+    // Curiosity: most interesting reachable point — novelty (far from
+    // visited, unknown grid cells) minus travel, inside geofence with
+    // margin, avoiding cells learned occupied.
     function pickCuriosity(p) {
       const g = p.geofence, cands = [];
       for (let i = 0; i < 16; i++) {
@@ -699,7 +2313,13 @@ const XGAutonomy = (() => {
                       y: g.cy + Math.sin(a) * g.r * rr };
           let novelty = 3;
           for (const v of visited) novelty = Math.min(novelty, dist(c, v));
-          const score = novelty * 1.4 - dist(c, p.pose) * 0.25;
+          let score = novelty * 1.4 - dist(c, p.pose) * 0.25;
+          const cell = grid.stateAt(c.x, c.y);
+          if (cell === 'occupied') score -= 5;
+          else if (cell === 'unknown') score += 0.5;
+          const heading = Math.atan2(c.y - p.pose.y, c.x - p.pose.x);
+          if (grid.rayClearance(p.pose.x, p.pose.y, heading, 1.2) < 1.0)
+            score -= 2;
           cands.push({ c, score });
         }
       }
@@ -709,7 +2329,8 @@ const XGAutonomy = (() => {
 
     function start(newMode, p) {
       if (MODES.includes(newMode)) mode = newMode;
-      const gate = gateCheck(p);
+      lastP = Object.assign(defaultPerception(), p || {});
+      const gate = gateCheck(lastP);
       if (!gate.ok) {
         running = false; state = 'blocked';
         log('blocked', gate.reason);
@@ -717,7 +2338,10 @@ const XGAutonomy = (() => {
           'I want to go, but I can\'t yet: ' + gate.reason + '.');
       }
       running = true; state = mode; wpIndex = 0; curiosityTarget = null;
-      log('start', 'autonomous ' + mode + ' started (supervised)');
+      targetSince = tick; bestTargetD = Infinity; lastProgress = tick;
+      startedAtMs = lastP.nowMs > 0 ? lastP.nowMs : Date.now();
+      log('start', 'autonomous ' + mode + ' started (' +
+        (lastP.mock ? 'SIM' : 'ARMED, controlled env') + ')');
       const lines = {
         perimeter: 'Perimeter watch. I\'ll hold this spot, keep scanning, ' +
           'and tell you if anything moves. I won\'t approach anyone.',
@@ -740,47 +2364,106 @@ const XGAutonomy = (() => {
     function gateCheck(p) {
       p = Object.assign(defaultPerception(), p || {});
       if (p.estopped) return { ok: false, reason: 'e-stop latched' };
-      if (!p.supervisorPresent)
-        return { ok: false, reason: 'supervisor not present (supervised autonomy only, Landon present initially)' };
-      if (p.heartbeatAgeMs == null || p.heartbeatAgeMs > HEARTBEAT_STALE_MS)
-        return { ok: false, reason: 'supervisor heartbeat stale' };
       if (p.mock) return { ok: true, reason: 'sim/mock loop' };
       if (!p.validated) return { ok: false, reason: 'no validated robot link' };
-      if (!p.t0t5Pass)
-        return { ok: false, reason: 'real adapter gated until T0-T5 pass' };
+      if (!p.armed) return { ok: false, reason: 'DISARMED — tap ARM first' };
+      if (!p.supervisorPresent && !p.twinConnected)
+        return { ok: false, reason: 'supervisor not present (stay with the dog, or connect Twin relay)' };
+      if (p.heartbeatAgeMs == null || p.heartbeatAgeMs > HEARTBEAT_STALE_MS)
+        return { ok: false, reason: 'supervisor heartbeat stale' };
       if (!p.obstacleKnown)
-        return { ok: false, reason: 'nearest-obstacle perception unavailable (LiDAR point decode capture-only; FreeAvoid off on Air, so no blind autonomous motion)' };
-      if (!p.unlocked) return { ok: false, reason: 'type UNLOCK first' };
-      if (!p.deadman) return { ok: false, reason: 'hold dead-man (supervised)' };
-      return { ok: true, reason: 'supervised real autonomy gates pass' };
+        return { ok: false, reason: 'no live LiDAR obstacle data yet (connect + wait for voxel frames)' };
+      return { ok: true, reason: 'ARMED controlled-env autonomy gates pass' };
     }
 
     // One perception -> decision step. Caller executes velocity/sport
     // through the governor; sim caller integrates pose.
     function step(rawP) {
       const p = Object.assign(defaultPerception(), rawP || {});
+      lastP = p;
       tick++;
       if (!running) return stop(state === 'blocked' ? 'blocked' : 'idle',
         'not running', lastSay || 'Idle. Start a mode and I\'ll take it from there.');
 
-      // 1) E-stop / supervisor loss: stop immediately, always.
+      // 1) E-stop / supervisor loss / gate loss: stop immediately.
       if (p.estopped) { running = false;
         log('estop', 'e-stop'); return stop('estopped', 'e-stop latched',
           'Stopped. E-stop latched — reset it when you\'re ready.'); }
-      if (!p.supervisorPresent || p.heartbeatAgeMs == null ||
-          p.heartbeatAgeMs > HEARTBEAT_STALE_MS) {
+      if (!p.mock && !p.validated) {
+        running = false; log('link-lost', 'robot link lost');
+        return stop('paused', 'robot link lost — stopping',
+          'I lost the robot link, so I\'m stopping right here.');
+      }
+      if (!p.mock && !p.armed) {
+        running = false; log('disarmed', 'DISARM');
+        return stop('paused', 'DISARMED — stopping instantly',
+          'Disarmed — stopping instantly.');
+      }
+      if (((!p.supervisorPresent && !p.twinConnected) ||
+          p.heartbeatAgeMs == null ||
+          p.heartbeatAgeMs > HEARTBEAT_STALE_MS)) {
         running = false; log('supervisor-lost', 'heartbeat/presence lost');
         return stop('paused', 'supervisor heartbeat lost',
           'I lost your heartbeat, so I\'m stopping and waiting. ' +
           'I don\'t wander off unsupervised.');
       }
-      if (!p.mock && (!p.unlocked || !p.deadman)) {
-        running = false; log('gate-lost', 'UNLOCK/dead-man released');
-        return stop('paused', 'UNLOCK/dead-man released',
-          'Dead-man released — stopping. Hold it again to let me continue.');
+      const nowMs = p.nowMs > 0 ? p.nowMs : Date.now();
+      const maxRun = p.maxRunMs > 0 ? p.maxRunMs : DEFAULT_MAX_RUN_MS;
+      if (startedAtMs > 0 && nowMs - startedAtMs > maxRun) {
+        running = false; log('time-limit', 'session time limit');
+        return stop('timeout', 'controlled-env time limit reached (' +
+          Math.round(maxRun / 60000) + ' min) — stopped, re-ARM to go again',
+          'Time limit for this explore session — stopping here. ' +
+          'Re-arm me if you want another round.');
+      }
+      if (!p.mock && !p.obstacleKnown) {
+        running = false; log('gate-lost', 'obstacle perception lost');
+        return stop('blocked',
+          'nearest-obstacle perception unavailable — no real motion',
+          'I lost obstacle perception, so I\'m stopping. No blind motion.');
       }
 
-      // 2) HARD NONVIOLENCE: people/animals. Yield, retreat, never chase.
+      // 2) Learn the environment from fresh LiDAR (also while yielding
+      // or stopped: watching is learning). Decay fades stale cells.
+      // Derive nearest from sectors when only sectors were supplied.
+      if (p.nearestObstacleM == null && Array.isArray(p.sectorRangesM)) {
+        p.sectorRangesM.forEach((r, i) => {
+          if (r != null && (p.nearestObstacleM == null ||
+              r < p.nearestObstacleM)) {
+            p.nearestObstacleM = r;
+            p.obstacleBearing = p.pose.heading +
+              i * 2 * Math.PI / p.sectorRangesM.length;
+          }
+        });
+      }
+      const lidarFresh = p.lidarAgeMs != null &&
+        p.lidarAgeMs <= LIDAR_STALE_MS;
+      if (lidarFresh && p.nearestObstacleM != null) {
+        grid.update(p.pose, p.nearestObstacleM, p.obstacleBearing);
+        if (Array.isArray(p.sectorRangesM))
+          p.sectorRangesM.forEach((r, i) => {
+            if (r != null) grid.update(p.pose, r, p.pose.heading +
+              i * 2 * Math.PI / p.sectorRangesM.length);
+          });
+        if (tick % 10 === 0) grid.decay(0.995);
+      }
+
+      // 3) Blind = stopped. Stale LiDAR or unknown obstacle range
+      // means no translation at all, including no blind retreat.
+      if (!lidarFresh) {
+        log('lidar-stale', 'age ' + p.lidarAgeMs);
+        return stop('blocked', 'LiDAR stale >' + LIDAR_STALE_MS + 'ms — stop-bubble blind',
+          'My LiDAR went stale, so I\'m stopping. I don\'t move blind.');
+      }
+      if (p.nearestObstacleM == null) {
+        log('obstacle-unknown', 'nearest obstacle range unknown');
+        return stop('blocked',
+          'obstacle unknown — no motion without nearest-obstacle range',
+          'I don\'t know where the nearest obstacle is, so I\'m not moving.');
+      }
+
+      // 4) HARD NONVIOLENCE: people/animals within 2.5 m. Yield;
+      // retreat slowly only if the retreat direction is clear.
       const beings = [];
       if (p.personM != null) beings.push({ kind: 'person', d: p.personM,
         bearing: p.personBearing, yield: YIELD_PERSON_M });
@@ -788,19 +2471,29 @@ const XGAutonomy = (() => {
         bearing: p.animalBearing, yield: YIELD_ANIMAL_M });
       beings.sort((a, b) => a.d - b.d);
       const being = beings[0];
-      if (being && being.d < being.yield) {
+      if (being && being.d <= being.yield) {
         if (being.d < RETREAT_M) {
-          state = 'retreat';
-          // Back directly away from them, slow, calm voice. No contact.
-          const away = angNorm(being.bearing + Math.PI - p.pose.heading);
-          const vel = { x: clamp(Math.cos(away) * 0.45, CAP_XY),
-                        y: clamp(Math.sin(away) * 0.45, CAP_XY), z: 0 };
-          log('retreat', being.kind + ' at ' + being.d.toFixed(1) + 'm — backing off');
-          return decision('retreat', vel,
-            'nonviolence: ' + being.kind + ' inside ' + RETREAT_M + 'm, retreat',
-            'Easy — I\'m backing off, giving you space. No trouble from me.');
+          const awayWorld = angNorm(being.bearing + Math.PI);
+          if (directionClear(p, awayWorld, 0.9)) {
+            state = 'retreat';
+            const speed = being.d < 0.9 ? 0.45 : RETREAT_SPEED_MS;
+            const away = angNorm(awayWorld - p.pose.heading);
+            const vel = { x: Math.cos(away) * speed,
+                          y: Math.sin(away) * speed, z: 0 };
+            log('retreat', being.kind + ' at ' + being.d.toFixed(1) +
+              'm — backing off, retreat direction clear');
+            return decision('retreat', vel,
+              'nonviolence: ' + being.kind + ' inside ' + RETREAT_M +
+              'm, retreat (rear clear)',
+              'Easy — I\'m backing off, giving you space. No trouble from me.');
+          }
+          log('yield-blocked', being.kind + ' close, retreat direction not clear');
+          return stop('yield',
+            'nonviolence: yield to ' + being.kind + ' at ' +
+            being.d.toFixed(1) + 'm, retreat blocked (rear not clear)',
+            'I see you — I\'d back off, but something\'s behind me, so ' +
+            'I\'m holding still and yielding right here.');
         }
-        state = 'yield';
         log('yield', being.kind + ' at ' + being.d.toFixed(1) + 'm — yielding');
         return stop('yield',
           'nonviolence: yield to ' + being.kind + ' at ' + being.d.toFixed(1) + 'm',
@@ -808,27 +2501,33 @@ const XGAutonomy = (() => {
           'I won\'t follow or approach.');
       }
       // Person moving away: explicitly do NOT pursue (perimeter/patrol
-      // observe from distance only). Falls through to normal mode logic,
-      // which never targets a being.
+      // observe from distance only). Falls through to normal mode
+      // logic, which never targets a being.
 
-      // 3) Stop-bubble: FreeAvoid is off on Air, this is mandatory.
-      if (p.lidarAgeMs == null || p.lidarAgeMs > LIDAR_STALE_MS) {
-        log('lidar-stale', 'age ' + p.lidarAgeMs);
-        return stop('blocked', 'LiDAR stale >' + LIDAR_STALE_MS + 'ms — stop-bubble blind',
-          'My LiDAR went stale, so I\'m stopping. I don\'t move blind.');
-      }
-      if (p.nearestObstacleM != null && p.nearestObstacleM < STOP_BUBBLE_M) {
+      // 5) Stop-bubble: hard stop, escape turn toward freest sector,
+      // creep only when aligned with the escape heading.
+      if (p.nearestObstacleM < STOP_BUBBLE_M) {
         state = 'avoid';
-        const away = angNorm(p.obstacleBearing + Math.PI - p.pose.heading);
-        log('stop-bubble', 'obstacle ' + p.nearestObstacleM.toFixed(2) + 'm');
+        const esc = freestSector(p);
+        const err = angNorm(esc.heading - p.pose.heading);
+        log('stop-bubble', 'obstacle ' + p.nearestObstacleM.toFixed(2) +
+          'm, escape heading ' + esc.heading.toFixed(2));
+        if (Math.abs(err) > 0.35)
+          return decision('avoid', { x: 0, y: 0, z: clamp(err * 1.5, CAP_Z) },
+            'stop-bubble: obstacle inside ' + STOP_BUBBLE_M +
+            'm, hard stop + escape turn to freest sector',
+            'Too close to something — stopping and turning toward the ' +
+            'clearest way out.',
+            { escapeHeading: esc.heading });
         return decision('avoid',
-          { x: clamp(Math.cos(away) * 0.2, CAP_XY),
-            y: clamp(Math.sin(away) * 0.2, CAP_XY), z: 0.3 },
-          'stop-bubble: obstacle inside ' + STOP_BUBBLE_M + 'm',
-          'Too close to something — easing back and turning away.');
+          { x: ESCAPE_CREEP_MS, y: 0, z: clamp(err * 1.2, CAP_Z) },
+          'stop-bubble: obstacle inside ' + STOP_BUBBLE_M +
+          'm, creeping out along freest sector',
+          'Easing out the clear way, slow and careful.',
+          { escapeHeading: esc.heading });
       }
 
-      // 4) Battery / weather gates.
+      // 6) Battery / weather gates (velocity still bubble-guarded).
       if (p.battery != null && p.battery <= BATT_SIT) {
         running = false; log('battery', p.battery + '% sit');
         const d = stop('charge', 'battery ' + p.battery + '% — sit + alert',
@@ -851,7 +2550,7 @@ const XGAutonomy = (() => {
                      : 'Battery\'s low — I\'m heading home on my own.');
       }
 
-      // 5) Geofence: never leave, turn back at the edge.
+      // 7) Geofence: never leave, turn back at the edge.
       const g = p.geofence;
       const dCenter = Math.hypot(p.pose.x - g.cx, p.pose.y - g.cy);
       if (dCenter > g.r - 0.4) {
@@ -862,16 +2561,20 @@ const XGAutonomy = (() => {
           'That\'s my boundary — turning back inside. I stay in my yard.');
       }
 
-      // Slow bubble: crawl.
-      const slow = p.nearestObstacleM != null &&
-        p.nearestObstacleM < SLOW_BUBBLE_M;
-      const speed = slow ? 0.15 : 0.4;
+      // Slow zone: scale mode speed down toward the bubble edge.
+      const slow = p.nearestObstacleM < SLOW_BUBBLE_M;
+      const slowScale = slow
+        ? Math.max(0.25, 0.25 + 0.75 *
+            (p.nearestObstacleM - STOP_BUBBLE_M) /
+            (SLOW_BUBBLE_M - STOP_BUBBLE_M))
+        : 1;
+      const speed = 0.4 * slowScale;
 
       // Remember where I've been (curiosity memory).
       if (!visited.length || dist(visited[visited.length - 1], p.pose) > 0.8)
         visited.push({ x: p.pose.x, y: p.pose.y, t: tick });
 
-      // 6) Mode behavior — my own decisions within the rules above.
+      // 8) Mode behavior — my own decisions within the rules above.
       if (mode === 'perimeter') {
         state = 'perimeter';
         if (p.motionDetected) {
@@ -895,14 +2598,29 @@ const XGAutonomy = (() => {
                        { x: g.cx, y: g.cy + g.r * 0.6 },
                        { x: g.cx - g.r * 0.6, y: g.cy },
                        { x: g.cx, y: g.cy - g.r * 0.6 }];
-        const wp = waypoints[wpIndex % waypoints.length];
+        const wp = clampToGeofence(p, waypoints[wpIndex % waypoints.length]);
         const t = toward(p, wp, speed);
+        if (t.d < bestTargetD - 0.05) {
+          bestTargetD = t.d; lastProgress = tick;
+        }
         if (t.d < 0.35) {
           wpIndex++; scanUntil = tick + 3;
+          bestTargetD = Infinity; lastProgress = tick;
           log('waypoint', 'reached #' + wpIndex + ', scanning');
           return decision('scan', { z: 0.35 },
             'waypoint reached, scan pause',
             'Checkpoint ' + wpIndex + ' clear. Scanning, then moving on.');
+        }
+        if (tick - lastProgress > 80 && tick - targetSince > 80) {
+          // Blocked checkpoint: skip rather than push against an
+          // obstacle; avoidance above already kept us out of contact.
+          log('waypoint-skip', 'no progress to #' + (wpIndex + 1) + ', skipping');
+          wpIndex++; scanUntil = tick + 3;
+          bestTargetD = Infinity; lastProgress = tick; targetSince = tick;
+          return decision('scan', { z: 0.35 },
+            'waypoint blocked, skipping to next checkpoint',
+            'That checkpoint looks blocked — I won\'t push through. ' +
+            'Skipping to the next one.');
         }
         if (tick < scanUntil)
           return decision('scan', { z: 0.35 }, 'scan pause', 'Scanning…');
@@ -913,10 +2631,16 @@ const XGAutonomy = (() => {
 
       // explore: curiosity-driven, my choice of target.
       state = 'explore';
+      if (curiosityTarget &&
+          grid.stateAt(curiosityTarget.x, curiosityTarget.y) === 'occupied') {
+        log('curiosity-blocked', 'learned obstacle at target, repicking');
+        curiosityTarget = null;
+      }
       if (!curiosityTarget || dist(curiosityTarget, p.pose) < 0.4) {
         if (curiosityTarget) log('curiosity', 'reached ' +
           curiosityTarget.x.toFixed(1) + ',' + curiosityTarget.y.toFixed(1));
         curiosityTarget = pickCuriosity(p);
+        targetSince = tick; bestTargetD = Infinity; lastProgress = tick;
         log('curiosity-pick', 'chose ' + curiosityTarget.x.toFixed(1) + ',' +
           curiosityTarget.y.toFixed(1));
         return decision('scan', { z: 0.3 }, 'curiosity: chose new target',
@@ -924,6 +2648,16 @@ const XGAutonomy = (() => {
           'Going to take a look, slow and careful.');
       }
       const t = toward(p, curiosityTarget, speed);
+      if (t.d < bestTargetD - 0.05) {
+        bestTargetD = t.d; lastProgress = tick;
+      } else if (tick - lastProgress > 50) {
+        log('stuck-repick', 'no progress toward curiosity target, repicking');
+        curiosityTarget = null;
+        return decision('scan', { z: 0.3 },
+          'curiosity: target unreachable, choosing another',
+          'That way looks blocked — I\'ll pick a different corner ' +
+          'instead of pushing at it.');
+      }
       return decision('move', t.vel,
         'curiosity explore' + (slow ? ' (slow bubble)' : ''),
         'Exploring… ' + t.d.toFixed(1) + 'm to the spot I picked.');
@@ -932,7 +2666,28 @@ const XGAutonomy = (() => {
     return {
       start, pause, step, gateCheck,
       setMode(m) { if (MODES.includes(m)) mode = m; return mode; },
-      setWaypoints(w) { waypoints = (w || []).slice(); wpIndex = 0; },
+      setWaypoints(w) { waypoints = (w || []).slice(); wpIndex = 0;
+        bestTargetD = Infinity; lastProgress = tick; targetSince = tick; },
+      // Additive: occupancy-grid memory + safety introspection.
+      grid,
+      serializeGrid() { return grid.serialize(); },
+      loadGrid(data) { return grid.deserialize(data); },
+      gridStats() { return grid.stats(); },
+      decayGrid(factor) { grid.decay(factor); },
+      directionClear(rawP, dirWorld, distM) {
+        return directionClear(
+          Object.assign(defaultPerception(), rawP || {}), dirWorld, distM);
+      },
+      rearClear(rawP) {
+        return rearClear(Object.assign(defaultPerception(), rawP || {}));
+      },
+      freestSector(rawP) {
+        return freestSector(Object.assign(defaultPerception(), rawP || {}));
+      },
+      guardVelocity(rawP, vel) {
+        return guardVelocity(
+          Object.assign(defaultPerception(), rawP || {}), vel || {});
+      },
       get state() { return state; }, get mode() { return mode; },
       get running() { return running; }, get journal() { return journal; },
       get visited() { return visited; }, get lastSay() { return lastSay; },
@@ -950,9 +2705,12 @@ const XGAutonomy = (() => {
     'I yield, back off, and keep my distance from people and animals. ' +
     'I can watch, patrol, explore, and report — that\'s it.';
 
-  return { create, defaultPerception, violentIntent, NONVIOLENCE_LINE,
-           MODES, ALLOWED_SPORT, CAP_XY, CAP_Z, STOP_BUBBLE_M,
-           YIELD_PERSON_M, YIELD_ANIMAL_M, RETREAT_M, OBSERVE_M };
+  return { create, createGrid, defaultPerception, violentIntent,
+           NONVIOLENCE_LINE, MODES, ALLOWED_SPORT, CAP_XY, CAP_Z,
+           STOP_BUBBLE_M, SLOW_BUBBLE_M, ESCAPE_CREEP_MS,
+           YIELD_PERSON_M, YIELD_ANIMAL_M, RETREAT_M, RETREAT_SPEED_MS,
+           OBSERVE_M, LIDAR_STALE_MS, DEFAULT_MAX_RUN_MS, HEARTBEAT_STALE_MS,
+           GRID_CELL_M, GRID_MAX_RANGE_M };
 })();
 if (typeof module !== 'undefined') module.exports = XGAutonomy;
 
@@ -960,16 +2718,27 @@ if (typeof module !== 'undefined') module.exports = XGAutonomy;
 <script>
 const $=id=>document.getElementById(id);
 const gov=XGGovernor.create();
-let pc,dc,hb,validated=false,topicCount=0,lastTopic={};
+let pc,dc,hb,validated=false,topicCount=0,lastTopic={},valKey=null,valRetry=null;
 let lidarN=0,lidarBytes=0,lidarT=Date.now();
 let twinBatt=null,twinMode=null,twinGait=null,twinLidarFps=null,twinLidarBytes=null,twinVideo=false;
 const log=m=>{const el=$('log');el.textContent+=new Date().toLocaleTimeString()+' '+m+'\n';el.scrollTop=el.scrollHeight;};
 const pill=(t,c)=>{$('pill').textContent=t;$('pill').className='pill '+(c||'');};
-function drivePill(){const s=gov.state;$('pill2').textContent=s.estopped?'E-STOPPED':s.canDrive?'DRIVE LIVE':s.unlocked?'unlocked — hold dead-man':'drive locked';}
+function drivePill(){const s=gov.state;$('pill2').textContent=s.estopped?'E-STOPPED':s.armed?'● ARMED':'DISARMED';
+ const b=$('armbtn');b.textContent=s.armed?'● ARMED — tap to DISARM':'○ DISARMED — tap to ARM';
+ b.classList.toggle('armed',!!s.armed);}
+// DISARM stops instantly: autonomy off + StopMove.
+function disarmAll(why){gov.disarm();stopAutonomy(why||'disarmed');try{stopMove();}catch(e){}
+ drivePill();twinSensesRefresh();}
+function armAll(){const ok=gov.arm();
+ log(ok?'ARMED — caps 0.6/0.8, DISARM stops instantly.':'ARM refused (need VALIDATED link, no e-stop).');
+ drivePill();twinSensesRefresh();return ok;}
 if(location.protocol==='https:')$('mixed').hidden=false;
 try{const saved=JSON.parse(localStorage.getItem('xgweb')||'null');
- if(saved){$('ip').value=saved.ip||'';$('key').value=saved.key||'';$('remember').checked=true;}}catch(e){}
-function send(o){if(dc&&dc.readyState==='open')dc.send(JSON.stringify(o));}
+ if(saved){$('ip').value=(saved.ip&&saved.ip!=='192.168.12.1')?saved.ip:'192.168.12.56';$('key').value=saved.key||'';$('remember').checked=true;}}catch(e){}
+let sendQ=[];function send(o){if(dc&&dc.readyState==='open')dc.send(JSON.stringify(o));else sendQ.push(o);}
+function fmtTime(d){const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());}
+function startHeartbeat(){clearInterval(hb);const beat=()=>{const now=new Date();send({type:'heartbeat',topic:'',data:{timeInStr:fmtTime(now),timeInNum:Math.floor(now.getTime()/1000)}});};beat();hb=setInterval(beat,2000);}
+function answerValidation(){if(!valKey)return;send({type:'validation',topic:'',data:XGCrypto.md5B64('UnitreeGo2_'+valKey)});log('Validation response sent — waiting for Validation Ok…');}
 function req(topic,api,param){send({type:'req',topic,data:{header:{identity:{id:Date.now(),api_id:api}},parameter:JSON.stringify(param||{})}});}
 const sport=(api,param)=>req('rt/api/sport/request',api,param);
 function stopMove(){sport(1008,{x:0,y:0,z:0});sport(1003,{});}
@@ -985,80 +2754,364 @@ function showTopic(topic,data){
 async function connect(){
   const ip=$('ip').value.trim();
   if(!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)){log('Enter robot LAN IP first.');return;}
-  if($('remember').checked)localStorage.setItem('xgweb',JSON.stringify({ip,key:$('key').value.trim()}));
+  if($('remember').checked)localStorage.setItem('xgweb',JSON.stringify({ip,key:cleanKey()}));
   else localStorage.removeItem('xgweb');
+  if(cleanKey().length!==32)log('WARNING: AES key is '+cleanKey().length+'/32 hex. fw V1.1.15 data2=3 will refuse without the full per-device key.');
   disconnect(true);
   try{
     pill('signaling…');log('Creating WebRTC offer (LAN only)…');
     pc=new RTCPeerConnection({iceServers:[]});
     dc=pc.createDataChannel('data');dc.binaryType='arraybuffer';
     pc.addTransceiver('video',{direction:'recvonly'});
-    try{pc.addTransceiver('audio',{direction:'sendrecv'});}catch(e){}
+    try{pc.addTransceiver('audio',{direction:'recvonly'});}catch(e){}
     pc.ontrack=e=>{$('v').srcObject=e.streams[0];$('vid').textContent='live';twinVideo=true;log('Video track live.');twinSensesRefresh();};
-    pc.oniceconnectionstatechange=()=>log('ICE '+pc.iceConnectionState);
-    dc.onopen=()=>log('Data channel open, awaiting validation…');
+    pc.oniceconnectionstatechange=()=>{log('ICE '+pc.iceConnectionState);if(!validated)pill('ICE '+pc.iceConnectionState+'…');};
+    const peer=pc;const lost=()=>{if(peer!==pc)return;validated=false;clearInterval(hb);clearInterval(moveTimer);gov.setValidated(false);stopAutonomy('link lost');pill('link lost');drivePill();twinSensesRefresh();};
+    peer.onconnectionstatechange=()=>{if(peer!==pc)return;const c=peer.connectionState;log('Peer '+c);
+      if(c==='disconnected')disarmAll('link unstable');if(c==='failed'||c==='closed')lost();};
+    const ch=dc;ch.onclose=()=>{log('Data channel closed.');if(ch===dc)lost();};dc.onerror=e=>log('Data channel error.');
+    dc.onopen=()=>{log('Data channel open — awaiting validation challenge…');pill('validating…');sendQ.splice(0).forEach(o=>dc.send(JSON.stringify(o)));};
     dc.onmessage=e=>{
       if(typeof e.data!=='string'){const b=new Uint8Array(e.data);lidarN++;lidarBytes+=b.length;
+        percHandleBinary(b); // voxel frame if it parses; counting above either way
         const now=Date.now();if(now-lidarT>=1000){$('lidar').textContent=lidarN;$('lidarb').textContent=lidarBytes;
           twinLidarFps=lidarN;twinLidarBytes=lidarBytes;twinSensesRefresh();
           lidarN=0;lidarBytes=0;lidarT=now;}return;}
       let m;try{m=JSON.parse(e.data);}catch(x){return;}
-      if(m.type==='validation'||(m.type==='err'&&String(m.data).includes('Validation'))){
-        const key=(m.data&&m.data.key)||m.data;
-        send({type:'validation',data:XGCrypto.md5B64('UnitreeGo2_'+key)});log('Validation response sent.');return;}
-      if(String(m.data).includes('Validation Ok')&&!validated){
-        validated=true;gov.setValidated(true);pill('VALIDATED','ok');drivePill();twinJournal('link','VALIDATED live link');twinSensesRefresh();
-        log('VALIDATED — subscribing telemetry/LiDAR (read-only).');
-        ['rt/lf/lowstate','rt/lf/sportmodestate','rt/utlidar/voxel_map_compressed','rt/utlidar/lidar_state']
-          .forEach(t=>send({type:'subscribe',topic:t}));
-        send({type:'msg',topic:'rt/utlidar/switch',data:'on'});
-        hb=setInterval(()=>send({type:'heartbeat',data:{time:Math.floor(Date.now()/1000)}}),2000);
-        return;}
-      if(m.topic){topicCount++;$('topics').textContent=topicCount;showTopic(m.topic,m.data);
-        const now=Date.now();if(now-(lastTopic[m.topic]||0)>2000){lastTopic[m.topic]=now;
+      if(m.type==='heartbeat')return;
+      if(m.type==='validation'){
+        if(m.data==='Validation Ok.'){
+          if(!validated){validated=true;clearTimeout(valRetry);gov.setValidated(true);pill('VALIDATED','ok');drivePill();twinJournal('link','VALIDATED live link');twinSensesRefresh();
+            log('VALIDATED — live link. Subscribing telemetry/LiDAR.');startHeartbeat();
+            ['rt/lf/lowstate','rt/lf/sportmodestate','rt/utlidar/voxel_map_compressed','rt/utlidar/lidar_state']
+              .forEach(tp=>send({type:'subscribe',topic:tp}));
+            send({type:'vid',topic:'',data:'on'});send({type:'aud',topic:'',data:'on'});send({type:'msg',topic:'rt/utlidar/switch',data:'on'});}
+          return;}
+        if(typeof m.data==='string'&&m.data){valKey=m.data;answerValidation();
+          clearTimeout(valRetry);valRetry=setTimeout(()=>{if(!validated){log('No Validation Ok yet — resending validation…');answerValidation();}},4000);
+          return;}
+        log('Validation challenge shape: keys='+Object.keys(m).join(',')+' data='+(typeof m.data));return;}
+      if(m.type==='err'){log('Robot err: '+(m.info||m.data||'unknown'));
+        if(m.info==='Validation Needed.'&&valKey)answerValidation();return;}
+      if(m.type==='rtc_inner_req'&&m.info){send({type:'rtc_inner_req',topic:'',data:m.info});return;}
+      if(m.topic){topicCount++;$('topics').textContent=topicCount;
+        const isVoxel=/voxel_map/.test(m.topic);
+        if(isVoxel)percHandleVoxelMessage(m);
+        showTopic(m.topic,m.data);
+        const now=Date.now();if(!isVoxel&&now-(lastTopic[m.topic]||0)>2000){lastTopic[m.topic]=now;
           log(m.topic+' '+JSON.stringify(m.data).slice(0,240));}}
     };
     const offer=await pc.createOffer();await pc.setLocalDescription(offer);
     await new Promise(r=>{if(pc.iceGatheringState==='complete')r();
       else{pc.onicegatheringstatechange=()=>pc.iceGatheringState==='complete'&&r();setTimeout(r,2500);}});
+    const offerSdp=XGCrypto.mungeOffer(pc.localDescription.sdp,null);
+    log('Offer candidates: '+XGCrypto.candidateSummary(offerSdp));
     log('Signaling http://'+ip+':9991/con_notify …');
     const r=await XGCrypto.signal(ip,JSON.stringify({id:'STA_localNetwork',
-      sdp:pc.localDescription.sdp,type:pc.localDescription.type,token:''}),$('key').value.trim());
+      sdp:offerSdp,type:pc.localDescription.type,token:''}),cleanKey());
     log('Signaling OK data2='+r.data2+' path='+r.path);
-    await pc.setRemoteDescription({type:'answer',sdp:r.answerSdp});
+    log('Answer candidates: '+XGCrypto.candidateSummary(r.answerSdp));
+    await pc.setRemoteDescription({type:'answer',sdp:XGCrypto.mungeAnswer(r.answerSdp,ip)});
+    setTimeout(async()=>{ if(validated||!pc)return;
+      let pairs=''; try{const st=await pc.getStats();st.forEach(v=>{
+        if(v.type==='candidate-pair')pairs+=v.state+' req='+v.requestsSent+' resp='+v.responsesReceived+'; ';});}catch(e){}
+      log('Not validated after 15s: ice='+pc.iceConnectionState+' peer='+pc.connectionState+' pairs: '+(pairs||'none')+
+        ' Likely: phone not on same Wi-Fi as dog, router AP/client isolation, VPN on, or official app still holding the one client slot. Disconnect, wait 20s, retry.');
+      pill('ICE stuck: '+pc.iceConnectionState,'bad'); },15000);
     pill('connecting ICE/DTLS…');
   }catch(e){pill('failed','bad');log('Connect error: '+e.message);
     if(/failed to fetch|mixed|network/i.test(e.message))
       log('Likely mixed-content/CORS/LAN reachability. Same Wi-Fi? Official app closed? Try local http serve or single-file build above.');}
 }
-function disconnect(quiet){clearInterval(hb);validated=false;twinVideo=false;gov.setValidated(false);drivePill();twinSensesRefresh();
+function disconnect(quiet){clearInterval(hb);clearTimeout(valRetry);valKey=null;validated=false;twinVideo=false;gov.setValidated(false);stopAutonomy('link lost');drivePill();twinSensesRefresh();
   try{dc&&dc.close();}catch(e){} try{pc&&pc.close();}catch(e){}
   if(!quiet){pill('disconnected');log('Disconnected.');}}
 $('connect').onclick=connect;
 $('disconnect').onclick=()=>disconnect(false);
-$('unlock').onclick=()=>{const ok=gov.unlock($('unlockword').value.trim());
-  log(ok?'Drive unlocked. Hold dead-man + pad.':'Unlock refused (need VALIDATED + UNLOCK, no e-stop).');drivePill();};
-const dm=$('deadman');
-const dmOn=e=>{e.preventDefault();dm.classList.add('held');gov.setDeadman(true);drivePill();};
-const dmOff=()=>{dm.classList.remove('held');if(gov.state.deadman)stopMove();gov.setDeadman(false);drivePill();};
-dm.addEventListener('pointerdown',dmOn);dm.addEventListener('pointerup',dmOff);
-dm.addEventListener('pointerleave',dmOff);dm.addEventListener('pointercancel',dmOff);
+$('armbtn').onclick=()=>{if(gov.state.armed){disarmAll('disarmed');log('DISARMED — stopped instantly.');}else armAll();};
+$('speed').oninput=()=>{const v=gov.setSpeedCap(Number($('speed').value)/100);
+ $('speedv').textContent=v.toFixed(2);log('Speed limit '+v.toFixed(2)+' m/s.');};
+// Night vision: filter + gain + auto luminance sampling.
+let nightMode='off',nightTimer=null;
+function nightApply(luma){const r=XGPerception.nightVision(nightMode,
+  Number($('nightgain').value)/100,luma);
+ const v=$('v');v.style.filter=r.filter;
+ $('nightstate').textContent='Night vision '+nightMode+(r.active?' ACTIVE (green gain)':' off')
+  +(luma!=null?' · scene luma '+Math.round(luma):'')
+  +' — camera filter only, no IR light.';
+ return r;}
+function nightSample(){const v=$('v');if(!v.videoWidth){nightApply(null);return;}
+ try{const c=document.createElement('canvas');c.width=32;c.height=18;
+  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0,32,18);
+  const d=x.getImageData(0,0,32,18).data,gray=[];
+  for(let i=0;i<d.length;i+=4)gray.push(d[i]*0.299+d[i+1]*0.587+d[i+2]*0.114);
+  nightApply(XGPerception.meanLuma(gray));}catch(e){nightApply(null);}}
+$('nightbtn').onclick=()=>{nightMode=nightMode==='off'?'auto':nightMode==='auto'?'on':'off';
+ $('nightbtn').textContent='Night vision: '+nightMode.toUpperCase()+' (tap: off → auto → on)';
+ clearInterval(nightTimer);nightTimer=null;
+ if(nightMode==='auto'){nightSample();nightTimer=setInterval(nightSample,1000);}
+ else nightApply(null);log('Night vision '+nightMode+'.');};
+$('nightgain').oninput=()=>{$('nightgainv').textContent=(Number($('nightgain').value)/100).toFixed(1);
+ if(nightMode!=='off')nightApply(null);};
 let moveTimer=null;
 document.querySelectorAll('[data-mv]').forEach(b=>{
   const [x,y,z]=b.dataset.mv.split(',').map(Number);
-  const start=e=>{e.preventDefault();const tick=()=>{const m=gov.move(x,y,z);
+  const start=e=>{e.preventDefault();clearInterval(moveTimer);stopAutonomy('manual pad');const tick=()=>{const m=gov.move(x,y,z);
       if(m)sport(1008,m);else log('Move blocked by governor.');};
     tick();moveTimer=setInterval(tick,200);};
   const end=()=>{clearInterval(moveTimer);if(gov.state.canDrive)stopMove();};
   b.addEventListener('pointerdown',start);b.addEventListener('pointerup',end);
   b.addEventListener('pointerleave',end);b.addEventListener('pointercancel',end);});
-$('stopbtn').onclick=()=>{stopMove();log('StopMove sent.');};
+$('stopbtn').onclick=()=>{stopAutonomy('manual stop');stopMove();log('StopMove sent (still '+(gov.state.armed?'ARMED':'DISARMED')+').');};
 document.querySelectorAll('[data-sport]').forEach(b=>b.onclick=()=>{
-  if(!gov.state.unlocked){log('Sport command blocked: unlock first.');return;}
+  if(!gov.state.armed){log('Sport command blocked: ARM first.');return;}
+  stopAutonomy('manual posture');
   sport(Number(b.dataset.sport),{});log('Sport '+b.dataset.sport+' sent.');});
-$('estop').onclick=()=>{gov.estop();stopMove();drivePill();log('E-STOP latched. StopMove sent.');};
-$('resetestop').onclick=()=>{gov.resetEstop();drivePill();log('E-stop reset. Re-type UNLOCK to drive.');};
+$('estop').onclick=()=>{gov.estop();stopAutonomy('e-stop');stopMove();drivePill();twinSensesRefresh();log('E-STOP latched + DISARMED. StopMove sent.');};
+$('resetestop').onclick=()=>{gov.resetEstop();drivePill();log('E-stop reset. Re-ARM to drive.');};
+// Backgrounded page: stop the held-pad repeat, autonomy and motion.
+const haltHidden=()=>{clearInterval(moveTimer);stopAutonomy('page hidden');if(gov.state.canDrive)stopMove();};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)haltHidden();});
+window.addEventListener('pagehide',haltHidden);
 window.addEventListener('beforeunload',()=>{try{stopMove();}catch(e){}});
+
+// ---- Twin Relay (go.xyqen.com/relay; logic + gates in relay.js) ----
+let relayCode=XGRelay.generateCode(),relayClient=null;
+$('relaycode').textContent=relayCode;
+const relayExecutor=XGRelay.createExecutor({gov,sport,stopMove,
+  getValidated:()=>validated,
+  // Twin connected + ARMED = autonomous explore.
+  onArm:()=>{drivePill();twinSensesRefresh();
+    return 'executed:arm ARMED + explore: '+startAutonomyMode('explore',false);},
+  onDisarm:()=>{stopAutonomy('relay disarm');drivePill();twinSensesRefresh();},
+  onAutonomy:mode=>'executed:'+mode+': '+startAutonomyMode(mode,false),
+  onChange:()=>{drivePill();twinSensesRefresh();}});
+function relayNewCode(){$('relaycode').textContent=relayCode=XGRelay.generateCode();}
+$('relaytoggle').onclick=async()=>{
+  const btn=$('relaytoggle');
+  if(relayClient&&relayClient.running){
+    relayClient.stop();relayClient=null;
+    relayExecutor.cancelBurst();
+    relayNewCode();btn.textContent='Start Twin Relay';
+    $('relaystatus').textContent='Relay stopped. New code shown — Tell Twin this code when you start again.';
+    log('Twin Relay stopped.');return;
+  }
+  btn.disabled=true;$('relaystatus').textContent='Starting relay…';
+  relayClient=XGRelay.createClient({code:relayCode,
+    fetchFn:(url,opts)=>fetch(url,opts),
+    getTelemetry:()=>{const s=gov.state,perc=percAutonomy();
+      return{validated,battery:twinBatt,
+      mode:twinMode,gait:twinGait,lidarFps:perc.fps||twinLidarFps,
+      lidarBytes:twinLidarBytes,video:twinVideo,armed:s.armed,
+      estopped:s.estopped,lidarNearestM:perc.nearest,
+      lidarSectors:perc.sectors,autonomyState:auto.state,
+      autonomyMode:auto.mode,nightVision:nightMode};},
+    executeCommand:cmd=>{const r=relayExecutor.execute(cmd);
+      log('Relay command '+cmd.type+' -> '+r);drivePill();twinSensesRefresh();
+      return r;},
+    onStatus:t=>{$('relaystatus').textContent=t;}});
+  try{
+    await relayClient.start();
+    btn.textContent='Stop Twin Relay';
+    log('Twin Relay started — Tell Twin the code on the Relay card.');
+    if(gov.state.armed&&validated&&!auto.running)
+      log('Relay connected while ARMED — autonomous explore: '
+        +startAutonomyMode('explore',false));
+  }catch(e){
+    relayClient=null;relayNewCode();
+    $('relaystatus').textContent='Relay failed: '+e.message+
+      ' New code shown — tap Start Twin Relay to retry, then Tell Twin this code.';
+    log('Twin Relay start failed: '+e.message);
+  }finally{btn.disabled=false;}
+};
+
+// ---- Perception (perception.js): 3D scan, owner face, objects ----
+const percCloud=new XGPerception.PointCloud();
+const percOwner=new XGPerception.OwnerFace();
+const percObjects=new XGPerception.ObjectRecognizer();
+let percYaw=-0.6,percPitch=0.6,percMode='chase',percLookYaw=0,percLookPitch=0,percLiveMs=null,percLiveFrames=0,percVoxelFails=0,percRenderT=0,percFrameTimes=[];
+function percStats(){return percCloud.stats({minZ:0.1,maxZ:1.5,ignoreRadius:0.25});}
+function percRender(){
+  const cv=$('perccanvas');if(!cv)return;
+  let view=percCloud;
+  if(percCloud.count>25000){view=new XGPerception.PointCloud();
+    view.addPoints(percCloud.voxelDownsample(0.1),{sim:percCloud.sim,replace:true});}
+  const ctx=cv.getContext('2d');
+  if(percMode==='chase'||percMode==='pov')
+    view.drawCamera(ctx,cv.width,cv.height,{mode:percMode,lookYaw:percLookYaw,lookPitch:percLookPitch});
+  else view.draw(ctx,cv.width,cv.height,{yaw:percYaw,pitch:percPitch});
+  const st=percStats();
+  $('percpoints').textContent=st.count;
+  $('percnearest').textContent=st.nearest
+    ?st.nearest.distance.toFixed(2)+' m @ '+Math.round(st.nearest.bearingDeg)+'°'
+    :'— unknown';
+  $('percbounds').textContent=st.bounds
+    ?[0,1,2].map(a=>(st.bounds.max[a]-st.bounds.min[a]).toFixed(1)).join('×'):'—';
+  if(st.bounds)$('percbounds').title='min '+st.bounds.min.map(v=>v.toFixed(2)).join(', ')
+    +' · max '+st.bounds.max.map(v=>v.toFixed(2)).join(', ');
+  $('percsource').textContent=st.label;
+  const now=Date.now();percFrameTimes=percFrameTimes.filter(t=>now-t<2000);
+  $('percfps').textContent=percLiveMs?(percFrameTimes.length/2).toFixed(1):'—';
+}
+function percRenderThrottled(){const now=Date.now();
+  if(now-percRenderT>=50){percRenderT=now;percRender();}}
+// One parsed voxel frame replaces the scan (it's a snapshot grid, not a
+// trail). Empty frame = nearest unknown, never "all clear".
+function percHandleVoxelMessage(m,preParsed){
+  try{
+    const r=preParsed||XGPerception.parseVoxelMapCompressed(m);
+    percCloud.addPoints(r.points,{replace:true,sim:false});
+    percLiveMs=Date.now();percLiveFrames++;percFrameTimes.push(percLiveMs);
+    if(percLiveFrames===1||percLiveFrames%50===0)
+      log('LiDAR frame decoded: '+percCloud.count+' pts ('+r.label+')');
+    const st=percStats();
+    $('percstatus').textContent='LIVE LiDAR decoded: '+percLiveFrames
+      +' frames · '+percCloud.count+' pts · nearest '
+      +(st.nearest?st.nearest.distance.toFixed(2)+' m':'unknown')
+      +' · LiDAR camera live, sectors feed autonomy avoidance.';
+    percRenderThrottled();
+    return true;
+  }catch(e){
+    percVoxelFails++;
+    if(percVoxelFails===1||percVoxelFails%50===0)
+      log('Voxel frame did not parse ('+percVoxelFails+'): '+e.message
+        +' — still counting LiDAR bytes, no fake points.');
+    $('percstatus').textContent='Voxel frames not parsing yet ('+percVoxelFails
+      +' failed: '+e.message+'). Still counting LiDAR bytes above; scan stays '
+      +(percCloud.count?'as-is.':'empty — no fake map.');
+    return false;
+  }
+}
+// Binary dc frames (v3.1): the dog's real LiDAR framing is
+// [uint16-LE headerLen][2 reserved][JSON header][LZ4 voxel payload]
+// (or Air SLAM uint16-mm). Decode it — this is the live camera feed.
+function percHandleBinary(b){
+  try{
+    const r=XGPerception.parseBinaryLidarFrame(b);
+    return percHandleVoxelMessage(null,r);
+  }catch(e){
+    percVoxelFails++;
+    if(percVoxelFails===1||percVoxelFails%50===0)
+      log('Binary LiDAR frame did not decode ('+percVoxelFails+'): '
+        +e.message+' — counting bytes, no fake points.');
+    return false;
+  }
+}
+// Autonomy stop-bubble feed: only fresh-decoded real frames count.
+// SIM points never feed real autonomy; stale age blocks in autonomy.js.
+function percAutonomy(){
+  const now=Date.now();
+  const fps=percFrameTimes.filter(t=>now-t<2000).length/2;
+  if(percCloud.sim||percLiveMs===null)
+    return {known:false,nearest:null,bearing:0,ageMs:null,sectors:null,fps:0};
+  const st=percStats();
+  return {known:true,ageMs:now-percLiveMs,fps,
+    nearest:st.nearest?st.nearest.distance:null,
+    bearing:st.nearest?st.nearest.bearingDeg*Math.PI/180:0,
+    sectors:percCloud.sectors()};
+}
+$('percsim').onclick=()=>{
+  const sim=XGPerception.simRoomPoints();
+  percCloud.addPoints(sim.points,{replace:true,sim:true});
+  percLiveMs=null; // SIM is not live perception, never feeds autonomy
+  $('percstatus').textContent=sim.label+' · '+percCloud.count
+    +' pts. Drag to orbit. Live voxel frames will replace this.';
+  percRender();log('Perception SIM scan (synthetic, labeled SIM).');
+};
+$('percclear').onclick=()=>{percCloud.clear();percLiveMs=null;
+  $('percstatus').textContent='Scan cleared. No points — nearest unknown, not all-clear.';
+  percRender();};
+(()=>{const cv=$('perccanvas');let drag=null;
+  cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};
+    cv.setPointerCapture(e.pointerId);});
+  cv.addEventListener('pointermove',e=>{if(!drag)return;
+    if(percMode==='chase'||percMode==='pov'){
+      percLookYaw=Math.max(-1.2,Math.min(1.2,percLookYaw-(e.clientX-drag.x)*0.005));
+      percLookPitch=Math.max(-0.5,Math.min(0.5,percLookPitch+(e.clientY-drag.y)*0.003));
+    }else{
+      percYaw+=(e.clientX-drag.x)*0.01;
+      percPitch=Math.max(-0.2,Math.min(1.45,percPitch+(e.clientY-drag.y)*0.01));
+    }
+    drag={x:e.clientX,y:e.clientY};percRender();});
+  const end=()=>{drag=null;};
+  cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+})();
+// Owner face: snapshot from the live video element.
+async function percFaceVector(){
+  const v=$('v');
+  if(!v.videoWidth)throw new Error('no live video frame — Connect first; '
+    +'the snapshot comes from the video above');
+  let box=null,how='';
+  const d=await XGPerception.detectFacesWeb(v);
+  if(d.available&&d.faces.length){
+    box=d.faces.slice().sort((a,b)=>b.width*b.height-a.width*a.height)[0];
+    how='face box detected';
+  }else{
+    how=(d.available?'no face detected':'no FaceDetector in this browser')
+      +' — center crop used, face the camera centered';
+    const w=v.videoWidth,h=v.videoHeight,s=Math.min(w,h)*0.6;
+    box={x:(w-s)/2,y:(h-s)/2,width:s,height:s};
+  }
+  return {vec:XGPerception.faceVectorFromImage(v,box),how};
+}
+$('percconsent').onchange=()=>{$('percenroll').disabled=!$('percconsent').checked;};
+$('percenroll').onclick=async()=>{
+  if(!$('percconsent').checked){
+    $('percface').textContent='Enrollment refused: tick the owner-consent box first.';return;}
+  $('percface').textContent='Snapshotting video…';
+  try{
+    const {vec,how}=await percFaceVector();
+    percOwner.enroll(vec,{consent:true});
+    $('percface').textContent='Owner enrolled (in memory only, '+how+'). '
+      +'Tap Recognize to test. Delete enrollment wipes it.';
+    log('Owner face enrolled (experimental, in-memory only).');
+  }catch(e){$('percface').textContent='Enroll failed: '+e.message;}
+};
+$('percrecognize').onclick=async()=>{
+  if(!percOwner.isEnrolled){
+    $('percface').textContent='unknown person — no owner enrolled, so nobody '
+      +'can match. Non-owners are never identified.';return;}
+  $('percface').textContent='Snapshotting video…';
+  try{
+    const {vec,how}=await percFaceVector();
+    const m=percOwner.match(vec);
+    $('percface').textContent=m.label+' · score '
+      +(m.score===null?'—':m.score.toFixed(2))+' (threshold '+m.threshold
+      +', '+how+'). '+m.note+'.';
+  }catch(e){$('percface').textContent='Recognize failed: '+e.message
+    +' — result: unknown person.';}
+};
+$('percdeleteface').onclick=()=>{percOwner.deleteEnrollment();
+  $('percface').textContent='Enrollment deleted. No owner enrolled — '
+    +'everyone is "unknown person" now.';
+  log('Owner face enrollment deleted.');};
+$('percobjects').onclick=async()=>{
+  const v=$('v');
+  if(!v.videoWidth){$('percobj').textContent='No live video frame — Connect '
+    +'first. Model not loaded, no labels guessed.';return;}
+  $('percobjects').disabled=true;
+  try{
+    if(!percObjects.isLoaded){
+      $('percobj').textContent='Loading COCO-SSD model (CDN, needs internet)…';
+      const st=await percObjects.load();
+      if(!percObjects.isLoaded){
+        $('percobj').textContent='Model not loaded/offline — '+st
+          +'. No object labels guessed.';return;}
+    }
+    const r=await percObjects.detect(v,0.5);
+    $('percobj').textContent=r.detections.length
+      ?r.status+': '+r.detections.map(d=>d.label+' '
+        +Math.round(d.score*100)+'%').join(', ')
+      :r.status+': no objects above 50% in this frame.';
+  }catch(e){$('percobj').textContent='Object recognition failed: '+e.message
+    +' — model not loaded/offline, no labels guessed.';}
+  finally{$('percobjects').disabled=false;}
+};
+percRender();
+$('perccam').onclick=()=>{percMode='chase';percLookYaw=0;percLookPitch=0;percRender();log('LiDAR camera: chase angle.');};
+$('percpov').onclick=()=>{percMode='pov';percLookYaw=0;percLookPitch=0;percRender();log('LiDAR camera: dog POV.');};
+$('perctop2').onclick=()=>{percMode='top';percPitch=1.45;percYaw=0;percRender();log('LiDAR top-down view.');};
+$('perc3d2').onclick=()=>{percMode='orbit';percPitch=0.6;percYaw=-0.6;percRender();log('LiDAR orbit 3D.');};
 
 // ---- Twin embodied mode ----
 let twinMock=false,twinTick=0,twinPending=null,twinSpeak=false,twinMockTimer=null;
@@ -1069,7 +3122,9 @@ function twinSenses(){
     battery:twinBatt,mode:twinMode,gait:twinGait,lidarFps:twinLidarFps,
     lidarBytes:twinLidarBytes,videoLive:twinVideo,topics:topicCount,
     lastTopic:Object.keys(lastTopic).pop()||null});}
-  const g=gov.state;s.estopped=g.estopped;s.unlocked=g.unlocked;s.deadman=g.deadman;
+  const g=gov.state;s.estopped=g.estopped;s.armed=g.armed;
+  s.lidarNearestM=percAutonomy().nearest;
+  try{s.autonomyState=auto.state;}catch(e){s.autonomyState=null;}
   return s;
 }
 function twinSensesRefresh(){$('twinsenses').textContent=XGTwin.sensesLine(twinSenses());}
@@ -1097,9 +3152,10 @@ function twinSay(text){
   twinPending=r.proposal;
   $('twinproposal').textContent=twinPending
     ?'Pending: '+twinPending.label+' [gate: '+twinPending.gate+']'+
-     (twinPending.gate==='drive'?' — UNLOCK below, hold dead-man, then Confirm.'
+     ((twinPending.gate==='drive'||twinPending.gate==='arm')
+      ?' — ARM, then Confirm.'
       :twinPending.gate==='confirm'?' — tap Confirm to send.'
-      :' — proposal/read only, Confirm just logs it.')
+      :' — read only, Confirm just logs it.')
     :'No pending tool proposal.';
   $('twinconfirm').disabled=!twinPending;
   if(twinPending&&twinPending.tool==='stop')twinExecute();
@@ -1117,12 +3173,16 @@ function twinExecute(){
   twinPending=null;$('twinconfirm').disabled=true;
   $('twinproposal').textContent='Executed/logged: '+prop.label;
   twinJournal('execute',prop.label+(twinMock?' (MOCK)':''));
-  if(prop.tool==='stop'){gov.lock();stopMove();drivePill();
-    twinAppend('Twin','Stopped and locked.');twinSensesRefresh();return;}
+  if(prop.tool==='stop'){disarmAll('twin stop');
+    twinAppend('Twin','Stopped and DISARMED.');twinSensesRefresh();return;}
+  if(prop.gate==='arm'){
+    const r=startAutonomyMode(prop.tool,twinMock);
+    twinAppend('Twin','Autonomy: '+r);twinSensesRefresh();return;}
   if(twinMock){twinAppend('Twin','MOCK executed: '+prop.label+'. Nothing real moved.');return;}
   if(prop.sport){sport(prop.sport,{});log('Twin sport '+prop.sport+' sent.');
     twinAppend('Twin','Sent: '+prop.label+'. Watch the body.');}
   else if(prop.gate==='drive'){
+    stopAutonomy('twin drive step');
     const end=Date.now()+1200;
     const step=()=>{
       if(!gov.state.canDrive||Date.now()>end){stopMove();
@@ -1131,7 +3191,7 @@ function twinExecute(){
       const m=gov.move(prop.x,prop.y,prop.z);if(m)sport(1008,m);
       setTimeout(step,150);};
     step();
-  }else{twinAppend('Twin','Logged proposal: '+prop.label+'. Nothing moves on a proposal.');}
+  }else{twinAppend('Twin','Logged: '+prop.label+'.');}
   twinSensesRefresh();
 }
 $('twinsend').onclick=()=>{const t=$('twininput').value;$('twininput').value='';twinSay(t);};
@@ -1183,12 +3243,22 @@ function autoPerception(){
   let nearest=9,nb=0;
   for(const o of autoObstacles){const d=Math.hypot(o.x-autoPose.x,o.y-autoPose.y)-o.r;
     if(d<nearest){nearest=d;nb=bear(o);}}
-  const g=gov.state;
+  const g=gov.state,perc=percAutonomy();
+  let sectors=perc.sectors;
+  if(sim){sectors=[];for(let i=0;i<16;i++){
+    const ang=autoPose.heading+i*2*Math.PI/16;let best=4;
+    for(const o of autoObstacles){const dx=o.x-autoPose.x,dy=o.y-autoPose.y;
+      const t=dx*Math.cos(ang)+dy*Math.sin(ang);if(t<=0)continue;
+      const perp=Math.abs(-dx*Math.sin(ang)+dy*Math.cos(ang));
+      if(perp<o.r)best=Math.min(best,Math.max(0,t-Math.sqrt(o.r*o.r-perp*perp)));}
+    sectors.push(best);}}
   return Object.assign(XGAutonomy.defaultPerception(),{
-    mock:sim,validated:sim?true:validated,t0t5Pass:false,
-    obstacleKnown:sim,battery:sim?Math.round(autoBatt):twinBatt,
-    lidarAgeMs:sim?50:(twinLidarFps?100:null),videoLive:sim?true:twinVideo,
-    nearestObstacleM:sim?nearest:null,obstacleBearing:nb,
+    mock:sim,validated:sim?true:validated,
+    obstacleKnown:sim?true:perc.known,battery:sim?Math.round(autoBatt):twinBatt,
+    lidarAgeMs:sim?50:perc.ageMs,videoLive:sim?true:twinVideo,
+    nearestObstacleM:sim?nearest:perc.nearest,
+    obstacleBearing:sim?nb:autoPose.heading+perc.bearing,
+    sectorRangesM:sectors,
     personM:sim?near(autoPerson):null,personBearing:bear(autoPerson),
     animalM:sim?near(autoAnimal):null,animalBearing:bear(autoAnimal),
     motionDetected:!!(sim&&(autoPerson||autoAnimal)),
@@ -1196,7 +3266,8 @@ function autoPerception(){
     geofence:{cx:0,cy:0,r:Math.max(2,Number($('autogeo').value)||5)},
     heartbeatAgeMs:$('autosup').checked?100:99999,
     supervisorPresent:$('autosup').checked,
-    unlocked:g.unlocked,deadman:g.deadman,estopped:g.estopped});
+    twinConnected:!!(relayClient&&relayClient.running),
+    armed:g.armed,estopped:g.estopped,nowMs:Date.now()});
 }
 function autoDraw(){
   const cv=$('automap'),ctx=cv.getContext('2d'),R=Number($('autogeo').value)||5;
@@ -1223,39 +3294,117 @@ function autoShow(dec){
 }
 function autoStep(){
   const dec=auto.step(autoPerception());
-  if($('autosimmode').checked){
-    const dt=0.25,c=Math.cos(autoPose.heading),s=Math.sin(autoPose.heading);
-    autoPose.x+=(dec.velocity.x*c-dec.velocity.y*s)*dt;
-    autoPose.y+=(dec.velocity.x*s+dec.velocity.y*c)*dt;
-    autoPose.heading+=dec.velocity.z*dt;
+  const sim=$('autosimmode').checked;
+  const dt=0.25,c=Math.cos(autoPose.heading),s=Math.sin(autoPose.heading);
+  autoPose.x+=(dec.velocity.x*c-dec.velocity.y*s)*dt;
+  autoPose.y+=(dec.velocity.x*s+dec.velocity.y*c)*dt;
+  autoPose.heading+=dec.velocity.z*dt;
+  if(sim){
     autoBatt=Math.max(0,autoBatt-0.01);
     for(const b of [autoPerson,autoAnimal])if(b){b.x+=b.vx*dt;b.y+=b.vy*dt;
       if(Math.hypot(b.x,b.y)>6){if(b===autoPerson)autoPerson=null;else autoAnimal=null;}}
-  }else if(dec.velocity.x||dec.velocity.y||dec.velocity.z){
-    // Real path only reachable when every gate passes (T0-T5 + obstacle
-    // perception + UNLOCK + dead-man); governor re-checks caps/gates.
-    const m=gov.move(dec.velocity.x,dec.velocity.y,dec.velocity.z);
-    if(m)sport(1008,m);else stopMove();
+  }else{
+    if(dec.sport&&dec.sport!==1003&&gov.state.armed)sport(dec.sport,{});
+    else{const m=gov.move(dec.velocity.x,dec.velocity.y,dec.velocity.z);
+      if(m&&(m.x||m.y||m.z))sport(1008,m);else stopMove();}
   }
-  if(dec.sport&&!$('autosimmode').checked&&gov.state.unlocked)sport(dec.sport,{});
   autoShow(dec);
   if(dec.alert)twinJournal('perimeter-alert',dec.say);
-  if(!auto.running){clearInterval(autoTimer);autoTimer=null;}
+  if(!auto.running){clearInterval(autoTimer);autoTimer=null;
+    if(!sim)stopMove();
+    if(dec.state==='timeout'){gov.disarm();drivePill();
+      log('Autonomy time limit — DISARMED.');}
+    twinJournal('autonomy-stop',dec.state+': '+dec.reason);}
 }
-document.querySelectorAll('[data-auto]').forEach(b=>b.onclick=()=>{
-  const dec=auto.start(b.dataset.auto,autoPerception());
-  twinJournal('autonomy-start',b.dataset.auto+': '+dec.reason);
+function startAutonomyMode(mode,simOverride){
+  if(simOverride!==undefined)$('autosimmode').checked=!!simOverride;
+  $('autosim').textContent=$('autosimmode').checked?'SIM world':'REAL (ARMED)';
+  const dec=auto.start(mode,autoPerception());
+  twinJournal('autonomy-start',mode+': '+dec.reason
+    +($('autosimmode').checked?' (SIM)':' (REAL, ARMED)'));
   autoShow(dec);
   clearInterval(autoTimer);
   if(auto.running)autoTimer=setInterval(autoStep,250);
-});
-$('autopause').onclick=()=>{clearInterval(autoTimer);autoTimer=null;
+  return dec.state+': '+dec.reason;
+}
+function stopAutonomy(why){
+  if(autoTimer){clearInterval(autoTimer);autoTimer=null;}
+  if(auto.running)auto.pause(why||'stopped');
+}
+document.querySelectorAll('[data-auto]').forEach(b=>b.onclick=()=>{
+  log('Autonomy '+b.dataset.auto+': '+startAutonomyMode(b.dataset.auto));});
+$('explorebtn').onclick=()=>{
+  if(!gov.state.armed&&!armAll()){log('Explore needs ARMED + validated link.');return;}
+  log('Explore: '+startAutonomyMode('explore',false));};
+$('autopause').onclick=()=>{stopAutonomy('paused by operator');
   stopMove();autoShow(auto.pause('paused by operator'));};
 $('autoperson').onclick=()=>{autoPerson={x:4,y:0,vx:-0.45,vy:0.05};
   $('autosay').textContent='Twin: Someone is coming in — watch me yield, never chase.';autoDraw();};
 $('autoanimal').onclick=()=>{autoAnimal={x:-4,y:1,vx:0.4,vy:-0.05};autoDraw();};
-$('estop').addEventListener('click',()=>{clearInterval(autoTimer);autoTimer=null;});
 autoDraw();
 
-log('Ready. Same Wi-Fi as dog, official app closed, enter IP, Connect.');
-</script></body></html>
+
+const cleanKey=()=>$('key').value.replace(/[^0-9a-fA-F]/g,'').toLowerCase();
+function keyRefresh(){const k=cleanKey();$('keystate').textContent=k.length===32?'Key: 32 hex ready ✓ (not shown, not logged)':'Key: '+k.length+'/32 hex — fw V1.1.15 needs full 32.';$('keystate').className='sub '+(k.length===32?'ok':'warn');}
+$('key').addEventListener('input',keyRefresh);keyRefresh();
+function applyFetchedKey(c,total){
+  $('key').value=c.key;keyRefresh();
+  $('fetchchoices').innerHTML='';
+  $('fetchstate').textContent='Key fetched + saved in this page (masked …'+c.key.slice(-4)+') — '+c.alias+' · SN '+c.snMasked+(total>1?' · '+total+' devices found':'')+'. Same Wi-Fi, official app closed, Connect.';
+  $('fetchstate').className='sub ok';
+  log('AES key fetched (masked …'+c.key.slice(-4)+').');
+}
+$('fetchkey').onclick=async()=>{
+  const email=$('uemail').value.trim(),pass=$('upass').value;
+  $('upass').value=''; // clear before any network work
+  if(!email.includes('@')||!pass){$('fetchstate').textContent='Enter your Unitree email and password first.';$('fetchstate').className='sub warn';return;}
+  $('fetchkey').disabled=true;
+  $('fetchstate').textContent='Logging in to Unitree + fetching your dog\'s key…';$('fetchstate').className='sub';
+  $('fetchchoices').innerHTML='';
+  try{
+    const got=await XGUnitree.fetchKey(email,pass);
+    if(got.length===1)applyFetchedKey(got[0],1);
+    else{
+      $('fetchstate').textContent=got.length+' bound devices with keys — pick your dog (masked):';
+      got.forEach(c=>{const b=document.createElement('button');b.type='button';b.textContent=c.label;
+        b.onclick=()=>applyFetchedKey(c,got.length);$('fetchchoices').appendChild(b);});
+    }
+  }catch(e){
+    $('fetchstate').textContent='Fetch failed: '+e.message;$('fetchstate').className='sub bad';
+    log('Unitree key fetch failed (see fetch message above).');
+  }finally{$('fetchkey').disabled=false;}
+};
+$('copylog').onclick=async()=>{try{await navigator.clipboard.writeText($('log').textContent);log('Log copied — paste to Twin (contains no key).');}catch(e){log('Copy failed: select log manually.');}};
+log('Ready v4.0. Dog 192.168.12.56 fw V1.1.15: Fetch key from Unitree above (or APK Pair step 4 if CORS blocks), same Wi-Fi, official app closed, Connect. Twin Relay card up top.');
+</script><script>
+(()=>{const $=id=>document.getElementById(id),main=document.querySelector('main');
+const names=['Connect','Drive','Vision','Twin','More'];
+const pick=c=>c.id==='perccard'?2:c.querySelector('#connect')||c.id==='mixed'?0:c.querySelector('#v,[data-mv],.stat')?1:c.id==='perccard'?2:['twincard','autocard','relaycard'].includes(c.id)?3:4;
+const cards=[...main.children].filter(e=>e.classList.contains('card'));
+const bar=document.createElement('div');bar.id='bar';
+const row=document.createElement('div');row.className='row';row.append($('armbtn'),$('estop'));
+bar.append(main.querySelector('h1'),$('pill'),' ',$('pill2'),row);
+main.querySelector(':scope>.sub')?.remove();
+const panels=names.map(()=>{const d=document.createElement('div');d.className='panel';return d;});
+cards.forEach(c=>panels[pick(c)].append(c));
+[...main.children].forEach(e=>{if(e.tagName!=='SCRIPT'&&!(e.tagName==='P'&&!e.textContent.trim()))panels[4].append(e);});
+main.prepend(bar,...panels);
+// Drive: video, then controls; night vision and readouts go underneath.
+const vc=$('v').closest('.card'),extra=document.createElement('div');extra.className='card';
+[...vc.children].forEach(e=>{if(e.id!=='v')extra.append(e);});panels[1].append(extra);
+const dc0=document.querySelector('[data-mv]').closest('.card'),help=dc0.querySelector('.sub');if(help)dc0.append(help);
+const nav=document.createElement('nav');nav.id='tabs';nav.setAttribute('role','tablist');
+const show=i=>{panels.forEach((p,n)=>p.hidden=n!==i);[...nav.children].forEach((b,n)=>b.setAttribute('aria-selected',n===i));
+ try{localStorage.setItem('xg-tab',i)}catch(e){}scrollTo(0,0);};
+names.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('role','tab');b.onclick=()=>show(i);nav.append(b);});
+document.body.append(nav);
+let t=0;try{t=Number(localStorage.getItem('xg-tab'))||0}catch(e){}show(names[t]?t:0);
+const paint=()=>bar.classList.toggle('armed',$('armbtn').classList.contains('armed'));
+new MutationObserver(()=>{paint();navigator.vibrate?.(40);}).observe($('armbtn'),{attributes:true,attributeFilter:['class']});paint();
+const labels={'0,0,0.5':'Turn left','0,0,-0.5':'Turn right'};
+document.querySelectorAll('[data-mv]').forEach(b=>{const l=labels[b.dataset.mv];if(l)b.setAttribute('aria-label',l);});
+$('stopbtn').setAttribute('aria-label','Stop moving');
+addEventListener('keydown',e=>{if(e.key==='Escape')$('estop').click();});
+})();
+</script>
+</body></html>
